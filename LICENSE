@@ -1,37 +1,232 @@
 MusicFlame
 Copyright (c) 2026 ShimuroNaga. All rights reserved.
 
-This source code is made publicly visible for viewing purposes only.
+======================================================================
+ENGLISH (controls in case of any difference)
+======================================================================
 
-No permission is granted to copy, modify, merge, publish, distribute,
-sublicense, sell, or create derivative works from this software or any
-part of it, nor to compile and redistribute it, in whole or in part,
-without the prior written permission of the copyright holder.
+1. SCOPE
+This license applies to everything in this repository and to every build of
+MusicFlame published by the copyright holder (together, the "Work"),
+including: the source code; the compiled application and APK files; the
+database, Firebase, Supabase and web files (including docs/); user
+interface designs, layouts and animations; icons, drawables, images, the
+Shimuro mascot, the stickman animations and screenshots; the name
+"MusicFlame", its logo and app icons; translations (Spanish, English and
+Brazilian Portuguese); strings, prompts and presets; and documentation.
+Third-party components are excluded; see section 7.
 
-Third-party libraries used by this project remain under their own
-respective licenses, which are not changed by this notice.
+2. VIEWING
+The source code is made publicly visible for viewing and reference only.
+You may read it and fork this repository on GitHub solely as GitHub's
+Terms of Service allow. A fork grants you no further rights.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+3. OFFICIAL BUILDS: PERSONAL USE
+You may download the APK published in this repository's Releases and
+install and use it, free of charge, on devices you own or control, for
+personal, non-commercial purposes. Optional personalization packs
+purchased through Ko-fi are licensed to the purchasing user for personal
+use, are not transferable, and do not transfer any ownership of the Work.
+
+4. RESTRICTIONS
+Without the prior written permission of the copyright holder, you may not:
+  a) copy, modify, merge, publish, distribute, sublicense or sell the Work
+     or any part of it;
+  b) create derivative works, or compile, repackage and redistribute the
+     Work, in source or binary form, including on other stores, websites,
+     mirrors or messaging channels;
+  c) remove, bypass or alter license checks, purchase verification,
+     unlocked-item logic, the signature verification of the app, or any
+     access control, rate limit or security feature;
+  d) use the Work to build a competing or substantially similar product;
+  e) reverse engineer, decompile or disassemble any build, except to the
+     extent that applicable law expressly allows despite this restriction;
+  f) copy the Work's graphics, mascot, animations, designs, strings or
+     translations into another project;
+  g) use the Work, its source code or its assets to train, fine-tune or
+     evaluate machine-learning models, or to build datasets;
+  h) misuse the Firebase, Supabase, Ko-fi or other back-end resources used
+     by the official builds, or access them with credentials or by means
+     not intended for that purpose;
+  i) present a modified or unofficial build as MusicFlame or as made,
+     endorsed or supported by the copyright holder.
+
+5. NAME, LOGO AND BRANDING
+"MusicFlame", its logo, app icons and the Shimuro mascot identify the
+official application. No right to use them is granted, other than to
+accurately refer to the official application.
+
+6. USER CONTENT AND DATA
+Your music files, playlists, Moments, settings and backups remain yours.
+The Work does not claim ownership of them. How the app handles personal
+data is described in PRIVACY.md. You are responsible for having the rights
+to the content you play, upload to a room or back up, and for complying
+with the laws and third-party terms that apply to it.
+
+7. THIRD-PARTY COMPONENTS
+Third-party libraries, fonts, models and assets used by the Work remain
+under their own respective licenses, which this license does not change
+and which are listed in the app under Settings > Third-party licenses.
+In particular:
+  - JAudioTagger is distributed under the LGPL; its use is described in
+    the app's third-party licenses screen.
+  - The Blobatar port in app/src/main/java/com/music/musicflame/ui/blobatar
+    is used under the MIT license included in LICENSE.blobatar.
+  - Fonts, the on-device language model downloaded by the app and the ONNX
+    models used for voice activation keep the licenses of their authors.
+  - Firebase, Google Sign-In, Google APIs, YouTube, Groq, Ko-fi, PayPal and
+    Supabase are used under the terms of service of their providers.
+Nothing in this license restricts rights you hold under those licenses.
+
+8. CONTRIBUTIONS AND FEEDBACK
+If you send suggestions, bug reports, translations or code (for example
+through issues or pull requests), you grant the copyright holder a
+perpetual, worldwide, royalty-free, irrevocable and sublicensable license
+to use, modify and distribute them as part of the Work, and you confirm
+that you have the right to do so. Submitting a contribution does not
+create any right to be included, credited or paid.
+
+9. SECURITY
+Please report vulnerabilities privately by email (see README.md) and allow
+reasonable time to fix them before disclosing. Good-faith research that
+does not access other people's data, degrade the service or break the law
+will not be pursued under this license.
+
+10. ENFORCEMENT AND TERMINATION
+Any use outside this license terminates the permissions granted in
+sections 2 and 3 automatically. The copyright holder may file takedown
+notices (including under the DMCA) and pursue any other available remedy.
+The failure to enforce any provision is not a waiver of it. If a provision
+is held unenforceable, the rest remains in effect.
+
+11. NO WARRANTY AND LIMITATION OF LIABILITY
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
 ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK, INCLUDING DATA LOSS,
+DEVICE DAMAGE OR THE UNAVAILABILITY OF ONLINE FEATURES.
 
-----------------------------------------------------------------------
+12. CONTACT
+Permissions and licensing requests: see the contact details in README.md.
 
-MusicFlame
-Copyright (c) 2026 ShimuroNaga. Todos los derechos reservados.
+======================================================================
+ESPAÑOL (versión de cortesía)
+======================================================================
 
-Este código fuente es visible públicamente solo para fines de consulta.
+1. ALCANCE
+Esta licencia aplica a todo lo que contiene este repositorio y a cada
+versión de MusicFlame publicada por el titular de los derechos (en conjunto,
+la "Obra"), incluyendo: el código fuente; la aplicación compilada y los
+archivos APK; los archivos de base de datos, Firebase, Supabase y web
+(incluido docs/); los diseños de interfaz, disposiciones y animaciones;
+íconos, drawables, imágenes, la mascota Shimuro, las animaciones de
+stickmen y las capturas de pantalla; el nombre "MusicFlame", su logotipo e
+íconos de la app; las traducciones (español, inglés y portugués de Brasil);
+textos, prompts y presets; y la documentación. Quedan excluidos los
+componentes de terceros; ver la sección 7.
 
-No se concede permiso para copiar, modificar, fusionar, publicar,
-distribuir, sublicenciar, vender ni crear obras derivadas de este software
-o de cualquier parte de él, ni para compilarlo y redistribuirlo, total o
-parcialmente, sin el permiso previo y por escrito del titular de los
-derechos.
+2. CONSULTA
+El código fuente es visible públicamente solo para consulta y referencia.
+Puedes leerlo y hacer un fork de este repositorio en GitHub únicamente en
+la medida en que lo permiten las Condiciones de servicio de GitHub. Un fork
+no te concede derechos adicionales.
 
-Las librerías de terceros usadas por este proyecto conservan sus propias
-licencias, que este aviso no modifica.
+3. VERSIONES OFICIALES: USO PERSONAL
+Puedes descargar el APK publicado en Releases de este repositorio e
+instalarlo y usarlo, sin costo, en dispositivos que poseas o controles, con
+fines personales y no comerciales. Los packs de personalización opcionales
+comprados por Ko-fi se licencian al usuario que los compra para uso
+personal, no son transferibles y no transfieren ninguna propiedad de la
+Obra.
+
+4. RESTRICCIONES
+Sin el permiso previo y por escrito del titular de los derechos, no puedes:
+  a) copiar, modificar, fusionar, publicar, distribuir, sublicenciar ni
+     vender la Obra ni ninguna parte de ella;
+  b) crear obras derivadas, ni compilar, reempaquetar y redistribuir la
+     Obra, en código fuente o binario, incluso en otras tiendas, webs,
+     espejos o canales de mensajería;
+  c) eliminar, eludir o alterar las comprobaciones de licencia, la
+     verificación de compras, la lógica de ítems desbloqueados, la
+     verificación de firma de la app ni ningún control de acceso, límite de
+     uso o función de seguridad;
+  d) usar la Obra para crear un producto competidor o sustancialmente
+     similar;
+  e) aplicar ingeniería inversa, descompilar o desensamblar cualquier
+     versión, salvo en la medida en que la ley aplicable lo permita de
+     forma expresa a pesar de esta restricción;
+  f) copiar los gráficos, la mascota, las animaciones, los diseños, los
+     textos o las traducciones de la Obra a otro proyecto;
+  g) usar la Obra, su código fuente o sus recursos para entrenar, ajustar
+     o evaluar modelos de aprendizaje automático, ni para crear conjuntos
+     de datos;
+  h) hacer un uso indebido de los recursos de Firebase, Supabase, Ko-fi u
+     otros servicios que usan las versiones oficiales, ni acceder a ellos
+     con credenciales o por medios no previstos para ese fin;
+  i) presentar una versión modificada o no oficial como MusicFlame o como
+     hecha, respaldada o soportada por el titular de los derechos.
+
+5. NOMBRE, LOGOTIPO Y MARCA
+"MusicFlame", su logotipo, los íconos de la app y la mascota Shimuro
+identifican la aplicación oficial. No se concede derecho a usarlos, salvo
+para referirse con exactitud a la aplicación oficial.
+
+6. CONTENIDO Y DATOS DEL USUARIO
+Tus archivos de música, playlists, Momentos, ajustes y copias de seguridad
+siguen siendo tuyos. La Obra no reclama su propiedad. El tratamiento de
+datos personales se describe en PRIVACY.md. Eres responsable de tener los
+derechos sobre el contenido que reproduces, subes a una sala o respaldas, y
+de cumplir las leyes y los términos de terceros que le apliquen.
+
+7. COMPONENTES DE TERCEROS
+Las librerías, fuentes, modelos y recursos de terceros que usa la Obra
+conservan sus propias licencias, que esta licencia no modifica y que se
+listan en la app en Ajustes > Licencias de terceros. En particular:
+  - JAudioTagger se distribuye bajo la LGPL; su uso se describe en la
+    pantalla de licencias de terceros de la app.
+  - El port de Blobatar de app/src/main/java/com/music/musicflame/ui/blobatar
+    se usa bajo la licencia MIT incluida en LICENSE.blobatar.
+  - Las fuentes, el modelo de lenguaje local que descarga la app y los
+    modelos ONNX de la activación por voz conservan las licencias de sus
+    autores.
+  - Firebase, Google Sign-In, las APIs de Google, YouTube, Groq, Ko-fi,
+    PayPal y Supabase se usan bajo los términos de servicio de sus
+    proveedores.
+Nada en esta licencia restringe los derechos que tengas bajo esas licencias.
+
+8. CONTRIBUCIONES Y COMENTARIOS
+Si envías sugerencias, reportes de errores, traducciones o código (por
+ejemplo mediante issues o pull requests), otorgas al titular de los derechos
+una licencia perpetua, mundial, libre de regalías, irrevocable y
+sublicenciable para usarlos, modificarlos y distribuirlos como parte de la
+Obra, y confirmas que tienes derecho a hacerlo. Enviar una contribución no
+crea derecho a que se incluya, se acredite o se pague.
+
+9. SEGURIDAD
+Reporta las vulnerabilidades en privado por correo (ver README.md) y da un
+plazo razonable para corregirlas antes de divulgarlas. La investigación de
+buena fe que no acceda a datos de otras personas, no degrade el servicio y
+no infrinja la ley no será perseguida bajo esta licencia.
+
+10. CUMPLIMIENTO Y TERMINACIÓN
+Cualquier uso fuera de esta licencia termina automáticamente los permisos
+de las secciones 2 y 3. El titular de los derechos puede presentar avisos de
+retirada (incluso bajo la DMCA) y ejercer cualquier otro recurso disponible.
+No ejercer una disposición no implica renunciar a ella. Si una disposición
+resulta inaplicable, el resto sigue vigente.
+
+11. SIN GARANTÍA Y LIMITACIÓN DE RESPONSABILIDAD
+LA OBRA SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O
+IMPLÍCITA, INCLUIDAS, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIABILIDAD,
+IDONEIDAD PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO EL AUTOR
+SERÁ RESPONSABLE DE NINGUNA RECLAMACIÓN, DAÑO U OTRA RESPONSABILIDAD,
+YA SEA EN UNA ACCIÓN CONTRACTUAL, EXTRACONTRACTUAL O DE OTRO TIPO, DERIVADA
+DE LA OBRA O DE SU USO, INCLUIDA LA PÉRDIDA DE DATOS, EL DAÑO AL DISPOSITIVO
+O LA NO DISPONIBILIDAD DE LAS FUNCIONES EN LÍNEA.
+
+12. CONTACTO
+Solicitudes de permisos y licencias: ver los datos de contacto en README.md.
 
 En caso de diferencia entre ambas versiones, prevalece la versión en inglés.

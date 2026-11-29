@@ -78,7 +78,7 @@ import com.music.musicflame.R
  */
 class TogetherManager(
     context: Context,
-    private val playerManager: MusicPlayerManager
+    internal val playerManager: MusicPlayerManager
 ) {
     enum class Status { IDLE, CONNECTING, CONNECTED, DISCONNECTED, ERROR }
 
@@ -119,7 +119,7 @@ class TogetherManager(
         val pos: Double
     )
 
-    private data class HostState(
+    internal data class HostState(
         val title: String,
         val artist: String,
         val duration: Long,
@@ -134,48 +134,48 @@ class TogetherManager(
         val key: String get() = songKey(title, artist)
     }
 
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences("together_prefs", Context.MODE_PRIVATE)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val appContext = context.applicationContext
+    internal val prefs = appContext.getSharedPreferences("together_prefs", Context.MODE_PRIVATE)
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     init { current = this }
 
-    private val db: FirebaseDatabase by lazy { FirebaseDatabase.getInstance(DB_URL) }
-    private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
+    internal val db: FirebaseDatabase by lazy { FirebaseDatabase.getInstance(DB_URL) }
+    internal val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
     // ---------- Estado observable por la UI ----------
     var userName by mutableStateOf(prefs.getString(KEY_NAME, null) ?: defaultName())
         private set
     var roomCode by mutableStateOf<String?>(prefs.getString(KEY_ROOM, null))
-        private set
+        internal set
     var status by mutableStateOf(Status.IDLE)
-        private set
+        internal set
     var isHost by mutableStateOf(prefs.getBoolean(KEY_IS_HOST, false))
-        private set
+        internal set
     var statusDetail by mutableStateOf("")
-        private set
+        internal set
     /** Texto "Título – Artista" de lo que suena en la sala (para mostrar a los invitados). */
     var nowPlayingText by mutableStateOf<String?>(null)
-        private set
+        internal set
     /** Si no tienes la canción del anfitrión, aquí va su nombre. */
     var missingSongText by mutableStateOf<String?>(null)
-        private set
+        internal set
     val members = mutableStateListOf<Member>()
     /** Anfitrión: alguien no tiene la canción que suena → preguntar si se sube. */
     private var uploadPromptState by mutableStateOf<UploadPrompt?>(null)
     var uploadPrompt: UploadPrompt?
         get() = uploadPromptState
-        private set(value) {
+        internal set(value) {
             uploadPromptState = value
             syncUploadNotification(value)
         }
-    private var notifiedPrompt: UploadPrompt? = null
+    internal var notifiedPrompt: UploadPrompt? = null
     /** "Subiendo…" / "Descargando…" mientras hay una transferencia en curso. */
     var transferText by mutableStateOf<String?>(null)
-        private set
+        internal set
     /** Avance 0f..1f de la subida/descarga en curso; null = aún no se sabe (barra indeterminada). */
     var transferProgress by mutableStateOf<Float?>(null)
-        private set
+        internal set
     private val _busy = mutableStateOf(false)
     val busy: State<Boolean> = _busy
 
@@ -184,15 +184,15 @@ class TogetherManager(
     val queue = mutableStateListOf<QueueItem>()
     /** Quién tiene el control ahora (dueño de la canción que suena). null = nadie, sala libre. */
     var controllerUid by mutableStateOf<String?>(null)
-        private set
+        internal set
     /** Nombre de quien puso la canción que suena (para la etiqueta "añadida por"). */
     var nowAddedByName by mutableStateOf<String?>(null)
-        private set
+        internal set
     /** Votos válidos para saltar la canción actual. */
     var skipVotes by mutableStateOf(0)
-        private set
+        internal set
     var iVotedSkip by mutableStateOf(false)
-        private set
+        internal set
 
     // ---------- Chat de la sala ----------
     /** Un mensaje del chat. Si [isSystem], es un aviso discreto ([event] = "mute"/"unmute", [text] = nombre afectado). */
@@ -213,33 +213,33 @@ class TogetherManager(
     )
 
     val chat = mutableStateListOf<ChatMessage>()
-    private val chatMutedUids = mutableStateListOf<String>()
+    internal val chatMutedUids = mutableStateListOf<String>()
     /** Iconos vistos en la sala (uid -> base64), para que los mensajes de quien ya se fue conserven su icono. */
     val chatAvatars = mutableStateMapOf<String, String>()
     /** true mientras el panel del chat está abierto (no se avisa ni se cuentan no leídos). */
     var chatVisible by mutableStateOf(false)
-        private set
+        internal set
     var chatUnread by mutableStateOf(0)
-        private set
+        internal set
     /** La notificación del chat pide abrir el chat directamente (lo consume TogetherScreen). */
     var openChatRequested by mutableStateOf(false)
     /** true mientras el chat está a pantalla completa: MainActivity oculta sus barras y el chat trae las suyas. */
     var chatScreenOpen by mutableStateOf(false)
 
-    private var chatQuery: Query? = null
-    private var chatListener: ValueEventListener? = null
-    private var chatMutedRef: DatabaseReference? = null
-    private var chatMutedListener: ValueEventListener? = null
-    private var chatBaselineDone = false
-    private val chatUnreadLines = ArrayList<String>()
-    private var lastChatSentAt = 0L
+    internal var chatQuery: Query? = null
+    internal var chatListener: ValueEventListener? = null
+    internal var chatMutedRef: DatabaseReference? = null
+    internal var chatMutedListener: ValueEventListener? = null
+    internal var chatBaselineDone = false
+    internal val chatUnreadLines = ArrayList<String>()
+    internal var lastChatSentAt = 0L
 
     val iAmChatMuted: Boolean get() = myUid()?.let { it in chatMutedUids } == true
     fun isChatMuted(uid: String): Boolean = uid in chatMutedUids
 
-    private var overflowJob: Job? = null
+    internal var overflowJob: Job? = null
 
-    private fun myUid(): String? = try { auth.currentUser?.uid } catch (_: Throwable) { null }
+    internal fun myUid(): String? = try { auth.currentUser?.uid } catch (_: Throwable) { null }
     val isOwner: Boolean get() = myUid()?.let { me -> owners.any { it.uid == me } || (owners.isEmpty() && isHost) } == true
     val isController: Boolean get() = controllerUid != null && controllerUid == myUid()
     val ownersOnline: Int get() = owners.count { o -> members.any { it.uid == o.uid && it.online } }
@@ -279,50 +279,50 @@ class TogetherManager(
     // ---------- Internos ----------
     private var serverOffset = 0L
     private var offsetListener: ValueEventListener? = null
-    private var metaRef: DatabaseReference? = null
-    private var membersRef: DatabaseReference? = null
-    private var stateRef: DatabaseReference? = null
-    private var metaListener: ValueEventListener? = null
-    private var membersListener: ValueEventListener? = null
-    private var stateListener: ValueEventListener? = null
-    private var publishJobs = mutableListOf<Job>()
-    private var hostUid: String? = null
+    internal var metaRef: DatabaseReference? = null
+    internal var membersRef: DatabaseReference? = null
+    internal var stateRef: DatabaseReference? = null
+    internal var metaListener: ValueEventListener? = null
+    internal var membersListener: ValueEventListener? = null
+    internal var stateListener: ValueEventListener? = null
+    internal var publishJobs = mutableListOf<Job>()
+    internal var hostUid: String? = null
 
-    private var ownersRef: DatabaseReference? = null
-    private var queueRef: DatabaseReference? = null
-    private var votesRef: DatabaseReference? = null
-    private var ownersListener: ValueEventListener? = null
-    private var queueListener: ValueEventListener? = null
-    private var votesListener: ValueEventListener? = null
-    private val voteMap = mutableMapOf<String, String>()          // uid -> trackId votado
-    private val myQueuedSongs = mutableMapOf<String, Song>()      // id en la cola -> mi canción (la que subí)
+    internal var ownersRef: DatabaseReference? = null
+    internal var queueRef: DatabaseReference? = null
+    internal var votesRef: DatabaseReference? = null
+    internal var ownersListener: ValueEventListener? = null
+    internal var queueListener: ValueEventListener? = null
+    internal var votesListener: ValueEventListener? = null
+    internal val voteMap = mutableMapOf<String, String>()          // uid -> trackId votado
+    internal val myQueuedSongs = mutableMapOf<String, Song>()      // id en la cola -> mi canción (la que subí)
     private var bypassInterceptor = false                         // true mientras la sala misma reproduce
-    private var claiming = false                                  // estoy tomando el control (transacción)
-    private var iHaveTrack = false                                // estoy reproduciendo una canción de la sala
+    internal var claiming = false                                  // estoy tomando el control (transacción)
+    internal var iHaveTrack = false                                // estoy reproduciendo una canción de la sala
     private var lastAdvanceAt = 0L
     private var advancing = false
-    private var idleJob: Job? = null
-    private var takeoverJob: Job? = null
-    private var promotionJob: Job? = null
+    internal var idleJob: Job? = null
+    internal var takeoverJob: Job? = null
+    internal var promotionJob: Job? = null
     /** Id de la canción actual de la sala (cambia con cada canción, aunque sea la misma repetida). */
-    private var currentTrackId by mutableStateOf<String?>(null)
-    private var lastHostPlaying: Boolean? = null
-    private var lastRequestedKey: String? = null
-    private var lastRequestedAt = 0L
+    internal var currentTrackId by mutableStateOf<String?>(null)
+    internal var lastHostPlaying: Boolean? = null
+    internal var lastRequestedKey: String? = null
+    internal var lastRequestedAt = 0L
 
     // Presencia (se re-registra cada vez que Firebase reconecta).
-    private var connectedRef: DatabaseReference? = null
-    private var connectedListener: ValueEventListener? = null
-    private var myPresenceRef: DatabaseReference? = null
+    internal var connectedRef: DatabaseReference? = null
+    internal var connectedListener: ValueEventListener? = null
+    internal var myPresenceRef: DatabaseReference? = null
 
     // Compartir canciones (Supabase Storage).
-    private val uploadedPaths = mutableMapOf<String, String>()   // songKey -> ruta en el bucket (anfitrión)
-    private val declinedKeys = mutableSetOf<String>()            // canciones que el anfitrión rechazó subir
-    private var uploading = false
-    private val downloaded = mutableMapOf<String, Song>()        // songKey -> canción descargada (invitado)
-    private var downloadingKey: String? = null
-    private var latestHostState: HostState? = null
-    private var reportedMissing: String? = null
+    internal val uploadedPaths = mutableMapOf<String, String>()   // songKey -> ruta en el bucket (anfitrión)
+    internal val declinedKeys = mutableSetOf<String>()            // canciones que el anfitrión rechazó subir
+    internal var uploading = false
+    internal val downloaded = mutableMapOf<String, Song>()        // songKey -> canción descargada (invitado)
+    internal var downloadingKey: String? = null
+    internal var latestHostState: HostState? = null
+    internal var reportedMissing: String? = null
 
     init {
         // Ganchos del reproductor: así tocar una canción o "siguiente" respeta las reglas de la sala.
@@ -351,9 +351,9 @@ class TogetherManager(
         }
     }
 
-    private fun serverNow() = System.currentTimeMillis() + serverOffset
+    internal fun serverNow() = System.currentTimeMillis() + serverOffset
 
-    private fun toast(msg: String) { onToast?.invoke(msg) }
+    internal fun toast(msg: String) { onToast?.invoke(msg) }
 
     // ================= API pública =================
 
@@ -560,340 +560,7 @@ class TogetherManager(
 
     // ================= Conexión y listeners =================
 
-    private fun attach(code: String, uid: String) {
-        detach()
-        roomCode = code
-        isHost = hostUid == uid
-        lastHostPlaying = null
-
-        // 1) Presencia. Al caerse la conexión Firebase marca mi nodo offline (y quita "missing");
-        //    el nodo NO se borra porque tus reglas exigen existir en members para leer la sala
-        //    (si se borrara, al reconectar Firebase perdería el permiso de lectura).
-        //    Los miembros offline NO se muestran (ver listener de miembros), así no quedan fantasmas.
-        //    Se registra YA, antes de abrir los listeners, y de nuevo cada vez que Firebase reconecta.
-        val myRef = db.getReference("rooms/$code/members/$uid")
-        myPresenceRef = myRef
-        reportedMissing = null
-        registerPresence(myRef)
-        connectedRef = db.getReference(".info/connected").also { ref ->
-            connectedListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    if (s.getValue(Boolean::class.java) != true) return
-                    reportedMissing = null // tras reconectar hay que volver a avisar si me falta la canción
-                    registerPresence(myRef)
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(connectedListener!!)
-        }
-
-        // 2) Meta: si desaparece, el anfitrión cerró la sala. También trae quién es el anfitrión
-        //    actual (puede cambiar por traspaso o ascenso) y quién tiene el control de la música.
-        metaRef = db.getReference("rooms/$code/meta").also { ref ->
-            metaListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    if (!s.exists()) {
-                        if (status == Status.CONNECTED) {
-                            scope.launch {
-                                toast(appContext.getString(R.string.tgm_host_closed))
-                                leaveInternal(removeRemote = false)
-                            }
-                        }
-                        return
-                    }
-                    val me = auth.currentUser?.uid
-                    val newHost = s.child("hostUid").getValue(String::class.java)
-                    if (newHost != null && newHost != hostUid) {
-                        hostUid = newHost
-                        val nowHost = newHost == me
-                        val wasHost = isHost
-                        persistRoom(code, nowHost)
-                        val remapped = members.map { it.copy(isHost = it.uid == newHost) }
-                            .sortedWith(compareByDescending<Member> { it.isHost }.thenBy { it.name.lowercase() })
-                        members.clear(); members.addAll(remapped)
-                        if (nowHost && !wasHost) toast(appContext.getString(R.string.tgq_you_are_host_now))
-                    }
-                    val oldCtrl = controllerUid
-                    val newCtrl = s.child("controllerUid").getValue(String::class.java)
-                    controllerUid = newCtrl
-                    if (newCtrl == me && oldCtrl != me && !claiming && !iHaveTrack) {
-                        // Me pasaron el control (o lo tomé por relevo): toca mi canción de la cola.
-                        scope.launch { delay(300); takeTurn() }
-                    }
-                    if (newCtrl != me && oldCtrl == me) iHaveTrack = false
-                    evaluateIdle(); evaluateTakeover(); evaluatePromotion()
-                    evaluateMissing(); recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(metaListener!!)
-        }
-
-        // 3) Miembros.
-        membersRef = db.getReference("rooms/$code/members").also { ref ->
-            membersListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val online = c.child("online").getValue(Boolean::class.java) ?: false
-                        // Los nodos viejos con online=false son fantasmas de versiones anteriores: se ignoran.
-                        if (!online) return@mapNotNull null
-                        Member(
-                            uid = id,
-                            name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
-                            online = true,
-                            isHost = id == hostUid,
-                            missing = c.child("missing").getValue(String::class.java),
-                            avatar = c.child("avatar").getValue(String::class.java),
-                            joinedAt = (c.child("joinedAt").value as? Number)?.toLong() ?: 0L
-                        )
-                    }.sortedWith(compareByDescending<Member> { it.isHost }.thenBy { it.name.lowercase() })
-                    members.clear(); members.addAll(list)
-                    list.forEach { m -> m.avatar?.let { a -> chatAvatars[m.uid] = a } }
-                    // Tope de MAX_MEMBERS conectados: sobran los que entraron al final (el anfitrión nunca).
-                    val over = TogetherQueueLogic.overflowUids(
-                        list.map { TogetherQueueLogic.OnlineEntry(it.uid, it.joinedAt, it.isHost) }, MAX_MEMBERS
-                    )
-                    if (over.isNotEmpty()) {
-                        if (uid in over) {
-                            scope.launch {
-                                toast(appContext.getString(R.string.tgm_room_full, MAX_MEMBERS))
-                                leaveInternal(removeRemote = true)
-                            }
-                            return
-                        }
-                        // Respaldo: quien cumple las reglas se sale solo (arriba). Si pasado un margen sigue
-                        // sobrando alguien (cliente modificado), el anfitrión lo saca y lo bloquea.
-                        if (isHost) scheduleOverflowEnforcement(code)
-                    }
-                    if (status == Status.CONNECTING) {
-                        status = Status.CONNECTED; statusDetail = ""
-                    }
-                    evaluateMissing()
-                    evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {
-                    scope.launch { handleMembersCancelled(code, uid, e) }
-                }
-            }
-            ref.addValueEventListener(membersListener!!)
-        }
-
-        // 4) Propietarios.
-        ownersRef = db.getReference("rooms/$code/owners").also { ref ->
-            ownersListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        Owner(
-                            uid = id,
-                            name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
-                            since = (c.child("since").value as? Number)?.toLong() ?: 0L
-                        )
-                    }.sortedWith(compareBy<Owner>({ it.since }, { it.uid }))
-                    owners.clear(); owners.addAll(list)
-                    // Salas creadas con la versión anterior: el anfitrión aún no figura como propietario.
-                    if (hostUid == uid && list.none { it.uid == uid }) {
-                        db.getReference("rooms/$code/owners/$uid")
-                            .setValue(mapOf("name" to displayName(), "since" to ServerValue.TIMESTAMP))
-                    }
-                    evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(ownersListener!!)
-        }
-
-        // 5) Lista de espera.
-        queueRef = db.getReference("rooms/$code/queue").also { ref ->
-            queueListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val title = c.child("title").getValue(String::class.java) ?: return@mapNotNull null
-                        QueueItem(
-                            id = id,
-                            title = title,
-                            artist = c.child("artist").getValue(String::class.java) ?: "",
-                            duration = (c.child("duration").value as? Number)?.toLong() ?: 0L,
-                            addedBy = c.child("addedBy").getValue(String::class.java) ?: return@mapNotNull null,
-                            addedByName = c.child("addedByName").getValue(String::class.java) ?: "",
-                            pos = (c.child("pos").value as? Number)?.toDouble() ?: 0.0
-                        )
-                    }.sortedWith(compareBy<QueueItem>({ it.pos }, { it.id }))
-                    queue.clear(); queue.addAll(list)
-                    myQueuedSongs.keys.retainAll(list.map { it.id }.toSet())
-                    evaluateIdle()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(queueListener!!)
-        }
-
-        // 6) Votos para saltar.
-        votesRef = db.getReference("rooms/$code/skipVotes").also { ref ->
-            votesListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    voteMap.clear()
-                    s.children.forEach { c ->
-                        val id = c.key ?: return@forEach
-                        c.getValue(String::class.java)?.let { voteMap[id] = it }
-                    }
-                    recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(votesListener!!)
-        }
-
-        // 6b) Chat de la sala: últimos CHAT_LIMIT mensajes + lista de expulsados del chat.
-        chatBaselineDone = false
-        chatQuery = db.getReference("rooms/$code/chat").limitToLast(CHAT_LIMIT).also { q ->
-            chatListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val me = myUid()
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val sender = c.child("uid").getValue(String::class.java) ?: return@mapNotNull null
-                        val text = c.child("text").getValue(String::class.java) ?: return@mapNotNull null
-                        ChatMessage(
-                            id = id,
-                            uid = sender,
-                            name = c.child("name").getValue(String::class.java) ?: "",
-                            text = text,
-                            at = (c.child("at").value as? Number)?.toLong() ?: serverNow(),
-                            isSystem = c.child("type").getValue(String::class.java) == "sys",
-                            event = c.child("event").getValue(String::class.java),
-                            replyId = c.child("replyId").getValue(String::class.java),
-                            replyUid = c.child("replyUid").getValue(String::class.java),
-                            replyName = c.child("replyName").getValue(String::class.java),
-                            replyText = c.child("replyText").getValue(String::class.java)
-                        )
-                    }
-                    val known = chat.map { it.id }.toHashSet()
-                    // El primer snapshot es el historial: no cuenta como "nuevo".
-                    val fresh = if (chatBaselineDone) list.filter { it.id !in known && !it.isSystem && it.uid != me } else emptyList()
-                    chat.clear(); chat.addAll(list)
-                    chatBaselineDone = true
-                    if (fresh.isNotEmpty() && !chatVisible) onChatArrived(fresh)
-                }
-                override fun onCancelled(e: DatabaseError) {
-                    Log.w(TAG, "chat cancelled: ${e.message}")
-                }
-            }
-            q.addValueEventListener(chatListener!!)
-        }
-        chatMutedRef = db.getReference("rooms/$code/chatMuted").also { ref ->
-            chatMutedListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val wasMuted = iAmChatMuted
-                    val ids = s.children.mapNotNull { it.key }
-                    chatMutedUids.clear(); chatMutedUids.addAll(ids)
-                    if (!wasMuted && iAmChatMuted) toast(appContext.getString(R.string.tgc_you_muted))
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(chatMutedListener!!)
-        }
-
-        // 7) Estado de reproducción. Todos lo escuchan; solo el controlador lo publica.
-        stateRef = db.getReference("rooms/$code/state")
-        stateListener = object : ValueEventListener {
-            override fun onDataChange(s: DataSnapshot) {
-                if (isController) return // soy yo quien publica; no me sigo a mí mismo
-                val st = parseState(s)
-                if (st == null) {
-                    // Sala libre: nadie está reproduciendo.
-                    latestHostState = null
-                    nowPlayingText = null; nowAddedByName = null; missingSongText = null
-                    reportMissing(null)
-                    recomputeVotes()
-                    return
-                }
-                latestHostState = st
-                nowAddedByName = st.addedByName
-                recomputeVotes()
-                scope.launch { applyHostState(st) }
-            }
-            override fun onCancelled(e: DatabaseError) {
-                Log.w(TAG, "state cancelled: ${e.message}")
-            }
-        }
-        stateRef!!.addValueEventListener(stateListener!!)
-        startPublishing()
-    }
-
-    private fun detach() {
-        overflowJob?.cancel(); overflowJob = null
-        publishJobs.forEach { it.cancel() }; publishJobs.clear()
-        metaListener?.let { metaRef?.removeEventListener(it) }
-        membersListener?.let { membersRef?.removeEventListener(it) }
-        stateListener?.let { stateRef?.removeEventListener(it) }
-        connectedListener?.let { connectedRef?.removeEventListener(it) }
-        ownersListener?.let { ownersRef?.removeEventListener(it) }
-        queueListener?.let { queueRef?.removeEventListener(it) }
-        votesListener?.let { votesRef?.removeEventListener(it) }
-        chatListener?.let { chatQuery?.removeEventListener(it) }
-        chatMutedListener?.let { chatMutedRef?.removeEventListener(it) }
-        chatListener = null; chatQuery = null; chatMutedListener = null; chatMutedRef = null
-        chatBaselineDone = false
-        chat.clear(); chatMutedUids.clear(); chatAvatars.clear()
-        chatUnread = 0; chatUnreadLines.clear()
-        TogetherNotifications.cancelChat(appContext)
-        metaListener = null; membersListener = null; stateListener = null; connectedListener = null
-        ownersListener = null; queueListener = null; votesListener = null
-        metaRef = null; membersRef = null; stateRef = null; connectedRef = null
-        ownersRef = null; queueRef = null; votesRef = null
-        idleJob?.cancel(); takeoverJob?.cancel(); promotionJob?.cancel()
-        idleJob = null; takeoverJob = null; promotionJob = null
-        latestHostState = null; downloadingKey = null
-    }
-
-    private suspend fun leaveInternal(removeRemote: Boolean) {
-        val code = roomCode
-        val uid = auth.currentUser?.uid
-        val wasHost = isHost
-        // Si yo tenía el control, lo suelto para que el siguiente de la cola siga la música.
-        if (isController) releaseControlNow()
-        // Evita que un borrado de presencia pendiente ensucie la sala después de salir.
-        try { myPresenceRef?.onDisconnect()?.cancel() } catch (_: Throwable) {}
-        myPresenceRef = null
-        val myQueueIds = queue.filter { it.addedBy == uid }.map { it.id }
-        detach()
-        // Limpieza de archivos compartidos: borra lo subido (cualquier propietario puede haber subido) y lo descargado.
-        deleteUploadedFiles()
-        clearDownloads()
-        if (removeRemote && code != null && uid != null) {
-            try {
-                if (wasHost) {
-                    db.getReference("rooms/$code").removeValue().await()
-                } else {
-                    // Mis canciones en espera ya no se podrían reproducir (solo yo tengo el archivo).
-                    if (myQueueIds.isNotEmpty()) {
-                        db.getReference("rooms/$code/queue")
-                            .updateChildren(myQueueIds.associateWith { null as Any? }).await()
-                    }
-                    try { db.getReference("rooms/$code/owners/$uid").removeValue().await() } catch (_: Throwable) {}
-                    db.getReference("rooms/$code/members/$uid").removeValue().await()
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "No se pudo limpiar la sala", t)
-            }
-        }
-        roomCode = null; isHost = false; hostUid = null
-        members.clear(); owners.clear(); queue.clear(); voteMap.clear(); myQueuedSongs.clear()
-        controllerUid = null; currentTrackId = null; iHaveTrack = false; claiming = false
-        skipVotes = 0; iVotedSkip = false; nowAddedByName = null
-        nowPlayingText = null; missingSongText = null
-        uploadPrompt = null; transferText = null; transferProgress = null
-        declinedKeys.clear(); reportedMissing = null
-        status = Status.IDLE; statusDetail = ""
-        prefs.edit().remove(KEY_ROOM).remove(KEY_IS_HOST).apply()
-    }
-
-    // ================= Controlador: publicar =================
-
-    private fun startPublishing() {
+    internal fun startPublishing() {
         // Publica al instante cuando cambia la canción, play/pausa o el id de pista…
         publishJobs += scope.launch {
             snapshotFlow {
@@ -911,7 +578,7 @@ class TogetherManager(
     }
 
     /** Solo publica quien tiene el control y está reproduciendo una canción de la sala. */
-    private fun publishNow() {
+    internal fun publishNow() {
         if (!isController || !iHaveTrack) return
         val ref = stateRef ?: return
         val me = myUid() ?: return
@@ -938,79 +605,9 @@ class TogetherManager(
 
     // ================= Invitado: seguir al anfitrión =================
 
-    private fun parseState(s: DataSnapshot): HostState? {
-        if (!s.exists()) return null
-        val title = s.child("title").getValue(String::class.java) ?: return null
-        return HostState(
-            title = title,
-            artist = s.child("artist").getValue(String::class.java) ?: "",
-            duration = s.child("duration").getValue(Long::class.java) ?: 0L,
-            isPlaying = s.child("isPlaying").getValue(Boolean::class.java) ?: false,
-            positionMs = s.child("positionMs").getValue(Long::class.java) ?: 0L,
-            updatedAt = s.child("updatedAt").getValue(Long::class.java) ?: serverNow(),
-            filePath = s.child("filePath").getValue(String::class.java),
-            trackId = s.child("trackId").getValue(String::class.java),
-            addedBy = s.child("addedBy").getValue(String::class.java),
-            addedByName = s.child("addedByName").getValue(String::class.java)
-        )
-    }
+    internal fun findLocalSong(st: HostState): Song? = findLocalSong(st.title, st.artist, st.duration)
 
-    private fun expectedPosition(st: HostState): Long {
-        val elapsed = if (st.isPlaying) (serverNow() - st.updatedAt).coerceAtLeast(0L) else 0L
-        return (st.positionMs + elapsed).coerceAtLeast(0L)
-    }
-
-    private suspend fun applyHostState(st: HostState) {
-        nowPlayingText = if (st.artist.isBlank()) st.title else "${st.title} – ${st.artist}"
-        val local = playerManager.currentSong.value
-        val sameSong = local != null && songKey(local.title, local.artist) == st.key
-
-        if (!sameSong) {
-            // Evita lanzar playSong() varias veces seguidas mientras el reproductor carga.
-            val now = SystemClock.elapsedRealtime()
-            if (lastRequestedKey == st.key && now - lastRequestedAt < 4000) return
-            val mine = findLocalSong(st) ?: downloadedSongFor(st)
-            if (mine == null) {
-                missingSongText = nowPlayingText
-                reportMissing(st.key)          // el anfitrión verá "¿subirla?"
-                if (st.filePath != null) startDownload(st)  // ya la subió: se descarga sola
-                return
-            }
-            missingSongText = null
-            reportMissing(null)
-            lastRequestedKey = st.key; lastRequestedAt = now
-            playLocal(mine)
-            delay(900) // damos tiempo a que el reproductor cargue antes de saltar a la posición
-            playerManager.seekTo(expectedPosition(st))
-            if (!st.isPlaying) playerManager.pause()
-            lastHostPlaying = st.isPlaying
-            return
-        }
-
-        missingSongText = null
-        reportMissing(null)
-        val playing = playerManager.isPlayingState.value
-
-        // Cambió play/pausa en el anfitrión → alineamos. (Si TÚ pausas a mano, no te forzamos a
-        // seguir hasta que el anfitrión cambie play/pausa o la canción.)
-        if (st.isPlaying != lastHostPlaying) {
-            if (st.isPlaying && !playing) playerManager.togglePlayPause()
-            if (!st.isPlaying && playing) playerManager.pause()
-        }
-        lastHostPlaying = st.isPlaying
-
-        // Corrección de desfase.
-        if (st.isPlaying && playerManager.isPlayingState.value) {
-            val drift = abs(playerManager.currentPosition - expectedPosition(st))
-            if (drift > DRIFT_LIMIT_MS) playerManager.seekTo(expectedPosition(st))
-        } else if (!st.isPlaying) {
-            if (abs(playerManager.currentPosition - st.positionMs) > DRIFT_LIMIT_MS) playerManager.seekTo(st.positionMs)
-        }
-    }
-
-    private fun findLocalSong(st: HostState): Song? = findLocalSong(st.title, st.artist, st.duration)
-
-    private fun findLocalSong(title: String, artist: String, duration: Long): Song? {
+    internal fun findLocalSong(title: String, artist: String, duration: Long): Song? {
         val all = SongLibraryHolder.songs
         all.firstOrNull { songKey(it.title, it.artist) == songKey(title, artist) }?.let { return it }
         // Respaldo: mismo título y duración parecida (±3 s), por si el artista está escrito distinto.
@@ -1020,29 +617,12 @@ class TogetherManager(
         }
     }
 
-    /** Programa "offline al caerse" y me marca online. Las dos llamadas salen en orden por la misma conexión. */
-    private fun registerPresence(myRef: DatabaseReference) {
-        myRef.onDisconnect().updateChildren(mapOf<String, Any?>("online" to false, "missing" to null))
-        myRef.updateChildren(
-            mapOf(
-                "name" to displayName(),
-                "online" to true,
-                "joinedAt" to ServerValue.TIMESTAMP,
-                "avatar" to TogetherAvatar.load(appContext)
-            )
-        ).addOnFailureListener {
-            fail(it, appContext.getString(R.string.tgm_join_failed, MAX_MEMBERS))
-        }
-    }
+    internal enum class Claim { WON, LOST, ERROR }
 
-    // ================= Propietarios, lista de espera y votos =================
-
-    private enum class Claim { WON, LOST, ERROR }
-
-    private fun onlineUids(): Set<String> = members.filter { it.online }.map { it.uid }.toSet()
+    internal fun onlineUids(): Set<String> = members.filter { it.online }.map { it.uid }.toSet()
 
     /** Reproduce SIN pasar por el interceptor (lo usa la propia sala). */
-    private fun playLocal(song: Song) {
+    internal fun playLocal(song: Song) {
         bypassInterceptor = true
         try { playerManager.playSong(song, listOf(song)) } finally { bypassInterceptor = false }
     }
@@ -1096,7 +676,7 @@ class TogetherManager(
         }
     }
 
-    private suspend fun claimTransaction(code: String, me: String): Claim = suspendCoroutine { cont ->
+    internal suspend fun claimTransaction(code: String, me: String): Claim = suspendCoroutine { cont ->
         db.getReference("rooms/$code/meta/controllerUid").runTransaction(object : Transaction.Handler {
             override fun doTransaction(d: MutableData): Transaction.Result {
                 return if (d.getValue(String::class.java) == null) { d.value = me; Transaction.success(d) }
@@ -1109,7 +689,7 @@ class TogetherManager(
     }
 
     /** Cambia [path] de [from] a [to] solo si todavía vale [from] (relevos de control y de anfitrión). */
-    private suspend fun swapValue(path: String, from: String, to: String?): Boolean = suspendCoroutine { cont ->
+    internal suspend fun swapValue(path: String, from: String, to: String?): Boolean = suspendCoroutine { cont ->
         db.getReference(path).runTransaction(object : Transaction.Handler {
             override fun doTransaction(d: MutableData): Transaction.Result {
                 return if (d.getValue(String::class.java) == from) { d.value = to; Transaction.success(d) }
@@ -1175,7 +755,7 @@ class TogetherManager(
      *  - Si es de otro: le paso el control (solo él tiene el archivo).
      *  - Si no hay nadie: la sala queda libre.
      */
-    private suspend fun advanceQueue() {
+    internal suspend fun advanceQueue() {
         if (advancing) return
         advancing = true
         try {
@@ -1209,7 +789,7 @@ class TogetherManager(
     }
 
     /** Me pasaron el control sin canción en curso: toca la primera de la cola que me corresponda. */
-    private suspend fun takeTurn() {
+    internal suspend fun takeTurn() {
         if (!isController || iHaveTrack || claiming || advancing) return
         advanceQueue()
     }
@@ -1226,7 +806,7 @@ class TogetherManager(
     }
 
     /** Suelto el control (sala libre). No espera respuesta: sirve también al salir o desconectar. */
-    private fun releaseControlNow() {
+    internal fun releaseControlNow() {
         val code = roomCode ?: return
         if (!isController) return
         iHaveTrack = false; lastHostPlaying = null; lastRequestedKey = null
@@ -1240,536 +820,49 @@ class TogetherManager(
         }
     }
 
-    private fun clearSkipVotes() {
-        val code = roomCode ?: return
-        if (!isController) return
-        try { db.getReference("rooms/$code/skipVotes").removeValue() } catch (_: Throwable) {}
-    }
-
-    /** Cuenta los votos válidos (propietarios conectados, para la canción actual) y salta si alcanzan. */
-    private fun recomputeVotes() {
-        val trackId = if (isController) currentTrackId else latestHostState?.trackId
-        if (trackId == null) { skipVotes = 0; iVotedSkip = false; return }
-        val onlineOwners = owners.map { it.uid }.filter { it in onlineUids() }.toSet()
-        val valid = voteMap.filter { (uid, t) -> t == trackId && uid in onlineOwners && uid != controllerUid }.keys
-        skipVotes = valid.size
-        iVotedSkip = myUid()?.let { it in valid } == true
-        if (isController && iHaveTrack && TogetherQueueLogic.skipPasses(valid.size, onlineOwners.size)) {
-            scope.launch { advanceQueue() }
-        }
-    }
-
     /** Propietario (no controlador): vota para saltar la canción actual, o retira su voto. */
-    fun toggleSkipVote() {
-        val code = roomCode ?: return
-        val me = myUid() ?: return
-        if (!isOwner || isController) return
-        val trackId = latestHostState?.trackId ?: return
-        val ref = db.getReference("rooms/$code/skipVotes/$me")
-        if (voteMap[me] == trackId) ref.removeValue() else ref.setValue(trackId)
-    }
+    fun toggleSkipVote() = toggleSkipVoteImpl()
 
     /** Quitar de la cola: cada quien lo suyo; el anfitrión puede quitar cualquiera. */
-    fun removeFromQueue(item: QueueItem) {
-        if (item.addedBy != myUid() && !isHost) return
-        removeQueueItem(item.id)
-    }
-
-    private fun removeQueueItem(id: String) {
-        val code = roomCode ?: return
-        queue.removeAll { it.id == id }
-        myQueuedSongs.remove(id)
-        try { db.getReference("rooms/$code/queue/$id").removeValue() } catch (_: Throwable) {}
-    }
+    fun removeFromQueue(item: QueueItem) = removeFromQueueImpl(item)
 
     /** Arrastrar: mueve el elemento [from] al lugar [to] (solo propietarios). */
-    fun moveQueueItem(from: Int, to: Int) {
-        val code = roomCode ?: return
-        if (!isOwner) return
-        val items = queue.toList()
-        if (from !in items.indices || to !in items.indices || from == to) return
-        val moved = items[from]
-        val positions = items.map { it.pos }
-        val rest = positions.filterIndexed { i, _ -> i != from }
-        if (TogetherQueueLogic.needsRenumber(rest.getOrNull(to - 1), rest.getOrNull(to))) {
-            // Las posiciones quedaron demasiado juntas: se renumera toda la cola de una vez.
-            val order = items.toMutableList().also { it.removeAt(from); it.add(to, moved) }
-            val nums = TogetherQueueLogic.renumbered(order.size)
-            val update = HashMap<String, Any?>()
-            order.forEachIndexed { i, q -> update["${q.id}/pos"] = nums[i] }
-            db.getReference("rooms/$code/queue").updateChildren(update)
-        } else {
-            val np = TogetherQueueLogic.newPositionForMove(positions, from, to)
-            db.getReference("rooms/$code/queue/${moved.id}/pos").setValue(np)
-        }
-    }
+    fun moveQueueItem(from: Int, to: Int) = moveQueueItemImpl(from, to)
 
-    /** Borra de Supabase el archivo que subí para una canción que ya terminó. */
-    private suspend fun cleanupUpload(key: String?) {
-        if (key == null) return
-        val path = uploadedPaths.remove(key) ?: return
-        persistUploadedPaths()
-        try { SupabaseSalas.delete(listOf(path)) } catch (t: Throwable) { Log.w(TAG, "No se pudo borrar el archivo", t) }
-    }
+    fun addOwner(uid: String) = addOwnerImpl(uid)
 
-    // ---------- Administración de propietarios (solo anfitrión) ----------
-
-    fun addOwner(uid: String) {
-        val code = roomCode ?: return
-        if (!isHost) return
-        if (!canAddOwner) { toast(appContext.getString(R.string.tgq_max_owners, MAX_OWNERS)); return }
-        val name = members.firstOrNull { it.uid == uid }?.name ?: return
-        db.getReference("rooms/$code/owners/$uid")
-            .setValue(mapOf("name" to name, "since" to ServerValue.TIMESTAMP))
-    }
-
-    fun removeOwner(uid: String) {
-        val code = roomCode ?: return
-        if (!isHost || uid == myUid()) return
-        val theirQueue = queue.filter { it.addedBy == uid }.associate { it.id to (null as Any?) }
-        db.getReference("rooms/$code/owners/$uid").removeValue()
-        if (theirQueue.isNotEmpty()) db.getReference("rooms/$code/queue").updateChildren(theirQueue)
-        db.getReference("rooms/$code/skipVotes/$uid").removeValue()
-    }
-
-    /**
-     * Expulsar: la persona sale de la sala y ya no puede volver a entrar a ESTA sala
-     * (a las demás sí). Solo el anfitrión; las reglas de Firebase también lo exigen.
-     */
-    // ================= Chat =================
+    fun removeOwner(uid: String) = removeOwnerImpl(uid)
 
     /** La pantalla del chat avisa si está abierta: al abrirla se borran los no leídos y la notificación. */
-    fun setChatOpen(visible: Boolean) {
-        chatVisible = visible
-        if (visible) {
-            chatUnread = 0; chatUnreadLines.clear()
-            TogetherNotifications.cancelChat(appContext)
-        }
-    }
-
-    private fun onChatArrived(fresh: List<ChatMessage>) {
-        chatUnread += fresh.size
-        fresh.forEach { chatUnreadLines.add("${it.name}: ${it.text}") }
-        while (chatUnreadLines.size > 5) chatUnreadLines.removeAt(0)
-        TogetherNotifications.showChat(appContext, chatUnread, chatUnreadLines.toList())
-    }
-
-    private fun chatFailed(t: Throwable) {
-        Log.w(TAG, "Chat", t)
-        val denied = t.message?.contains("permission denied", true) == true
-        toast(appContext.getString(if (denied) R.string.tgm_firebase_denied else R.string.tgm_no_internet))
-    }
+    fun setChatOpen(visible: Boolean) = setChatOpenImpl(visible)
 
     /**
      * Envía [text] al chat de la sala. Si [replyTo] no es null, el mensaje va como respuesta a ese mensaje
      * (se guarda quién lo escribió y una copia recortada de su texto). Devuelve true si se mandó.
      */
-    fun sendChat(text: String, replyTo: ChatMessage? = null): Boolean {
-        val code = roomCode ?: return false
-        val me = myUid() ?: return false
-        if (status != Status.CONNECTED) return false
-        val t = text.trim().take(CHAT_MAX_CHARS)
-        if (t.isEmpty()) return false
-        if (iAmChatMuted) { toast(appContext.getString(R.string.tgc_you_muted)); return false }
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastChatSentAt < CHAT_MIN_INTERVAL_MS) return false   // anti-spam
-        lastChatSentAt = now
-        val msg = HashMap<String, Any>()
-        msg["uid"] = me
-        msg["name"] = displayName()
-        msg["text"] = t
-        msg["at"] = ServerValue.TIMESTAMP
-        if (replyTo != null && !replyTo.isSystem && replyTo.text.isNotEmpty()) {
-            msg["replyId"] = replyTo.id
-            msg["replyUid"] = replyTo.uid
-            msg["replyName"] = replyTo.name.take(40)
-            msg["replyText"] = replyTo.text.take(CHAT_REPLY_PREVIEW_CHARS)
-        }
-        db.getReference("rooms/$code/chat").push().setValue(msg).addOnFailureListener { chatFailed(it) }
-        return true
-    }
+    fun sendChat(text: String, replyTo: ChatMessage? = null): Boolean = sendChatImpl(text, replyTo)
 
     /** Cada quien borra lo suyo; los propietarios pueden borrar cualquier mensaje (no los avisos del sistema). */
-    fun canDeleteChat(m: ChatMessage): Boolean = !m.isSystem && (m.uid == myUid() || isOwner)
+    fun canDeleteChat(m: ChatMessage): Boolean = canDeleteChatImpl(m)
 
-    fun deleteChat(m: ChatMessage) {
-        val code = roomCode ?: return
-        if (!canDeleteChat(m)) return
-        db.getReference("rooms/$code/chat/${m.id}").removeValue().addOnFailureListener { chatFailed(it) }
-    }
+    fun deleteChat(m: ChatMessage) = deleteChatImpl(m)
 
     /** Un propietario puede expulsar/perdonar del chat a quien no sea propietario ni él mismo. */
-    fun canModerateChat(m: ChatMessage): Boolean =
-        isOwner && !m.isSystem && m.uid != myUid() && m.uid != hostUid && owners.none { it.uid == m.uid }
+    fun canModerateChat(m: ChatMessage): Boolean = canModerateChatImpl(m)
 
     /** Expulsa (muted = true) o perdona (false) a [m].uid del chat y deja un aviso discreto. */
-    fun setChatMuted(m: ChatMessage, muted: Boolean) {
-        val code = roomCode ?: return
-        val me = myUid() ?: return
-        if (!canModerateChat(m)) return
-        val key = db.getReference("rooms/$code/chat").push().key ?: return
-        val updates = HashMap<String, Any?>()
-        updates["chatMuted/${m.uid}"] = if (muted) true else null
-        updates["chat/$key"] = mapOf(
-            "uid" to me,
-            "name" to displayName(),
-            "type" to "sys",
-            "event" to (if (muted) "mute" else "unmute"),
-            "text" to m.name.take(40),
-            "at" to ServerValue.TIMESTAMP
-        )
-        db.getReference("rooms/$code").updateChildren(updates).addOnFailureListener { chatFailed(it) }
-    }
+    fun setChatMuted(m: ChatMessage, muted: Boolean) = setChatMutedImpl(m, muted)
 
-    fun kickMember(uid: String) {
-        val code = roomCode ?: return
-        if (!isHost || uid == myUid()) return
-        val name = members.firstOrNull { it.uid == uid }?.name ?: return
-        val updates = HashMap<String, Any?>()
-        updates["banned/$uid"] = true
-        updates["members/$uid"] = null
-        updates["owners/$uid"] = null
-        queue.filter { it.addedBy == uid }.forEach { updates["queue/${it.id}"] = null }
-        if (controllerUid == uid) {
-            // Era quien controlaba la música: la sala queda libre y sigue el siguiente de la cola.
-            updates["state"] = null
-            updates["skipVotes"] = null
-            updates["meta/controllerUid"] = null
-        } else {
-            updates["skipVotes/$uid"] = null
-        }
-        db.getReference("rooms/$code").updateChildren(updates)
-            .addOnSuccessListener { toast(appContext.getString(R.string.tgq_kicked_toast, name)) }
-            .addOnFailureListener { fail(it) }
-    }
-
-    /** Espera un margen (para no tocar a quien se está saliendo solo) y expulsa a los que aún sobran. */
-    private fun scheduleOverflowEnforcement(code: String) {
-        if (overflowJob?.isActive == true) return
-        overflowJob = scope.launch {
-            delay(OVERFLOW_GRACE_MS)
-            if (roomCode != code || !isHost) return@launch
-            val still = TogetherQueueLogic.overflowUids(
-                members.map { TogetherQueueLogic.OnlineEntry(it.uid, it.joinedAt, it.isHost) }, MAX_MEMBERS
-            )
-            if (still.isEmpty()) return@launch
-            val updates = HashMap<String, Any?>()
-            still.forEach { extra ->
-                updates["banned/$extra"] = true
-                updates["members/$extra"] = null
-                updates["owners/$extra"] = null
-                updates["skipVotes/$extra"] = null
-            }
-            try { db.getReference("rooms/$code").updateChildren(updates).await() } catch (t: Throwable) {
-                Log.w(TAG, "No se pudo aplicar el tope de miembros", t)
-            }
-        }
-    }
-
-    private suspend fun isBanned(code: String, uid: String): Boolean =
-        try { db.getReference("rooms/$code/banned/$uid").get().await().exists() } catch (_: Throwable) { false }
-
-    /** Al expulsarme pierdo el permiso de lectura: Firebase cancela el listener y aquí lo distingo de un fallo real. */
-    private suspend fun handleMembersCancelled(code: String, uid: String, e: DatabaseError) {
-        if (roomCode != code) return
-        if (isBanned(code, uid)) {
-            toast(appContext.getString(R.string.tgm_kicked_you))
-            leaveInternal(removeRemote = false)
-        } else {
-            fail(e.toException(), appContext.getString(R.string.tgm_no_permission))
-        }
-    }
+    fun kickMember(uid: String) = kickMemberImpl(uid)
 
     /** Cambio de anfitrión: el elegido pasa a ser propietario (si no lo era) y anfitrión. */
-    fun transferHost(uid: String) {
-        val code = roomCode ?: return
-        if (!isHost || uid == myUid()) return
-        val name = members.firstOrNull { it.uid == uid }?.name ?: return
-        scope.launch {
-            try {
-                if (owners.none { it.uid == uid }) {
-                    if (!canAddOwner) { toast(appContext.getString(R.string.tgq_max_owners, MAX_OWNERS)); return@launch }
-                    db.getReference("rooms/$code/owners/$uid")
-                        .setValue(mapOf("name" to name, "since" to ServerValue.TIMESTAMP)).await()
-                }
-                db.getReference("rooms/$code/meta/hostName").setValue(name)
-                db.getReference("rooms/$code/meta/hostUid").setValue(uid).await()
-                toast(appContext.getString(R.string.tgq_host_changed, name))
-            } catch (t: Throwable) {
-                fail(t)
-            }
-        }
-    }
-
-    // ---------- Relevos automáticos ----------
-
-    /** Sala libre y la primera de la cola es MÍA (y su autor está conectado): tomo el control. */
-    private fun evaluateIdle() {
-        if (status != Status.CONNECTED || controllerUid != null || claiming) return
-        val me = myUid() ?: return
-        if (!isOwner || queue.isEmpty()) return
-        val idx = TogetherQueueLogic.firstPlayableIndex(queue.map { it.addedBy }, onlineUids())
-        if (idx < 0 || queue[idx].addedBy != me) return
-        if (idleJob?.isActive == true) return
-        idleJob = scope.launch {
-            delay(600)
-            if (controllerUid != null || claiming) return@launch
-            val code = roomCode ?: return@launch
-            claiming = true
-            try {
-                if (claimTransaction(code, me) == Claim.WON) {
-                    controllerUid = me; iHaveTrack = false
-                    advanceQueue()
-                }
-            } finally {
-                claiming = false
-            }
-        }
-    }
-
-    /** El controlador se cayó: el propietario conectado más antiguo toma el control tras una espera. */
-    private fun evaluateTakeover() {
-        if (status != Status.CONNECTED) return
-        val ctrl = controllerUid
-        if (ctrl == null || ctrl in onlineUids()) { takeoverJob?.cancel(); takeoverJob = null; return }
-        val me = myUid() ?: return
-        val winner = TogetherQueueLogic.oldestOnlineOwner(owners.associate { it.uid to it.since }, onlineUids(), exclude = ctrl)
-        if (winner != me || takeoverJob?.isActive == true) return
-        takeoverJob = scope.launch {
-            delay(TAKEOVER_GRACE_MS)
-            if (controllerUid != ctrl || ctrl in onlineUids()) return@launch
-            val code = roomCode ?: return@launch
-            claiming = true
-            try {
-                if (swapValue("rooms/$code/meta/controllerUid", ctrl, me)) {
-                    controllerUid = me; iHaveTrack = false
-                    try { db.getReference("rooms/$code/state").removeValue() } catch (_: Throwable) {}
-                    advanceQueue()
-                }
-            } finally {
-                claiming = false
-            }
-        }
-    }
-
-    /** El anfitrión se cayó: el propietario conectado más antiguo asciende a anfitrión (la sala sigue). */
-    private fun evaluatePromotion() {
-        if (status != Status.CONNECTED) return
-        val host = hostUid
-        if (host == null || host in onlineUids()) { promotionJob?.cancel(); promotionJob = null; return }
-        val me = myUid() ?: return
-        val winner = TogetherQueueLogic.oldestOnlineOwner(owners.associate { it.uid to it.since }, onlineUids(), exclude = host)
-        if (winner != me || promotionJob?.isActive == true) return
-        promotionJob = scope.launch {
-            delay(PROMOTION_GRACE_MS)
-            if (hostUid != host || host in onlineUids()) return@launch
-            val code = roomCode ?: return@launch
-            if (swapValue("rooms/$code/meta/hostUid", host, me)) {
-                try { db.getReference("rooms/$code/meta/hostName").setValue(displayName()) } catch (_: Throwable) {}
-            }
-        }
-    }
-
-    // ================= Compartir canciones (Supabase) =================
-
-    /** Invitado: avisa en mi nodo qué canción me falta (o la quita cuando ya la tengo). */
-    private fun reportMissing(key: String?) {
-        if (reportedMissing == key) return
-        reportedMissing = key
-        val code = roomCode ?: return
-        val uid = auth.currentUser?.uid ?: return
-        try {
-            val ref = db.getReference("rooms/$code/members/$uid/missing")
-            if (key == null) ref.removeValue() else ref.setValue(key)
-        } catch (t: Throwable) {
-            Log.w(TAG, "No se pudo avisar la canción faltante", t)
-        }
-    }
-
-    /** Controlador: ¿a alguien le falta lo que suena? Si sí, prepara la pregunta de subir el archivo. */
-    private fun evaluateMissing() {
-        if (!isController || !iHaveTrack || status != Status.CONNECTED) { return }
-        val song = playerManager.currentSong.value
-        if (song == null) { uploadPrompt = null; return }
-        val key = songKey(song.title, song.artist)
-        val me = myUid()
-        val who = members.filter { it.uid != me && it.online && it.missing == key }
-        if (who.isEmpty()) { uploadPrompt = null; return }
-        if (uploading || key in declinedKeys || uploadedPaths.containsKey(key)) return
-        val file = File(song.path)
-        if (!file.isFile) { uploadPrompt = null; return } // p. ej. una canción de YouTube: no hay archivo que subir
-        val size = file.length()
-        val current = uploadPrompt
-        if (current != null && current.key == key && current.who == who.map { it.name } && current.sizeBytes == size) return
-        uploadPrompt = UploadPrompt(
-            key = key, title = song.title, artist = song.artist,
-            who = who.map { it.name }, sizeBytes = size, tooBig = size > SupabaseSalas.MAX_BYTES
-        )
-    }
-
-    /** Mantiene la notificación del sistema (con Permitir / Negar) igual que el diálogo de la app. */
-    private fun syncUploadNotification(p: UploadPrompt?) {
-        if (p == notifiedPrompt) return
-        notifiedPrompt = p
-        try {
-            if (p == null) TogetherNotifications.cancelUploadPrompt(appContext)
-            else TogetherNotifications.showUploadPrompt(appContext, p)
-        } catch (t: Throwable) {
-            Log.w(TAG, "No se pudo mostrar la notificación de subida", t)
-        }
-    }
+    fun transferHost(uid: String) = transferHostImpl(uid)
 
     /** El anfitrión pulsó "Subir". */
-    fun confirmUpload() {
-        val p = uploadPrompt ?: return
-        uploadPrompt = null
-        if (p.tooBig) { declinedKeys += p.key; return }
-        startUpload(p.key)
-    }
+    fun confirmUpload() = confirmUploadImpl()
 
     /** El anfitrión pulsó "Ahora no" (no se vuelve a preguntar por esa canción). */
-    fun dismissUploadPrompt() {
-        uploadPrompt?.let { declinedKeys += it.key }
-        uploadPrompt = null
-    }
-
-    private fun startUpload(key: String) {
-        val code = roomCode ?: return
-        val song = playerManager.currentSong.value ?: return
-        if (songKey(song.title, song.artist) != key || uploading) return
-        val file = File(song.path)
-        if (!file.isFile || file.length() > SupabaseSalas.MAX_BYTES) {
-            toast(appContext.getString(R.string.tgm_cannot_share))
-            return
-        }
-        val ext = file.extension.lowercase().filter { it.isLetterOrDigit() }.take(5).ifBlank { "mp3" }
-        val objectPath = "$code/${UUID.randomUUID()}.$ext"
-        uploading = true
-        transferText = "Subiendo «${song.title}»…"
-        transferProgress = 0f
-        notifyUploadProgress(song.title, 0f)
-        scope.launch {
-            try {
-                var lastPct = -1
-                var lastNotifAt = 0L
-                SupabaseSalas.upload(appContext, file, objectPath, SupabaseSalas.mimeFor(ext)) { sent, total ->
-                    val pct = if (total > 0) (sent * 100 / total).toInt() else -1
-                    if (pct != lastPct) { // solo cuando cambia el porcentaje, para no recomponer de más
-                        lastPct = pct
-                        val fraction = if (pct >= 0) pct / 100f else null
-                        transferProgress = fraction
-                        // La notificación se refresca como máximo cada medio segundo (Android descarta las muy seguidas).
-                        val now = System.currentTimeMillis()
-                        if (pct >= 100 || now - lastNotifAt >= 500L) {
-                            lastNotifAt = now
-                            notifyUploadProgress(song.title, fraction)
-                        }
-                    }
-                }
-                uploadedPaths[key] = objectPath
-                persistUploadedPaths()
-                publishNow() // ahora el estado incluye filePath y los invitados la descargan
-                toast(appContext.getString(R.string.tgm_song_shared, song.title))
-            } catch (t: Throwable) {
-                Log.e(TAG, "Falló la subida", t)
-                declinedKeys += key
-                toast(appContext.getString(R.string.tgm_upload_failed, t.message ?: appContext.getString(R.string.tgm_unknown_error)))
-            } finally {
-                uploading = false
-                transferText = null
-                transferProgress = null
-                try { TogetherNotifications.cancelUploadProgress(appContext) } catch (_: Throwable) {}
-            }
-        }
-    }
-
-    private fun notifyUploadProgress(title: String, fraction: Float?) {
-        try {
-            TogetherNotifications.showUploadProgress(appContext, title, fraction)
-        } catch (t: Throwable) {
-            Log.w(TAG, "No se pudo mostrar la notificación de progreso", t)
-        }
-    }
-
-    /** Invitado: descarga la canción que el anfitrión subió y la reproduce sincronizada. */
-    private fun startDownload(st: HostState) {
-        val path = st.filePath ?: return
-        if (downloadingKey == st.key) return
-        downloadingKey = st.key
-        transferText = "Descargando «${st.title}»…"
-        transferProgress = null
-        scope.launch {
-            try {
-                val dir = File(appContext.cacheDir, DOWNLOAD_DIR).apply { mkdirs() }
-                val dest = File(dir, path.substringAfterLast('/'))
-                if (!dest.isFile) {
-                    var lastPct = -2
-                    SupabaseSalas.download(appContext, path, dest) { received, total ->
-                        val pct = if (total > 0) (received * 100 / total).toInt() else -1
-                        if (pct != lastPct) {
-                            lastPct = pct
-                            transferProgress = if (pct >= 0) pct / 100f else null
-                        }
-                    }
-                }
-                downloaded[st.key] = Song(
-                    id = -(abs(st.key.hashCode().toLong()) + 1000L), // id sintético negativo: no choca con la biblioteca
-                    title = st.title,
-                    artist = st.artist,
-                    album = appContext.getString(com.music.musicflame.R.string.tg_title),
-                    duration = st.duration,
-                    path = dest.absolutePath
-                )
-                lastRequestedKey = null
-                // Se aplica el ESTADO MÁS RECIENTE (la posición ya avanzó mientras se descargaba).
-                latestHostState?.takeIf { it.key == st.key }?.let { applyHostState(it) }
-            } catch (t: Throwable) {
-                Log.e(TAG, "Falló la descarga", t)
-                toast(appContext.getString(R.string.tgm_download_failed))
-            } finally {
-                downloadingKey = null
-                transferText = null
-                transferProgress = null
-            }
-        }
-    }
-
-    private fun downloadedSongFor(st: HostState): Song? {
-        val song = downloaded[st.key] ?: return null
-        return if (File(song.path).isFile) song else { downloaded.remove(st.key); null }
-    }
-
-    private fun clearDownloads() {
-        // Si lo que suena es una canción descargada, se pausa antes de borrar el archivo.
-        val current = playerManager.currentSong.value
-        if (current != null && current.path.contains("/$DOWNLOAD_DIR/")) playerManager.pause()
-        downloaded.clear()
-        try { File(appContext.cacheDir, DOWNLOAD_DIR).deleteRecursively() } catch (_: Throwable) {}
-    }
-
-    private suspend fun deleteUploadedFiles() {
-        val paths = uploadedPaths.values.toList()
-        uploadedPaths.clear()
-        persistUploadedPaths()
-        if (paths.isNotEmpty()) {
-            try { SupabaseSalas.delete(paths) } catch (t: Throwable) { Log.w(TAG, "No se pudieron borrar archivos", t) }
-        }
-    }
-
-    private fun persistUploadedPaths() {
-        prefs.edit().putStringSet(KEY_UPLOADED, uploadedPaths.values.toSet()).apply()
-    }
-
-    private fun cleanupOrphanUploads() {
-        val orphans = prefs.getStringSet(KEY_UPLOADED, null)?.toList().orEmpty()
-        if (orphans.isEmpty()) return
-        prefs.edit().remove(KEY_UPLOADED).apply()
-        scope.launch {
-            try { SupabaseSalas.delete(orphans) } catch (_: Throwable) {}
-        }
-    }
-
-    // ================= Utilidades =================
+    fun dismissUploadPrompt() = dismissUploadPromptImpl()
 
     private suspend fun ensureAuth(): com.google.firebase.auth.FirebaseUser {
         auth.currentUser?.let { return it }
@@ -1788,17 +881,17 @@ class TogetherManager(
             ?: throw IllegalStateException(appContext.getString(R.string.tgm_firebase_signin_failed))
     }
 
-    private fun displayName() = userName.trim().take(40).ifBlank { appContext.getString(R.string.tgm_guest) }
+    internal fun displayName() = userName.trim().take(40).ifBlank { appContext.getString(R.string.tgm_guest) }
 
     private fun defaultName(): String =
         GoogleSignIn.getLastSignedInAccount(appContext)?.displayName ?: appContext.getString(R.string.tgm_guest)
 
-    private fun persistRoom(code: String, host: Boolean) {
+    internal fun persistRoom(code: String, host: Boolean) {
         roomCode = code; isHost = host
         prefs.edit().putString(KEY_ROOM, code).putBoolean(KEY_IS_HOST, host).apply()
     }
 
-    private fun fail(t: Throwable, friendly: String? = null) {
+    internal fun fail(t: Throwable, friendly: String? = null) {
         Log.e(TAG, "Error en el modo En compañía", t)
         val msg = friendly ?: when {
             t.message?.contains("permission denied", true) == true ->
@@ -1817,13 +910,13 @@ class TogetherManager(
     }
 
     companion object {
-        private const val TAG = "MusicFlameTogether"
+        internal const val TAG = "MusicFlameTogether"
         private const val DB_URL = "https://musicflame-x-789-default-rtdb.firebaseio.com"
         private const val KEY_NAME = "user_name"
-        private const val KEY_ROOM = "room_code"
-        private const val KEY_IS_HOST = "is_host"
-        private const val KEY_UPLOADED = "uploaded_paths"
-        private const val DOWNLOAD_DIR = "together"
+        internal const val KEY_ROOM = "room_code"
+        internal const val KEY_IS_HOST = "is_host"
+        internal const val KEY_UPLOADED = "uploaded_paths"
+        internal const val DOWNLOAD_DIR = "together"
         private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // sin 0/O/1/I para no confundir
         private const val CODE_LEN = 6
         const val MAX_MEMBERS = 8
@@ -1835,18 +928,18 @@ class TogetherManager(
         }
         /** Instancia activa, para que los botones de la notificación lleguen al manager. */
         @Volatile var current: TogetherManager? = null
-        private const val CHAT_LIMIT = 100              // mensajes que se cargan/muestran
-        private const val CHAT_MAX_CHARS = 300
-        private const val CHAT_REPLY_PREVIEW_CHARS = 100   // tope de la cita (igual en firebase/database.rules.json)
-        private const val CHAT_MIN_INTERVAL_MS = 700L
+        internal const val CHAT_LIMIT = 100              // mensajes que se cargan/muestran
+        internal const val CHAT_MAX_CHARS = 300
+        internal const val CHAT_REPLY_PREVIEW_CHARS = 100   // tope de la cita (igual en firebase/database.rules.json)
+        internal const val CHAT_MIN_INTERVAL_MS = 700L
         const val MAX_OWNERS = 4                  // máximo 4 propietarios: el anfitrión + 3 más
         /** Página que abre la app con el código (ver docs/sala/index.html; hay que activar GitHub Pages). */
         const val WEB_LINK_BASE = "https://shimuronaga.github.io/MusicFlame/sala/#"
         private const val PUBLISH_EVERY_MS = 3000L
-        private const val DRIFT_LIMIT_MS = 1500L
-        private const val TAKEOVER_GRACE_MS = 8000L    // espera antes de relevar a un controlador caído
-        private const val PROMOTION_GRACE_MS = 8000L   // espera antes de ascender si el anfitrión se cae
-        private const val OVERFLOW_GRACE_MS = 5000L    // margen antes de expulsar a quien sobra del tope de miembros
+        internal const val DRIFT_LIMIT_MS = 1500L
+        internal const val TAKEOVER_GRACE_MS = 8000L    // espera antes de relevar a un controlador caído
+        internal const val PROMOTION_GRACE_MS = 8000L   // espera antes de ascender si el anfitrión se cae
+        internal const val OVERFLOW_GRACE_MS = 5000L    // margen antes de expulsar a quien sobra del tope de miembros
 
         /** Acepta el código solo o el enlace musicflame://sala/ABC123. */
         fun parseCode(input: String): String =
@@ -1854,6 +947,6 @@ class TogetherManager(
 
         private fun songDisplay(title: String, artist: String) = if (artist.isBlank()) title else "$title – $artist"
         private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-        private fun songKey(title: String, artist: String) = normalize(title) + "|" + normalize(artist)
+        internal fun songKey(title: String, artist: String) = normalize(title) + "|" + normalize(artist)
     }
 }

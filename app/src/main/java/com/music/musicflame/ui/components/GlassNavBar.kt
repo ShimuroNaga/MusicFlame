@@ -167,8 +167,16 @@ fun GlassNavBar(
                 val r = if (roundCorners) 28.dp.toPx() else 0f
                 val margin = 40.dp.toPx()
 
+                // Edge-to-edge: solo esquinas superiores redondeadas; las inferiores van rectas
+                // porque la barra llega hasta el borde real de pantalla (encima de la nav del sistema).
                 val base = Path().apply {
-                    addRoundRect(RoundRect(Rect(0f, y0, w, y0 + barHeightPx), CornerRadius(r, r)))
+                    addRoundRect(RoundRect(
+                        Rect(0f, y0, w, y0 + barHeightPx),
+                        topLeft = CornerRadius(r, r),
+                        topRight = CornerRadius(r, r),
+                        bottomLeft = CornerRadius(0f, 0f),
+                        bottomRight = CornerRadius(0f, 0f)
+                    ))
                 }
 
                 val inRange = cx > -margin && cx < w + margin

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔥 MusicFlame 🎵
+# MusicFlame 
 
 **Reproductor de música para Android con tu biblioteca local, YouTube, ecualizador pro,
 escucha en compañía, asistente de voz e IA.**
@@ -11,17 +11,17 @@ escucha en compañía, asistente de voz e IA.**
 ![Estado](https://img.shields.io/badge/estado-desarrollo_activo-brightgreen?style=for-the-badge)
 ![Licencia](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red?style=for-the-badge)
 
-🌎 Español · English · Português (Brasil) — selector dentro de la app
+ Español · English · Português (Brasil) — selector dentro de la app
 
-[⬇️ Descargar](../../releases) · [🔒 Privacidad](PRIVACY.md) · [📄 Licencia](LICENSE) · [🤝 Contacto](#-comunidad-y-contacto)
+[ Descargar](../../releases) · [ Privacidad](PRIVACY.md) · [ Licencia](LICENSE) · [ Contacto](#-comunidad-y-contacto)
 
 </div>
 
 ---
 
-## ✨ Lo más destacado
+##  Lo más destacado
 
-| 🎧 Escucha | 🎛️ Sonido | 👥 Social | 🤖 Inteligente |
+|  Escucha |  Sonido |  Social |  Inteligente |
 |---|---|---|---|
 | Biblioteca local + YouTube | Ecualizador de 5 bandas con efectos | **En compañía**: salas para escuchar juntos | Asistente de voz con "oye ‹nombre›" |
 | Letras sincronizadas | **Ecualizador Pro de 10 bandas**, A/B y presets | Cola compartida, votos para saltar y chat | Chat de IA local (offline) u online |
@@ -29,7 +29,7 @@ escucha en compañía, asistente de voz e IA.**
 
 ---
 
-## 🎵 Reproducción y biblioteca
+##  Reproducción y biblioteca
 
 * **Fuentes:** buscador local y de YouTube, Mix diario (40 canciones) y letras sincronizadas.
 * **Biblioteca:** Álbumes, Artistas y Géneros; filtros por duración y formato; playlists; papelera con auto-borrado a 30 días y detector de anomalías (carátulas rotas, metadata faltante, formatos no soportados).
@@ -37,14 +37,14 @@ escucha en compañía, asistente de voz e IA.**
 * **Metadatos reales:** edita carátula, álbum, artista y título directamente en el archivo (mp3, flac, ogg, wav, m4a, wma, aiff, dsf, opus) con respaldo automático.
 * **Transiciones:** crossfade y análisis de automix.
 
-## 🎛️ Ecualizador y visualizador
+##  Ecualizador y visualizador
 
 * **Ecualizador normal** de 5 bandas con Bass Boost, Virtualizer, Reverb y presets.
 * **Ecualizador Pro de 10 bandas** con preamp, comparación A/B, presets y normalización de volumen entre canciones.
 * **Audio 8D** con ajustes propios.
 * **12 estilos de visualizador** con audio real: barras, doble espejado, ondas, círculo pulsante, partículas, barras finas, VU meter retro, osciloscopio, ondas concéntricas, constelación, pelea de stickmen y más. Cantidad de barras configurable y modo **Arcoíris**.
 
-## 👥 En compañía
+##  En compañía
 
 Escucha música a la vez con otras personas, cerca o a distancia.
 
@@ -54,12 +54,12 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 * Si a alguien le falta la canción, el anfitrión puede subirla (con permiso y notificación) y se borra al cerrar la sala.
 * **Chat** de la sala, expulsión de miembros y avatares *blobatar* para quien no tiene imagen.
 
-## 🤖 IA y voz
+##  IA y voz
 
 * **Chat de IA local** con Gemma 4 E2B (funciona sin internet) o **IA online** con tu propia clave de Groq: MusicFlame no tiene servidor en medio ni recibe tus conversaciones.
 * **Asistente de voz** con acciones sobre tu biblioteca, nombre elegido por ti y activación opcional con **"oye ‹nombre›"** (detección local; no se envía audio hasta detectarlo).
 
-## 🎨 Personalización
+##  Personalización
 
 * **Temas:** Claro, Oscuro, AMOLED y Material You, además de paletas propias.
 * **Barra inferior en 6 estilos:** clásica, vidrio con muesca, vidrio burbuja, píldora deslizante, bulto líquido e ícono relleno.
@@ -68,7 +68,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 * **Íconos alternativos** de la app y mascota interactiva con onboarding guiado (*Hogar de Shimuro*).
 * **Copia de seguridad** de la configuración (`.json`) y respaldo de música en **Google Drive**.
 
-## 🧩 Integración con Android
+##  Integración con Android
 
 * Widget clásico y **widget de vinilo** giratorio.
 * Tiles de Reproducir/Pausar y Mezclar en el panel del celular.
@@ -77,7 +77,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ---
 
-## 🆕 Novedades 3.25
+##  Novedades 3.25
 
 <details>
 <summary><b>Ver todo lo nuevo</b></summary>
@@ -102,7 +102,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ---
 
-## 🚀 Instalación
+##  Instalación
 
 1. Abre [Releases](../../releases) y descarga el `.apk` más reciente desde **Assets**.
 2. Ábrelo en tu Android (puede pedir permiso para instalar de orígenes desconocidos).
@@ -112,7 +112,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ---
 
-## 🛠️ Tecnología
+##  Tecnología
 
 Kotlin · Jetpack Compose · Material 3 · Media3 (ExoPlayer) · Room · DataStore · WorkManager · Coil · OkHttp / Retrofit · Firebase (Realtime Database, Auth) · Google Sign-In · ONNX Runtime · LiteRT-LM · JAudioTagger · ZXing.
 
@@ -120,24 +120,24 @@ La lista completa con sus licencias está dentro de la app, en **Ajustes → Lic
 
 ---
 
-## 🤝 Comunidad y contacto
+##  Comunidad y contacto
 
 * **Desarrollador:** ShimuroNaga
 * **Correo:** oomo87284@gmail.com
 * **Discord:** enlace de invitación dentro de la app (si caducó, escríbeme)
 
-### 🧪 Testers
+###  Testers
 
 Gracias a **naofresita18** y **brutus** por su ayuda con las pruebas y el reporte de errores.
 
 ---
 
-## 📄 Licencia y privacidad
+##  Licencia y privacidad
 
 Copyright © 2026 ShimuroNaga. **Todos los derechos reservados.**
 El código es visible solo para consulta; no es software de código abierto. La licencia cubre el código, los binarios oficiales, los recursos gráficos, la marca y los componentes de terceros. Ver [LICENSE](LICENSE).
 
 Política de privacidad: [PRIVACY.md](PRIVACY.md).
 
-> ### ⛔ Aviso de propiedad
+> ###  Aviso de propiedad
 > El código de MusicFlame es visible **solo en este repositorio**. Está prohibido resubirlo a otras tiendas o webs sin permiso previo por escrito (contáctame por correo o Discord). El rehosting no autorizado será denunciado por DMCA.

@@ -12,9 +12,6 @@ import com.music.musicflame.data.*
 import com.music.musicflame.ui.screens.*
 import kotlinx.coroutines.launch
 
-// ⚠️ Reemplaza esto con tu "Web Client ID" de Google Cloud Console.
-internal const val WEB_CLIENT_ID = "176181653925-etnugbpe1mqhu1gl3lu1njbu9iihcn1k.apps.googleusercontent.com"
-
 class MainActivity : ComponentActivity() {
     internal lateinit var playerManager: MusicPlayerManager
     internal lateinit var togetherManager: com.music.musicflame.together.TogetherManager

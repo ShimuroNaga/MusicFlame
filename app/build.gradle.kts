@@ -185,15 +185,14 @@ dependencies {
     // OJO: BeatWeave trae onnxruntime-android 1.22.0, así que Gradle subirá la 1.20.0 de arriba a 1.22.0.
     implementation("io.github.adrielggmotion.beatweave:analysis:0.10.0")
     implementation("io.github.adrielggmotion.beatweave:learned-beats:0.10.0")
-    implementation("com.google.accompanist:accompanist-permissions:0.34.0")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
     implementation("androidx.media3:media3-session:1.3.1")
     // AutoMix: pre-análisis de la biblioteca en segundo plano (solo cargando); sobrevive al cierre del proceso
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     // Coil (Imágenes y GIFs)
-    implementation("io.coil-kt:coil-gif:2.5.0")
-    implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     // --- GOOGLE SIGN-IN ---
     implementation("com.google.android.gms:play-services-auth:21.1.1")
     // Coroutines para Play Services
@@ -201,11 +200,11 @@ dependencies {
     // Retrofit
     // Cliente HTTP único (AppHttp): caché en disco, timeouts, reutiliza conexiones. 4.12.0 es la que ya trae Coil.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     // YouTube Player
     implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
     // Room (SQLite) para los datos grandes/de lista. Apache-2.0. Versión estable.
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")

@@ -1,6 +1,7 @@
 package com.music.musicflame.data
 
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -34,7 +35,7 @@ object AccountSecurityManager {
     /**
      * Revoca el token de Google (impide reconectar sin re-autorizar) y elimina
      * el usuario de Firebase Auth si existe.
-     * [onSuccess] si todo salió bien, [onError] con el mensaje de error si algo falló.
+     * [onSuccess] si todo salió bien, [onError] con un mensaje genérico (el detalle técnico va solo al Logcat).
      */
     fun deleteAccount(
         context: Context,
@@ -60,13 +61,17 @@ object AccountSecurityManager {
                         // Si requiere re-autenticación reciente, Firebase lanza
                         // FirebaseAuthRecentLoginRequiredException. Para simplificar,
                         // reportamos el error para que MainActivity lo maneje.
-                        onError(deleteTask.exception?.localizedMessage ?: "Error al borrar cuenta")
+                        Log.w("AccountSecurity", "deleteUser falló", deleteTask.exception)
+                        onError(context.getString(com.music.musicflame.R.string.acct_delete_failed))
                     }
                 }
             } else {
                 // Sin usuario Firebase, con revocar acceso Google es suficiente
                 if (revokeTask.isSuccessful) onSuccess()
-                else onError(revokeTask.exception?.localizedMessage ?: "Error al revocar acceso")
+                else {
+                    Log.w("AccountSecurity", "revokeAccess falló", revokeTask.exception)
+                    onError(context.getString(com.music.musicflame.R.string.acct_revoke_failed))
+                }
             }
         }
     }

@@ -39,8 +39,6 @@ private val thirdPartyLibs = listOf(
         "https://m3.material.io", APACHE_URL),
     ThirdPartyLib("Material Icons Extended", "Apache-2.0",
         "https://github.com/google/material-design-icons", APACHE_URL),
-    ThirdPartyLib("Accompanist Permissions", "Apache-2.0",
-        "https://github.com/google/accompanist", APACHE_URL),
     ThirdPartyLib("Coil (compose, gif)", "Apache-2.0",
         "https://github.com/coil-kt/coil", APACHE_URL),
     // --- AndroidX ---

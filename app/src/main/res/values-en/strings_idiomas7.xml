@@ -26,7 +26,9 @@
     <string name="mix_moments_one">1 moment</string>
     <string name="mix_moments_many">%1$d moments</string>
     <string name="pl_exported">Playlist exported successfully</string>
-    <string name="pl_export_error">Export failed: %1$s</string>
+    <string name="pl_export_error">Export failed.</string>
+    <string name="acct_delete_failed">Could not delete the account. Please try again.</string>
+    <string name="acct_revoke_failed">Could not revoke Google access. Please try again.</string>
     <string name="pl_default_playlists">Default playlists</string>
     <string name="pl_collapse">Collapse</string>
     <string name="pl_expand">Expand</string>

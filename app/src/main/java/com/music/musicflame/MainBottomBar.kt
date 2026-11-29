@@ -36,9 +36,6 @@ internal fun MainState.MainBottomBar() {
     with(activity) {
         if (!(showTogether && togetherManager.chatScreenOpen)) {
 
-            // Nombre de la sección activa (para mostrarlo encima de la barra)
-            val currentLabel = stringResource(bottomNavItems[pagerState.currentPage].labelRes)
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -98,31 +95,7 @@ internal fun MainState.MainBottomBar() {
                     }
                 }
 
-                // ── Etiqueta de sección activa (espacio ganado por quitar el margen lateral) ──
-                // Solo se muestra si la barra tiene fondo sólido o semitransparente (no flotante),
-                // para no duplicar información. Es discreta: solo texto pequeño alineado a la izquierda.
                 val navBarStyleValue = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo).value
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 0.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    // Nombre de la sección: aparece/desaparece con animación al cambiar pantalla
-                    val labelColor by animateColorAsState(
-                        targetValue = MaterialTheme.colorScheme.primary,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "sectionLabelColor"
-                    )
-                    Text(
-                        text = currentLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = labelColor.copy(alpha = 0.85f),
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
 
                 // ── Barra de navegación (edge-to-edge, sin margen lateral) ──
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -131,17 +104,7 @@ internal fun MainState.MainBottomBar() {
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    // Sin padding top extra: el label de sección lo reemplaza
-                                    .clip(
-                                        // Solo esquinas superiores redondeadas en edge-to-edge
-                                        // Las esquinas inferiores van rectas (pegadas al borde de pantalla)
-                                        RoundedCornerShape(
-                                            topStart = if (useRoundCornersState.value) 20.dp else 0.dp,
-                                            topEnd = if (useRoundCornersState.value) 20.dp else 0.dp,
-                                            bottomStart = 0.dp,
-                                            bottomEnd = 0.dp
-                                        )
-                                    )
+                                    // Barra cuadrada: sin redondeo en ningún estilo
                                     .background(
                                         if (hasBackgroundImage)
                                             MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.70f)
@@ -200,9 +163,8 @@ internal fun MainState.MainBottomBar() {
                                     items = bottomNavItems,
                                     selectedIndex = pagerState.currentPage,
                                     listState = navBarListState,
-                                    roundCorners = useRoundCornersState.value,
+                                    roundCorners = false, // barra cuadrada
                                     hasBackgroundImage = hasBackgroundImage,
-                                    // Sin padding top: el label de sección ya separó visualmente
                                     modifier = Modifier,
                                     onItemClick = navItemClick
                                 )
@@ -212,7 +174,7 @@ internal fun MainState.MainBottomBar() {
                                     items = bottomNavItems,
                                     selectedIndex = pagerState.currentPage,
                                     listState = navBarListState,
-                                    roundCorners = useRoundCornersState.value,
+                                    roundCorners = false, // barra cuadrada
                                     hasBackgroundImage = hasBackgroundImage,
                                     modifier = Modifier,
                                     onItemClick = navItemClick

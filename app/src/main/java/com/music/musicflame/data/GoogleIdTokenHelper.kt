@@ -14,9 +14,6 @@ import kotlinx.coroutines.withContext
  * eres dueno de ese correo.
  */
 object GoogleIdTokenHelper {
-    // Mismo Web client ID que usa MainActivity (es publico).
-    private const val WEB_CLIENT_ID = "176181653925-etnugbpe1mqhu1gl3lu1njbu9iihcn1k.apps.googleusercontent.com"
-
     sealed class Result {
         data class Ok(val token: String) : Result()
         /** Google pide un permiso la primera vez: lanzar [intent] y reintentar. */

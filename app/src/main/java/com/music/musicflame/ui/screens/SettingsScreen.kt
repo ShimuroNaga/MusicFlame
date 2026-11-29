@@ -901,7 +901,7 @@ fun SettingsScreen(
                             onLinkDriveClick = onLinkDriveClick,
                             context = context,
                             avatarRefreshKeyState = avatarRefreshKeyState,
-                            webClientId = "176181653925-etnugbpe1mqhu1gl3lu1njbu9iihcn1k.apps.googleusercontent.com"
+                            webClientId = com.music.musicflame.data.WEB_CLIENT_ID
                         )
                     }
                     if (activeSection.value == "Apariencia") {

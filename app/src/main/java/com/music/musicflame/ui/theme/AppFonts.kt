@@ -1,8 +1,11 @@
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package com.music.musicflame.ui.theme
 
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.music.musicflame.R
 
@@ -132,6 +135,21 @@ enum class AppFont(
         displayName = "Rubik",
         fontFamily = FontFamily(
             Font(R.font.rubik_regular, FontWeight.Normal)
+        )
+    ),
+    // Fuente VARIABLE (eje de peso 200-900): un solo archivo, res/font/leaguespartan_vf.ttf.
+    // Cada peso que usa la app se declara apuntando al mismo archivo con su propio valor del eje,
+    // así Medium/SemiBold/Bold se dibujan con el peso real y no "engordados" por Android.
+    LEAGUE_SPARTAN(
+        id = "league_spartan",
+        displayName = "League Spartan",
+        fontFamily = FontFamily(
+            Font(R.font.leaguespartan_vf, FontWeight.Light, variationSettings = FontVariation.Settings(FontVariation.weight(300))),
+            Font(R.font.leaguespartan_vf, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+            Font(R.font.leaguespartan_vf, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+            Font(R.font.leaguespartan_vf, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+            Font(R.font.leaguespartan_vf, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+            Font(R.font.leaguespartan_vf, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800)))
         )
     );
 

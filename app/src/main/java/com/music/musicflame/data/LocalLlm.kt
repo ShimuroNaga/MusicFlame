@@ -271,7 +271,7 @@ object LocalLlm {
     ): String = withContext(Dispatchers.IO) {
         val m = installed(ctx) ?: throw IllegalStateException("modelo no descargado")
         mutex.withLock {
-            val system = buildSystem(aiName, lang)
+            val system = buildSystem(aiName, lang, AiChatSettings(ctx).getUserName())
             val context = buildUserContext(nowPlaying, librarySummary, libraryBlock, lang)
             val turns = buildTurns(history, if (libraryBlock.isNullOrBlank()) HISTORY_CHAR_BUDGET else HISTORY_CHAR_BUDGET_WITH_DATA)
             suspend fun run(): String = generateLt(ltEngineFor(ctx, m), system, context, turns, lang, onPartial)
@@ -419,7 +419,16 @@ object LocalLlm {
      * Prompt de sistema FIJO y corto (un modelo chico se confunde con muchas reglas). Como no cambia entre
      * mensajes, LiteRT-LM lo procesa una sola vez por conversación. Lo que cambia va en [buildUserContext].
      */
-    internal fun buildSystem(aiName: String, lang: String): String =
+    internal fun buildSystem(aiName: String, lang: String, userName: String = ""): String {
+        val base = buildSystemBase(aiName, lang)
+        // Sin saltos de línea ni comillas: es texto escrito por el usuario que va dentro del prompt.
+        val who = userName.replace(Regex("[\\r\\n\"]"), " ").trim().take(24)
+        if (who.isBlank()) return base
+        return base + if (lang != "es") "\n4. The user's name is $who: use it occasionally and naturally, not in every message."
+                      else "\n4. El usuario se llama $who: úsalo de vez en cuando y de forma natural, no en cada mensaje."
+    }
+
+    private fun buildSystemBase(aiName: String, lang: String): String =
         if (lang != "es") {
             "You are $aiName, the music assistant inside the MusicFlame app, talking to someone listening to music on their phone.\n" +
             "Rules:\n" +

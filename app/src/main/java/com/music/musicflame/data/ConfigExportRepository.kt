@@ -50,6 +50,7 @@ object ConfigExportRepository {
         "mix_songs",
         "last_mix_date",
         "onboarding_completed",
+        "onboarding_step",
         // Estado interno del widget y diagnóstico que escribe el servicio (siguen en SharedPreferences,
         // ver SettingsStore.SP_ONLY_KEYS). NO incluye "widget_bg_opacity": ese es un ajuste del usuario.
         "widget_has_song",

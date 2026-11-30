@@ -492,6 +492,9 @@ class SettingsRepository(context: Context) {
     fun saveFullLyricsSquareWidgetEnabled(enabled: Boolean) = prefs.edit().putBoolean("full_lyrics_square_widget_enabled", enabled).apply()
 
     // --- ONBOARDING DE PRIMER USO ---
+    // Nombre o apodo opcional que el usuario escribe en el asistente de primer uso (vacío = no puso ninguno).
+    fun getUserDisplayName(): String = prefs.getString("user_display_name", "") ?: ""
+    fun saveUserDisplayName(name: String) = prefs.edit().putString("user_display_name", name.trim().take(24)).apply()
     fun isOnboardingCompleted(): Boolean = prefs.getBoolean("onboarding_completed", false)
     fun setOnboardingCompleted(completed: Boolean) = prefs.edit().putBoolean("onboarding_completed", completed).apply()
 

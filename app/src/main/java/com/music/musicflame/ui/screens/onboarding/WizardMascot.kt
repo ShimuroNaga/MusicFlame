@@ -102,6 +102,21 @@ private fun stateForStep(step: Int): MascotStepState = when (step) {
         activePose = MascotPose.CELEBRATING,
         message = R.string.mascot_6
     )
+    7 -> MascotStepState(
+        restPose = MascotPose.NORMAL,
+        activePose = MascotPose.EXPLAINING,
+        message = R.string.mascot_7
+    )
+    8 -> MascotStepState(
+        restPose = MascotPose.NORMAL,
+        activePose = MascotPose.POINTING,
+        message = R.string.mascot_8
+    )
+    9 -> MascotStepState(
+        restPose = MascotPose.NORMAL,
+        activePose = MascotPose.EXPLAINING,
+        message = R.string.mascot_9
+    )
     else -> MascotStepState(MascotPose.NORMAL, MascotPose.NORMAL, R.string.mascot_none)
 }
 

@@ -560,7 +560,10 @@ fun AiChatScreen(
 
     val phrase = when {
         !nowPlayingLabel.isNullOrBlank() -> stringResource(R.string.ai_listening, nowPlayingLabel.orEmpty())
-        else -> stringResource(R.string.ai_tagline)
+        else -> {
+            val who = remember { settings.getUserName() }
+            if (who.isBlank()) stringResource(R.string.ai_tagline) else stringResource(R.string.ai_tagline_named, who)
+        }
     }
 
     Box(modifier = modifier.fillMaxSize().background(if (hasBackgroundImage) Color.Transparent else scheme.background)) {

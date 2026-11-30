@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ob2_step_counter">Paso %1$d de %2$d</string>
+    <string name="ob2_wel_title">¡Bienvenido a MusicFlame!</string>
+    <string name="ob2_wel_hint">Vamos a dejar la app a tu gusto en unos minutos. Podrás cambiar todo después desde Ajustes.</string>
+    <string name="ob2_wel_f1_title">Tu música + YouTube</string>
+    <string name="ob2_wel_f1_desc">Biblioteca local, letras sincronizadas y visualizador de audio.</string>
+    <string name="ob2_wel_f2_title">Totalmente tuya</string>
+    <string name="ob2_wel_f2_desc">Temas, tipografías, carátulas y widgets a tu estilo.</string>
+    <string name="ob2_wel_f3_title">Con respaldo</string>
+    <string name="ob2_wel_f3_desc">Guarda y restaura tu configuración cuando quieras.</string>
+    <string name="ob2_wel_language">Idioma</string>
+    <string name="ob2_lang_system">Sistema</string>
+    <string name="ob2_bk_title">¿Tienes una copia de seguridad?</string>
+    <string name="ob2_bk_hint">Si ya usabas MusicFlame y exportaste tu configuración, puedes restaurarla ahora.</string>
+    <string name="ob2_bk_yes_title">Sí, tengo una copia</string>
+    <string name="ob2_bk_yes_desc">Restaurar desde un archivo .json</string>
+    <string name="ob2_bk_no_title">No, empezar desde cero</string>
+    <string name="ob2_bk_no_desc">Lo configuraremos todo paso a paso</string>
+    <string name="ob2_bk_pick">Elegir archivo de respaldo</string>
+    <string name="ob2_bk_pick_other">Elegir otro archivo</string>
+    <string name="ob2_bk_loading">Restaurando…</string>
+    <string name="ob2_bk_ok">¡Listo! Se restauraron %1$d ajustes. Podrás revisarlos en los siguientes pasos.</string>
+    <string name="ob2_bk_includes">La copia guarda tus ajustes (apariencia, ecualizador, tipografía, etc.) y tu Órbita. No incluye canciones ni favoritos.</string>
+    <string name="ob2_bk_drive">Si subiste canciones a Google Drive desde MusicFlame, vincula tu cuenta en el paso de cuenta para volver a verlas.</string>
+    <string name="ob2_bk_no_note">Sin problema. Podrás exportar tu copia cuando quieras desde Ajustes → Copia de seguridad.</string>
+    <string name="ob2_sum_title">Tu resumen</string>
+    <string name="ob2_sum_music_on">Acceso a tu música concedido</string>
+    <string name="ob2_sum_music_off">Sin acceso a tu música (actívalo en Ajustes)</string>
+    <string name="ob2_sum_theme">Tema: %1$s</string>
+    <string name="ob2_sum_backup_on">Copia de seguridad restaurada</string>
+    <string name="ob2_sum_backup_off">Configuración desde cero</string>
+    <string name="ob2_sum_account_on">Cuenta de Google vinculada</string>
+    <string name="ob2_sum_account_off">Sin cuenta vinculada (opcional)</string>
+    <string name="mascot_7">¡Bienvenido! Te voy a guiar para dejar todo a tu gusto.</string>
+    <string name="mascot_8">Si ya tenías una copia de tu configuración, puedes restaurarla aquí.</string>
+    <string name="ob2_name_title">¿Cómo te llamas?</string>
+    <string name="ob2_name_hint">Opcional — escribe tu nombre o un apodo para personalizar la app. Puedes omitirlo y cambiarlo luego.</string>
+    <string name="ob2_name_label">Nombre o apodo</string>
+    <string name="ob2_done_named">¡Todo listo, %1$s!</string>
+    <string name="mascot_9">Dime cómo quieres que te llame. ¡Es opcional!</string>
+    <string name="settings_ai_user_name_label">Tu nombre para la IA (vacío = ninguno)</string>
+    <string name="ai_tagline_named">Hola, %1$s · Pregúntame sobre música</string>
+</resources>

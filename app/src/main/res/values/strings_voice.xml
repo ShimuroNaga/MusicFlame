@@ -45,7 +45,7 @@
     <string name="voice_chip_surprise">Sorpréndeme</string>
     <string name="voice_chip_next">Siguiente</string>
     <string name="voice_song_not_found">No encontré «%1$s» en tu biblioteca. ¿Probamos con otra?</string>
-    <string name="settings_voice_name_label">¿Cómo te llamo? (vacío = tu nombre de Google)</string>
+    <string name="settings_voice_name_label">¿Cómo te llamo? (vacío = tu nombre de MusicFlame o de Google)</string>
     <!-- Voz: personalidad y estilo -->
     <string name="settings_voice_mode_title">Actitud del asistente</string>
     <string name="settings_voice_mode_sub">Cambia su forma de hablar, su velocidad y el tono de su voz. Se aplica la próxima vez que lo abras.</string>

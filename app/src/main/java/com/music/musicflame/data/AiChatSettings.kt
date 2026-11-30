@@ -70,6 +70,12 @@ class AiChatSettings(context: Context) {
     fun getName(): String = (prefs.getString("ai_name", DEFAULT_NAME) ?: DEFAULT_NAME).ifBlank { DEFAULT_NAME }
     fun saveName(name: String) = prefs.edit().putString("ai_name", name.trim().take(24)).apply()
 
+    // ---------- Nombre del usuario (cómo te llama la IA) ----------
+    /** Nombre propio de la IA para ti. Por defecto, el que pusiste en el asistente de primer uso (vacío = ninguno). */
+    fun getUserName(): String =
+        (prefs.getString("ai_user_name", null) ?: prefs.getString("user_display_name", "") ?: "").trim()
+    fun saveUserName(name: String) = prefs.edit().putString("ai_user_name", name.trim().take(24)).apply()
+
     // ---------- Burbujas ----------
     fun getBubbleMode(): String = prefs.getString("ai_bubble_mode", MODE_ADAPTIVE) ?: MODE_ADAPTIVE
     fun saveBubbleMode(mode: String) = prefs.edit().putString("ai_bubble_mode", mode).apply()

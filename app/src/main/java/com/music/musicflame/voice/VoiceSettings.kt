@@ -49,9 +49,14 @@ class VoiceSettings(context: Context) {
     fun getWakeSensitivity(): WakeSensitivity = WakeSensitivity.fromId(prefs.getString(KEY_WAKE_SENS, null))
     fun setWakeSensitivity(v: WakeSensitivity) = prefs.edit().putString(KEY_WAKE_SENS, v.id).apply()
 
+    /** Nombre que el usuario puso en el asistente de primer uso (vacío = ninguno). */
+    fun defaultName(): String = prefs.getString("user_display_name", "")?.trim().orEmpty()
+
     /** Nombre final para saludar (llamar desde un hilo de fondo si puede tocar la cuenta de Google). */
     fun resolveUserName(ctx: Context): String {
         getCustomName().takeIf { it.isNotEmpty() }?.let { return it }
+        // Nombre del asistente de primer uso (si lo puso)
+        defaultName().takeIf { it.isNotEmpty() }?.let { return it }
         return try {
             com.google.android.gms.auth.api.signin.GoogleSignIn.getLastSignedInAccount(ctx)
                 ?.displayName?.trim()?.substringBefore(' ').orEmpty()

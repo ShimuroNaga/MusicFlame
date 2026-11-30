@@ -883,8 +883,15 @@ class TogetherManager(
 
     internal fun displayName() = userName.trim().take(40).ifBlank { appContext.getString(R.string.tgm_guest) }
 
+    // Por defecto: el nombre que puso en el asistente de primer uso (editable aquí), luego Google, luego "Invitado".
     private fun defaultName(): String =
-        GoogleSignIn.getLastSignedInAccount(appContext)?.displayName ?: appContext.getString(R.string.tgm_guest)
+        com.music.musicflame.data.SettingsStore.get(appContext).getString("user_display_name", "")?.trim().orEmpty()
+            .ifBlank { GoogleSignIn.getLastSignedInAccount(appContext)?.displayName ?: appContext.getString(R.string.tgm_guest) }
+
+    /** Si el usuario aún no editó su nombre aquí, vuelve a tomar el del asistente de primer uso. */
+    fun refreshDefaultName() {
+        if (prefs.getString(KEY_NAME, null) == null) userName = defaultName()
+    }
 
     internal fun persistRoom(code: String, host: Boolean) {
         roomCode = code; isHost = host
@@ -924,7 +931,8 @@ class TogetherManager(
         fun currentName(context: Context): String {
             val guest = context.getString(R.string.tgm_guest)
             val saved = context.getSharedPreferences("together_prefs", Context.MODE_PRIVATE).getString(KEY_NAME, null)
-            return (saved ?: GoogleSignIn.getLastSignedInAccount(context)?.displayName ?: guest).trim().ifBlank { guest }
+            val global = com.music.musicflame.data.SettingsStore.get(context).getString("user_display_name", "")?.trim().orEmpty()
+            return (saved ?: global.ifBlank { null } ?: GoogleSignIn.getLastSignedInAccount(context)?.displayName ?: guest).trim().ifBlank { guest }
         }
         /** Instancia activa, para que los botones de la notificación lleguen al manager. */
         @Volatile var current: TogetherManager? = null

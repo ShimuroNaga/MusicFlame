@@ -195,7 +195,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
         var speak by remember { mutableStateOf(voice.speaksReplies()) }
         var hasKey by remember { mutableStateOf(false) }
         var isAssistant by remember { mutableStateOf(false) }
-        var voiceName by remember { mutableStateOf(voice.getCustomName()) }
+        var voiceName by remember { mutableStateOf(voice.getCustomName().ifBlank { voice.defaultName() }) }
         var voiceMode by remember { mutableStateOf(voice.getMode()) }
         var voicePrompt by remember { mutableStateOf(voice.getCustomPrompt()) }
         var ttsVoice by remember { mutableStateOf(voice.getTtsVoice()) }
@@ -498,6 +498,14 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                 value = name, onValueChange = { name = it.take(24); ai.saveName(name) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.settings_ai_name_label)) }
+            )
+            // Cómo te llama la IA (por defecto, el nombre del asistente de primer uso).
+            var userName by remember { mutableStateOf(ai.getUserName()) }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = userName, onValueChange = { userName = it.take(24); ai.saveUserName(userName) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.settings_ai_user_name_label)) }
             )
         }
     }

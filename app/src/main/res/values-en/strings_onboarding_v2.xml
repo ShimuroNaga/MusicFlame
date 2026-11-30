@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ob2_step_counter">Step %1$d of %2$d</string>
+    <string name="ob2_wel_title">Welcome to MusicFlame!</string>
+    <string name="ob2_wel_hint">Let\'s set the app up your way in a few minutes. You can change everything later in Settings.</string>
+    <string name="ob2_wel_f1_title">Your music + YouTube</string>
+    <string name="ob2_wel_f1_desc">Local library, synced lyrics and audio visualizer.</string>
+    <string name="ob2_wel_f2_title">Totally yours</string>
+    <string name="ob2_wel_f2_desc">Themes, fonts, cover art and widgets in your style.</string>
+    <string name="ob2_wel_f3_title">Backed up</string>
+    <string name="ob2_wel_f3_desc">Save and restore your setup whenever you want.</string>
+    <string name="ob2_wel_language">Language</string>
+    <string name="ob2_lang_system">System</string>
+    <string name="ob2_bk_title">Do you have a backup?</string>
+    <string name="ob2_bk_hint">If you already used MusicFlame and exported your settings, you can restore them now.</string>
+    <string name="ob2_bk_yes_title">Yes, I have a backup</string>
+    <string name="ob2_bk_yes_desc">Restore from a .json file</string>
+    <string name="ob2_bk_no_title">No, start from scratch</string>
+    <string name="ob2_bk_no_desc">We\'ll set everything up step by step</string>
+    <string name="ob2_bk_pick">Choose backup file</string>
+    <string name="ob2_bk_pick_other">Choose another file</string>
+    <string name="ob2_bk_loading">Restoring…</string>
+    <string name="ob2_bk_ok">Done! %1$d settings restored. You can review them in the next steps.</string>
+    <string name="ob2_bk_includes">The backup stores your settings (appearance, equalizer, typography, etc.) and your Orbit. It does not include songs or favorites.</string>
+    <string name="ob2_bk_drive">If you uploaded songs to Google Drive from MusicFlame, link your account in the account step to see them again.</string>
+    <string name="ob2_bk_no_note">No problem. You can export a backup anytime from Settings → Backup.</string>
+    <string name="ob2_sum_title">Your summary</string>
+    <string name="ob2_sum_music_on">Access to your music granted</string>
+    <string name="ob2_sum_music_off">No access to your music (enable it in Settings)</string>
+    <string name="ob2_sum_theme">Theme: %1$s</string>
+    <string name="ob2_sum_backup_on">Backup restored</string>
+    <string name="ob2_sum_backup_off">Set up from scratch</string>
+    <string name="ob2_sum_account_on">Google account linked</string>
+    <string name="ob2_sum_account_off">No account linked (optional)</string>
+    <string name="mascot_7">Welcome! I\'ll guide you to set everything up your way.</string>
+    <string name="mascot_8">If you had a backup of your settings, you can restore it here.</string>
+    <string name="ob2_name_title">What should we call you?</string>
+    <string name="ob2_name_hint">Optional — enter your name or a nickname to personalize the app. You can skip it and change it later.</string>
+    <string name="ob2_name_label">Name or nickname</string>
+    <string name="ob2_done_named">All set, %1$s!</string>
+    <string name="mascot_9">Tell me what to call you. It\'s optional!</string>
+    <string name="settings_ai_user_name_label">Your name for the AI (empty = none)</string>
+    <string name="ai_tagline_named">Hi, %1$s · Ask me about music</string>
+</resources>

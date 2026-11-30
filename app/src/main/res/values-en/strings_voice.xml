@@ -45,7 +45,7 @@
     <string name="voice_chip_surprise">Surprise me</string>
     <string name="voice_chip_next">Next</string>
     <string name="voice_song_not_found">I couldn\'t find «%1$s» in your library. Shall we try another?</string>
-    <string name="settings_voice_name_label">What should I call you? (empty = your Google name)</string>
+    <string name="settings_voice_name_label">What should I call you? (empty = your MusicFlame or Google name)</string>
     <!-- Voice: personality and style -->
     <string name="settings_voice_mode_title">Assistant attitude</string>
     <string name="settings_voice_mode_sub">Changes how it talks, its speed and the pitch of its voice. Applies the next time you open it.</string>

@@ -105,7 +105,9 @@ private val thirdPartyLibs = listOf(
     ThirdPartyLib("Fuente Space Mono", "SIL OFL 1.1",
         "https://fonts.google.com/specimen/Space+Mono", OFL_URL),
     ThirdPartyLib("Fuente Black Ops One", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Black+Ops+One", OFL_URL)
+        "https://fonts.google.com/specimen/Black+Ops+One", OFL_URL),
+    ThirdPartyLib("Fuente League Spartan (Tyler Finck, Micah Rich)", "SIL OFL 1.1",
+        "https://github.com/theleagueof/league-spartan", OFL_URL)
 )
 
 /** Contenido de Ajustes > Licencias de terceros (lista plana, sin tarjetas ni esquinas redondeadas). */

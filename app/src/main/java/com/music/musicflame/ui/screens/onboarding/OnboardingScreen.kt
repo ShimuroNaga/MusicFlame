@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -83,10 +85,17 @@ fun OnboardingScreen(
 
     val primary = MaterialTheme.colorScheme.primary
     val bg = MaterialTheme.colorScheme.background
+    // Si el tema trae un fondo translúcido (p. ej. con imagen de fondo), usa una superficie opaca.
+    val solidBg = if (bg.alpha > 0.99f) bg else MaterialTheme.colorScheme.surface.copy(alpha = 1f)
 
     Scaffold(
         containerColor = Color.Transparent,
-        modifier = Modifier.background(Brush.verticalGradient(listOf(primary.copy(alpha = 0.14f), bg, bg))),
+        // Primero un fondo 100% OPACO (si no, se ve la app de atrás) y encima el degradado suave.
+        // También se consumen los toques para que nada llegue a la pantalla de atrás.
+        modifier = Modifier
+            .background(solidBg)
+            .background(Brush.verticalGradient(listOf(primary.copy(alpha = 0.14f), solidBg, solidBg)))
+            .pointerInput(Unit) { detectTapGestures { } },
         topBar = {
             Column {
                 TopAppBar(
@@ -188,7 +197,7 @@ fun OnboardingScreen(
                 transitionSpec = {
                     val forward = targetState > initialState
                     (slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(200)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(150)))
+                            (slideOutHorizontally(tween(200)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(150)))
                 },
                 label = "onboarding_step"
             ) { index ->

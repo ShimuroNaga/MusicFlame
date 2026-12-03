@@ -98,13 +98,23 @@ fun WrappedScreen(
 
     // Auto-avance estilo Shorts/Stories: la línea de abajo se llena y al terminar pasa sola a la siguiente.
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(pager.currentPage, data != null) {
+    // Esperar a que el pager se estabilice (ni scroll manual ni programático en curso) antes de
+    // considerar que "llegamos" a una nueva página y arrancar el temporizador.
+    val settledPage = remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { pager.currentPage to pager.isScrollInProgress }
+            .collect { (page, scrolling) ->
+                if (!scrolling) settledPage.value = page
+            }
+    }
+    LaunchedEffect(settledPage.value, data != null) {
         if (data == null) return@LaunchedEffect
+        val pageAtStart = settledPage.value
         progress.snapTo(0f)
         progress.animateTo(1f, tween(AUTO_ADVANCE_MS, easing = LinearEasing))
-        if (pager.currentPage < pager.pageCount - 1) {
-            snapshotFlow { pager.isScrollInProgress }.first { !it } // no pelear con el dedo del usuario
-            pager.animateScrollToPage(pager.currentPage + 1)
+        // Solo avanzar si el usuario no cambió la página manualmente durante los 8s
+        if (settledPage.value == pageAtStart && pageAtStart < pager.pageCount - 1) {
+            pager.animateScrollToPage(pageAtStart + 1)
         }
     }
 
@@ -132,8 +142,8 @@ fun WrappedScreen(
 private fun WrappedSummaryPage(data: WrappedData, playerManager: MusicPlayerManager) {
     val context = LocalContext.current
     val name = remember { OrbitaRepository.currentAuthorName(context)
-            .ifBlank { com.music.musicflame.together.TogetherManager.currentName(context) }
-            .ifBlank { "tú" } }
+        .ifBlank { com.music.musicflame.together.TogetherManager.currentName(context) }
+        .ifBlank { "tú" } }
     val initials = remember(name) {
         name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "M" }
     }
@@ -151,7 +161,7 @@ private fun WrappedSummaryPage(data: WrappedData, playerManager: MusicPlayerMana
                     Text("Mira tu Wrapped, $name 🔥", color = wText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
                         (data.checkpoint?.label?.let { "$it · " } ?: "") + data.year +
-                            if (data.isLifetimeFallback) " · totales históricos" else "",
+                                if (data.isLifetimeFallback) " · totales históricos" else "",
                         color = wText.copy(alpha = 0.6f), fontSize = 12.sp
                     )
                 }

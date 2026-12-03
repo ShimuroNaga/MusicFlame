@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -35,6 +39,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+// Permite scroll vertical dentro del HorizontalPager sin bloquear gestos horizontales.
+private val ConsumeVerticalOnlyConnection = object : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        Offset(0f, available.y)
+}
 
 private val Flame: Color @Composable get() = wAccent
 private val Gold = Color(0xFFFFD54F)
@@ -128,7 +138,7 @@ fun WrappedTop20Page(data: WrappedData) {
                     val rows = data.top20.drop(3)
                     val minRow = 30.dp
                     val scroll = maxHeight < minRow * rows.size
-                    Column(if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
+                    Column(if (scroll) Modifier.fillMaxWidth().nestedScroll(ConsumeVerticalOnlyConnection).verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
                         rows.forEachIndexed { i, s ->
                             Row(
                                 (if (scroll) Modifier.height(minRow) else Modifier.weight(1f)).fillMaxWidth(),

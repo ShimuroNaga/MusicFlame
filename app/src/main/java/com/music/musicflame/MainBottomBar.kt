@@ -57,9 +57,8 @@ internal fun MainState.MainBottomBar() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // El mini-reproductor sí lleva padding lateral (16dp) y su propio clip
-                                .padding(horizontal = 16.dp)
-                                .clip(RoundedCornerShape(if (useRoundCornersState.value) 16.dp else 0.dp))
+                                // Sin padding ni clip aquí: el margen lateral (8dp) y la forma
+                                // los pone el Card del MiniPlayer, así queda más ancho.
                         ) {
                             MiniPlayer(
                                 currentSong = currentSong!!,

@@ -128,7 +128,7 @@ La lista completa con sus licencias está dentro de la app, en **Ajustes → Lic
 
 ###  Testers
 
-Gracias a **naofresita18** y **brutus** por su ayuda con las pruebas y el reporte de errores.
+Gracias a **naofresita18** por su ayuda con las pruebas y el reporte de errores.
 
 ---
 

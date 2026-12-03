@@ -279,7 +279,7 @@ internal fun LazyListScope.settingsPaymentsSection(
                         )
                     }
                 } else {
-                    Button(
+                    com.music.musicflame.ui.components.SlideStripeButton(
                         onClick = {
                             if (buyAllUrl != null) {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(buyAllUrl)))
@@ -374,7 +374,7 @@ internal fun LazyListScope.settingsPaymentsSection(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             } else {
-                                OutlinedButton(
+                                com.music.musicflame.ui.components.SlideStripeOutlinedButton(
                                     onClick = {
                                         if (checkoutUrl != null) {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl)))
@@ -497,7 +497,7 @@ internal fun LazyListScope.settingsPaymentsSection(
                         Toast.makeText(context, context.getString(R.string.kofi_consent_done), Toast.LENGTH_LONG).show()
                     }
                 }
-                OutlinedButton(
+                com.music.musicflame.ui.components.SlideStripeOutlinedButton(
                     onClick = {
                         accountPickerLauncher.launch(
                             com.google.android.gms.common.AccountPicker.newChooseAccountIntent(
@@ -525,7 +525,7 @@ internal fun LazyListScope.settingsPaymentsSection(
 
                 Spacer(Modifier.height(12.dp))
 
-                Button(
+                com.music.musicflame.ui.components.SlideStripeButton(
                     onClick = {
                         val pickedEmail = restoreEmail
                         isRestoring = true

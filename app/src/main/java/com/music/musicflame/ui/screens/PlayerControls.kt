@@ -220,9 +220,14 @@ internal fun PlayerTransportRow(
         // las ondas concéntricas tengan espacio real donde expandirse; con
         // cualquier otro estilo queda en 76dp como siempre (no le cambia el
         // tamaño ni el espaciado de la fila a nadie más).
+        // FIX (ondas concéntricas deformaban el reproductor): antes este Box
+        // crecía a 160dp para CONCENTRIC_RIPPLES, o sea la fila de transporte
+        // pasaba de 76dp a 160dp de alto y empujaba/encogía todo lo de arriba
+        // (carátula, barra de progreso, acciones). Los demás estilos NUNCA tocan
+        // el layout: se dibujan como capa. Ahora las ondas hacen lo mismo — el
+        // Box se queda en 76dp y las ondas se dibujan desbordando (ver abajo).
         val playPauseBoxSize = when (equalizerStyle) {
             com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE -> PULSE_CIRCLE_RING_SIZE
-            com.music.musicflame.ui.components.EqualizerStyle.CONCENTRIC_RIPPLES -> CONCENTRIC_RIPPLES_SIZE
             else -> 76.dp
         }
         Box(
@@ -268,7 +273,10 @@ internal fun PlayerTransportRow(
                         hasRecordAudioPermission = hasRecordAudioPermission,
                         color = color,
                         barCount = equalizerBarCount,
-                        modifier = Modifier.fillMaxSize()
+                        // requiredSize ignora las constraints del Box de 76dp: el
+                        // Canvas mide 160dp, queda centrado sobre el botón y las
+                        // ondas se expanden por fuera sin ocupar espacio en la fila.
+                        modifier = Modifier.requiredSize(CONCENTRIC_RIPPLES_SIZE)
                     )
                 }
             }

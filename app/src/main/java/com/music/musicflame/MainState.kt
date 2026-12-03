@@ -129,6 +129,8 @@ internal class MainState(val activity: MainActivity) {
 
     var showTogether by run { mutableStateOf(false) }
 
+    var showWrapped by run { mutableStateOf(false) }
+
     // Fase 1: sidebar de vidrio
     var pendingSidebarSection by run { mutableStateOf<String?>(null) }
 

@@ -44,7 +44,7 @@ import com.music.musicflame.R
 @Composable
 internal fun MainState.MainTopBar() {
     with(activity) {
-        if (showTogether && togetherManager.chatScreenOpen) {
+        if (showWrapped || (showTogether && togetherManager.chatScreenOpen)) {
             // El chat de En compañía es pantalla completa y trae su propia barra.
         } else if (isSongSelectionMode) {
             TopAppBar(

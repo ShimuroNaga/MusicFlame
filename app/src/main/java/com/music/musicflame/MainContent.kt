@@ -48,6 +48,7 @@ internal fun MainState.MainRoot() {
         CompositionLocalProvider(LocalUseRoundCorners provides useRoundCornersState.value, LocalAlbumArtShape provides albumArtShapeState.value, LocalCustomCoverDesign provides customCoverDesignState.value, LocalAlbumGridColumns provides albumGridColumnsState.value) {
             // El gesto/botón "atrás" del sistema también cierra stringResource(R.string.main_together)
             // (la sala sigue activa en segundo plano; solo se cierra la pantalla).
+            BackHandler(enabled = showWrapped && !showFullScreenPlayer) { showWrapped = false }
             BackHandler(enabled = showTogether && !showFullScreenPlayer && !isAnySelectionMode) {
                 showTogether = false
             }
@@ -142,6 +143,21 @@ internal fun MainState.MainRoot() {
                             onLyricsChanged = { lyricsRefreshTrigger++ },
                             onSongListChange = { songList = it }
                         )
+                    }
+                }
+
+                // --- Wrapped automático: primera apertura de la app en abril/julio/octubre/diciembre ---
+                androidx.compose.runtime.LaunchedEffect(showOnboarding) {
+                    if (showOnboarding) return@LaunchedEffect
+                    val key = com.music.musicflame.wrapped.WrappedAutoOpen.pendingKey(activity) ?: return@LaunchedEffect
+                    var waited = 0
+                    while (com.music.musicflame.data.SongLibraryHolder.songs.isEmpty() && waited < 50) {
+                        kotlinx.coroutines.delay(200); waited++
+                    }
+                    val data = activity.wrappedVm.reload()
+                    if (data.totalPlays > 0) {
+                        com.music.musicflame.wrapped.WrappedAutoOpen.markShown(activity, key)
+                        showWrapped = true
                     }
                 }
 

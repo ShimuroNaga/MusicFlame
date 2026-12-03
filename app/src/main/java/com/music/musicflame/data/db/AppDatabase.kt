@@ -30,9 +30,10 @@ import androidx.room.migration.Migration
         MomentEntity::class,
         FavoriteEntity::class,
         OrbitaMetaEntity::class,
-        OrbitaSongEntity::class
+        OrbitaSongEntity::class,
+        PlayEventEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -44,6 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun momentDao(): MomentDao
     abstract fun favoriteDao(): FavoriteDao
     abstract fun orbitaDao(): OrbitaDao
+    abstract fun playEventDao(): PlayEventDao
 
     companion object {
         const val DB_NAME = "musicflame.db"

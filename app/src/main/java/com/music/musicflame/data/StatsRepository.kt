@@ -96,6 +96,7 @@ private object StatsStore : RoomStoreEngine<Long, SongStat>(
  * idéntica a la versión con SharedPreferences; las lecturas son de memoria (sin disco).
  */
 class StatsRepository(context: Context) {
+    private val appContext = context.applicationContext
 
     init {
         StatsStore.start(context)
@@ -108,6 +109,7 @@ class StatsRepository(context: Context) {
 
     /** Suma una reproducción a la canción (se llama cada vez que empieza a sonar). */
     fun incrementPlayCount(songId: Long) {
+        PlayEventLogger.log(appContext, songId) // historial con fecha para el Wrapped
         StatsStore.awaitLoaded()
         synchronized(StatsStore.lock) {
             val current = StatsStore.memory[songId] ?: SongStat()

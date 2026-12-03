@@ -112,6 +112,18 @@ object Migrations {
         }
     }
 
+    /** v8 -> v9: historial de reproducciones con fecha (play_events) para el Wrapped. */
+    val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `play_events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`song_id` INTEGER NOT NULL, `played_at` INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_play_events_played_at` ON `play_events` (`played_at`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_play_events_song_id` ON `play_events` (`song_id`)")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -119,6 +131,7 @@ object Migrations {
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
-        MIGRATION_7_8
+        MIGRATION_7_8,
+        MIGRATION_8_9
     )
 }

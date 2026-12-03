@@ -198,6 +198,8 @@ fun SettingsScreen(
     isDriveLinked: Boolean = false,
     onLinkDriveClick: () -> Unit = { /* Lógica para pedir el scope de Google Drive */ },
     onCheckForUpdates: () -> Unit,
+    onOpenWrapped: () -> Unit = {},
+    onRestartOnboarding: () -> Unit = {},
     playerManager: com.music.musicflame.data.MusicPlayerManager,
     /** Sección a abrir directamente al entrar (usado desde GlassSettingsSidebar). null = menú principal. */
     initialSection: String? = null
@@ -985,7 +987,9 @@ fun SettingsScreen(
                         settingsEspecificacionesSection(
                             style = settingsStyle,
                             onCheckForUpdates = onCheckForUpdates,
-                            context = context
+                            context = context,
+                            onOpenWrapped = onOpenWrapped,
+                            onRestartOnboarding = onRestartOnboarding
                         )
                     }
 

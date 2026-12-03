@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MainState.MainBottomBar() {
     with(activity) {
-        if (!(showTogether && togetherManager.chatScreenOpen)) {
+        if (!showWrapped && !(showTogether && togetherManager.chatScreenOpen)) {
 
             Column(
                 modifier = Modifier

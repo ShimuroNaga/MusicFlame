@@ -29,7 +29,13 @@ import com.music.musicflame.data.AccountSecurityManager
 @Composable
 internal fun MainState.MainScreens(innerPadding: PaddingValues) {
     with(activity) {
-        if (showTogether) {
+        if (showWrapped) {
+            com.music.musicflame.wrapped.WrappedScreen(
+                playerManager = playerManager,
+                vm = wrappedVm,
+                onClose = { showWrapped = false }
+            )
+        } else if (showTogether) {
             com.music.musicflame.together.TogetherScreen(
                 manager = togetherManager,
                 // Con el chat abierto no hay barras: el chat maneja sus propios insets (barra de estado, teclado).
@@ -54,6 +60,8 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                 userName = userName,
                 userPhotoUrl = userPhotoUrl,
                 onCheckForUpdates = { checkForUpdates(isManualCheck = true) },
+                onOpenWrapped = { wrappedVm.load(); showSettings = false; showWrapped = true },
+                onRestartOnboarding = { settingsRepo.setOnboardingCompleted(false); showSettings = false; showOnboarding = true },
                 onSignInClick = { signInLauncher.launch(googleSignInClient.signInIntent) },
                 onProfileClick = {
                     // Solo abre el perfil — cerrar sesión ahora tiene su propio botón

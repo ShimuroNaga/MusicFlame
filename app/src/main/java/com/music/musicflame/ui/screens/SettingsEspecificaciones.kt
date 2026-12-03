@@ -43,6 +43,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.BugReport
@@ -149,7 +151,9 @@ import kotlinx.coroutines.launch
 internal fun LazyListScope.settingsEspecificacionesSection(
     style: SettingsStyle,
     onCheckForUpdates: () -> Unit,
-    context: Context
+    context: Context,
+    onOpenWrapped: () -> Unit = {},
+    onRestartOnboarding: () -> Unit = {}
 ) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_sobre)) }
     item {
@@ -334,6 +338,33 @@ internal fun LazyListScope.settingsEspecificacionesSection(
                     context.startActivity(intent)
                 }
             )
+        }
+    }
+
+    // --- Solo el dueño real (comparado por hash, ver LicenseRepository.isRealOwnerAccount) ---
+    item {
+        if (com.music.musicflame.data.LicenseRepository(context).isRealOwnerAccount()) {
+            Column {
+                SettingsSectionHeader(style, "Admin")
+                SettingsRow(style, SettingsRowPos.First) {
+                    ListItem(
+                        headlineContent = { Text("Probar Wrapped") },
+                        supportingContent = { Text("Abre el Wrapped para ver cómo se ve") },
+                        leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                        colors = style.listItemColors,
+                        modifier = Modifier.clickable { onOpenWrapped() }
+                    )
+                }
+                SettingsRow(style, SettingsRowPos.Last) {
+                    ListItem(
+                        headlineContent = { Text("Reiniciar wizard") },
+                        supportingContent = { Text("Vuelve al inicio del onboarding") },
+                        leadingContent = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        colors = style.listItemColors,
+                        modifier = Modifier.clickable { onRestartOnboarding() }
+                    )
+                }
+            }
         }
     }
 }

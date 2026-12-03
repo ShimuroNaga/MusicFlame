@@ -1,5 +1,6 @@
 package com.music.musicflame
 
+import androidx.activity.viewModels
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import com.music.musicflame.ui.screens.*
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    internal val wrappedVm: com.music.musicflame.wrapped.WrappedViewModel by viewModels()
     internal lateinit var playerManager: MusicPlayerManager
     internal lateinit var togetherManager: com.music.musicflame.together.TogetherManager
     internal lateinit var playlistRepo: PlaylistRepository

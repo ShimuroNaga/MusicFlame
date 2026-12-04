@@ -96,7 +96,7 @@ object SongArtLoader {
             val path = uri.getQueryParameter(PARAM_PATH)
             val fallback = uri.getQueryParameter(PARAM_FALLBACK)
 
-            val embedded = path?.let { extractEmbeddedArt(it) }
+            val embedded = path?.takeIf { SafePaths.isSafeLocalAudioPath(context, it) }?.let { extractEmbeddedArt(it) }
             if (embedded != null) return embedded
 
             return if (!fallback.isNullOrEmpty()) {
@@ -112,6 +112,7 @@ object SongArtLoader {
     private fun loadFromContentOrFileUri(context: Context, uri: Uri): Bitmap? {
         return when (uri.scheme) {
             "content", "file" -> try {
+                if (uri.scheme == "file" && !SafePaths.isSafeLocalAudioPath(context, uri.path)) return null
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { decodeSampled(it) }
             } catch (e: Exception) {
                 null

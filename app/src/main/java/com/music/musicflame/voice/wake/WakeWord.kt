@@ -13,6 +13,13 @@ enum class WakeState { OFF, STARTING, LISTENING, PAUSED_ASSISTANT, PAUSED_CALL, 
 object WakeWord {
     val state = MutableStateFlow(WakeState.OFF)
 
+    /**
+     * Ficha aleatoria por proceso. VoiceAssistantActivity está exportada (ASSIST); solo se trata como "abierta
+     * por la palabra de activación" (se muestra sobre el bloqueo y enciende la pantalla) si el intent trae esta
+     * ficha, que otra app no puede conocer.
+     */
+    val launchToken: String = java.util.UUID.randomUUID().toString()
+
     /** true mientras el servicio de escucha esté vivo (para detectar paradas inesperadas). */
     @Volatile var serviceAlive = false
 

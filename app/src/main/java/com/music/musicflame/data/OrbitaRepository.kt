@@ -71,6 +71,23 @@ class OrbitaRepository(context: Context) {
         const val EXPORT_DIR = "orbita_exports"
         private const val FORMAT_VERSION = 1
         private const val MAX_IMPORT_BYTES = 8L * 1024 * 1024
+        // Topes por campo al importar (un .orbita es un archivo de otra persona: nada de confiar en su tamaño).
+        private const val MAX_TEXT = 200
+        private const val MAX_NOTE = 500
+        private const val MAX_AUTHOR = 100
+        private const val MAX_COVER_B64 = 100_000 // un JPEG 100x100 q60 pesa ~5 KB; el tope deja margen
+        private const val MAX_COVER_PX = 512
+
+        /** Devuelve la carátula solo si es base64 de tamaño razonable y una imagen con dimensiones normales. */
+        private fun validCover(b64: String?): String? {
+            if (b64 == null || b64.length > MAX_COVER_B64) return null
+            return try {
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth in 1..MAX_COVER_PX && bounds.outHeight in 1..MAX_COVER_PX) b64 else null
+            } catch (_: Exception) { null }
+        }
         private const val COVER_SIZE = 100
         private const val COVER_QUALITY = 60
 
@@ -236,23 +253,23 @@ class OrbitaRepository(context: Context) {
             val songs = ArrayList<OrbitaImportSong>()
             for (i in 0 until minOf(arr.length(), MAX_SONGS)) {
                 val o = arr.optJSONObject(i) ?: continue
-                val titulo = o.optString("titulo", "").trim()
+                val titulo = o.optString("titulo", "").trim().take(MAX_TEXT)
                 if (titulo.isEmpty()) continue
                 songs.add(
                     OrbitaImportSong(
                         titulo = titulo,
-                        artista = o.optString("artista", ""),
-                        album = o.optString("album", ""),
-                        nota = o.optString("nota", ""),
-                        fechaAgregada = o.optLong("fechaAgregada", 0L),
+                        artista = o.optString("artista", "").take(MAX_TEXT),
+                        album = o.optString("album", "").take(MAX_TEXT),
+                        nota = o.optString("nota", "").take(MAX_NOTE),
+                        fechaAgregada = o.optLong("fechaAgregada", 0L).coerceAtLeast(0L),
                         posX = o.optDouble("posX", 0.5).toFloat().coerceIn(0f, 1f),
                         posY = o.optDouble("posY", 0.5).toFloat().coerceIn(0f, 1f),
-                        caratulaBase64 = if (o.isNull("caratula")) null else o.optString("caratula").ifEmpty { null }
+                        caratulaBase64 = validCover(if (o.isNull("caratula")) null else o.optString("caratula").ifEmpty { null })
                     )
                 )
             }
             OrbitaImportPreview(
-                autorNombre = root.optString("autorNombre", "").trim(),
+                autorNombre = root.optString("autorNombre", "").trim().take(MAX_AUTHOR),
                 fechaExport = root.optLong("fechaExport", 0L),
                 canciones = songs
             )

@@ -31,6 +31,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -866,6 +867,25 @@ class MusicPlaybackService : MediaSessionService() {
             controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult {
             val connectionResult = super.onConnect(session, controller)
+
+            // El servicio está exportado, así que cualquier app puede conectarse. Los controladores de
+            // confianza (esta app y sus widgets, la notificación, el sistema, Android Auto) tienen todo;
+            // el resto solo puede reproducir/pausar/saltar/buscar y leer el estado: sin cambiar la cola
+            // ni lanzar nuestros comandos personalizados.
+            val trusted = controller.isTrusted ||
+                session.isMediaNotificationController(controller) ||
+                session.isAutomotiveController(controller) ||
+                session.isAutoCompanionController(controller)
+            if (!trusted) {
+                val limited = connectionResult.availablePlayerCommands.buildUpon()
+                    .removeAll(
+                        Player.COMMAND_SET_MEDIA_ITEM,
+                        Player.COMMAND_CHANGE_MEDIA_ITEMS,
+                        Player.COMMAND_RELEASE
+                    )
+                    .build()
+                return MediaSession.ConnectionResult.accept(SessionCommands.EMPTY, limited)
+            }
 
             // Declaramos nuestros comandos personalizados actualizados
             val sessionCommands = connectionResult.availableSessionCommands.buildUpon()

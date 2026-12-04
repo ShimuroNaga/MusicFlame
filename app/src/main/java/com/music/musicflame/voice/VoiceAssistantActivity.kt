@@ -142,7 +142,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         settings = VoiceSettings(this)
         WakeWord.assistantOpened()          // la escucha siempre suelta el micrófono mientras esta pantalla esté abierta
-        if (intent?.getBooleanExtra(WakeWordService.EXTRA_FROM_WAKE, false) == true) {
+        if (intent?.getStringExtra(WakeWordService.EXTRA_WAKE_TOKEN) == WakeWord.launchToken) {
             setShowWhenLocked(true); setTurnScreenOn(true)     // abierto por "oye <nombre>": se ve aunque el teléfono esté bloqueado
         }
         lang = com.music.musicflame.data.JarvisLang.fromContext(this)

@@ -210,6 +210,7 @@ class WakeWordService : Service() {
         const val ACTION_START  = "com.music.musicflame.wake.START"
         const val ACTION_STOP = "com.music.musicflame.wake.STOP"
         const val EXTRA_FROM_WAKE = "from_wake_word"
+        const val EXTRA_WAKE_TOKEN = "wake_token"
 
         /** Arranca (o recarga) la escucha. Debe llamarse con la app a la vista. false si Android no lo permitió. */
         fun start(ctx: Context): Boolean {
@@ -248,6 +249,7 @@ object WakeLauncher {
         val intent = Intent(app, VoiceAssistantActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(WakeWordService.EXTRA_FROM_WAKE, true)
+            .putExtra(WakeWordService.EXTRA_WAKE_TOKEN, WakeWord.launchToken)
         val main = Handler(Looper.getMainLooper())
         main.post {
             var overlay: View? = null
@@ -336,6 +338,7 @@ object WakeNotifications {
         val intent = Intent(ctx, VoiceAssistantActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(WakeWordService.EXTRA_FROM_WAKE, true)
+            .putExtra(WakeWordService.EXTRA_WAKE_TOKEN, WakeWord.launchToken)
         val pi = PendingIntent.getActivity(ctx, 3, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(ctx, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_tile_voice)

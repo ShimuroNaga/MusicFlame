@@ -3,9 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <!-- "Acceso a todos los archivos": SOLO para "Guardar etiquetas reales en el archivo" (RealTagWriter,
+         JAudioTagger reescribe el tag en el archivo de audio). Es opcional (se activa en Ajustes) y la app
+         funciona sin él. Ver docs/seguridad-android.md (justificación para Google Play). -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <!-- Android 12L (API 32) y menos; en 13+ se usa READ_MEDIA_AUDIO -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -15,6 +18,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- "Sobre otras apps": solo para que "oye <nombre>" pueda abrir el asistente desde segundo plano
+         (WakeLauncher). Opcional; sin él el asistente se abre desde el tile/botón. Ver docs/seguridad-android.md. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -242,6 +247,8 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- Exportado: es el MediaSessionService (notificación, pantalla de bloqueo, Bluetooth, Android Auto).
+             MusicPlaybackService.onConnect limita lo que pueden hacer los controladores no confiables. -->
         <service
             android:name=".data.MusicPlaybackService"
             android:foregroundServiceType="mediaPlayback"
@@ -361,7 +368,7 @@
             android:exported="false" />
         <receiver
             android:name=".voice.wake.WakeBootReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

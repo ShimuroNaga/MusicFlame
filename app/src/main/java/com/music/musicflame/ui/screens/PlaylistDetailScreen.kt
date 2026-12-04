@@ -110,13 +110,6 @@ fun exportToM3U(context: Context, playlist: Playlist): Boolean {
                     outputStream.write(m3uContent.toByteArray())
                 }
             }
-        } else {
-            @Suppress("DEPRECATION")
-            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            val file = java.io.File(downloadsDir, "${playlist.name}.m3u")
-            file.writeText(m3uContent)
         }
 
         true

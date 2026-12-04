@@ -279,6 +279,8 @@ private class EmbeddedAlbumArtFetcher(private val filePath: String) : Fetcher {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             if (data.scheme != EMBEDDED_ART_SCHEME) return null
             val path = data.getQueryParameter("path") ?: return null
+            // Solo rutas locales de verdad (nada de archivos privados de la app ni de otras rutas).
+            if (!com.music.musicflame.data.SafePaths.isSafeLocalAudioPath(options.context, path)) return null
             return EmbeddedAlbumArtFetcher(path)
         }
     }

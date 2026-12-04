@@ -344,14 +344,22 @@ class PlaylistRepository(context: Context) {
                 }
             }
 
-            // 3. Definir la ruta en la carpeta pública de Descargas (Downloads)
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            // 3. Nombre del archivo (se guarda en la carpeta pública Descargas)
             // Sanitizar el nombre del archivo para evitar caracteres ilegales
             val safeName = playlist.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-            val file = File(downloadsDir, "$safeName.m3u")
 
             // 4. Escribir el archivo
-            file.writeText(stringBuilder.toString())
+            // MediaStore.Downloads: no requiere ningún permiso de almacenamiento (ni WRITE_EXTERNAL_STORAGE).
+            val resolver = context.contentResolver
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "$safeName.m3u")
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "audio/x-mpegurl")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return false
+            resolver.openOutputStream(uri)?.use { it.write(stringBuilder.toString().toByteArray(Charsets.UTF_8)) }
+                ?: return false
             true
         } catch (e: Exception) {
             e.printStackTrace()

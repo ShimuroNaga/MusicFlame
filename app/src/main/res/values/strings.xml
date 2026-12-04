@@ -392,6 +392,9 @@
     <string name="settings_nav_bar_sliding_pill">Píldora deslizante</string>
     <string name="settings_nav_bar_liquid_bulge">Bulto líquido</string>
     <string name="settings_nav_bar_icon_fill">Ícono relleno</string>
+    <string name="settings_player_bg_mode">Fondo del reproductor expandido</string>
+    <string name="settings_player_bg_mode_classic">Clásico</string>
+    <string name="settings_player_bg_mode_blur">Blur</string>
     <string name="settings_banner_hint">Toca para elegir tu banner</string>
     <string name="settings_banner_remove">Quitar banner</string>
     <string name="settings_banner_desc">Banner del perfil</string>

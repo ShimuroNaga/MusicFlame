@@ -102,6 +102,12 @@ class SettingsRepository(context: Context) {
     fun saveNavBarStyle(style: com.music.musicflame.ui.components.NavBarStyle) =
         prefs.edit().putString("nav_bar_style", style.name).apply()
 
+    // Modo de fondo del reproductor expandido (CLASSIC / BLUR). Por defecto: clásico.
+    fun getPlayerBackgroundMode(): com.music.musicflame.ui.components.PlayerBackgroundMode =
+        com.music.musicflame.ui.components.PlayerBackgroundMode.fromName(prefs.getString("player_background_mode", null))
+    fun savePlayerBackgroundMode(mode: com.music.musicflame.ui.components.PlayerBackgroundMode) =
+        prefs.edit().putString("player_background_mode", mode.name).apply()
+
     // Opacidad del fondo gris del widget de home screen (0f = transparente, 1f = opaco)
     fun getWidgetBackgroundOpacity(): Float = prefs.getFloat("widget_bg_opacity", 0.8f)
     fun saveWidgetBackgroundOpacity(value: Float) = prefs.edit().putFloat("widget_bg_opacity", value).apply()

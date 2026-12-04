@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.music.musicflame.data.FullPlayerBgConfig
@@ -17,7 +19,9 @@ import com.music.musicflame.data.FullPlayerBgConfig
 @Composable
 internal fun FullPlayerCustomBackground(
     config: com.music.musicflame.data.FullPlayerBgConfig,
-    onLoadFailed: () -> Unit
+    onLoadFailed: () -> Unit,
+    // Modo "Blur": radio del difuminado de la imagen (0.dp = sin blur, como el modo Clásico).
+    blurRadius: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val context = LocalContext.current
     // El ImageRequest solo depende de la Uri: NO se reconstruye al cambiar de canción.
@@ -34,7 +38,9 @@ internal fun FullPlayerCustomBackground(
         AsyncImage(
             model = request,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = if (blurRadius > 0.dp) {
+                Modifier.fillMaxSize().blur(blurRadius)
+            } else Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             onError = { onLoadFailed() }
         )

@@ -392,6 +392,9 @@
     <string name="settings_nav_bar_sliding_pill">Pílula deslizante</string>
     <string name="settings_nav_bar_liquid_bulge">Volume líquido</string>
     <string name="settings_nav_bar_icon_fill">Ícone preenchido</string>
+    <string name="settings_player_bg_mode">Fundo do player expandido</string>
+    <string name="settings_player_bg_mode_classic">Clássico</string>
+    <string name="settings_player_bg_mode_blur">Blur</string>
 
     <!-- Fase 1: Barra lateral de vidro -->
     <string name="glass_sidebar_close">Fechar painel</string>

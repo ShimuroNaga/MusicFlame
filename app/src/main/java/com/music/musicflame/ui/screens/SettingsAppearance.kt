@@ -683,6 +683,37 @@ internal fun LazyListScope.settingsAppearanceSection(
 
     item {
         SettingsRow(style, SettingsRowPos.Middle) {
+            val playerBgModeState = com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_player_bg_mode)) },
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            com.music.musicflame.ui.components.PlayerBackgroundMode.CLASSIC to R.string.settings_player_bg_mode_classic,
+                            com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR to R.string.settings_player_bg_mode_blur
+                        ).forEach { (option, labelRes) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = playerBgModeState.value == option,
+                                onClick = {
+                                    playerBgModeState.value = option
+                                    settingsRepo.savePlayerBackgroundMode(option)
+                                },
+                                label = { Text(stringResource(labelRes)) }
+                            )
+                        }
+                    }
+                },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_forma_de_la_caratula)) },
                 supportingContent = {

@@ -60,7 +60,13 @@ fun FullScreenPlayer(
     val customBgActive = fullBgConfig != null && !fullBgFailed
     // Con fondo propio activo el reproductor se trata como "con imagen de fondo" para que
     // los colores adaptativos de texto/íconos/ecualizador ya existentes se vean bien.
-    val effectiveHasBg = hasBackgroundImage || customBgActive
+    // --- MODO "BLUR" (Ajustes > Apariencia > "Fondo del reproductor expandido") ---
+    // null = modo Clásico: todo lo de abajo queda exactamente como siempre.
+    val blurSource = rememberPlayerBlurSource(
+        context, song, if (customBgActive) fullBgConfig else null, hasBackgroundImage,
+        onCustomBgFailed = { fullBgFailed = true }
+    )
+    val effectiveHasBg = hasBackgroundImage || customBgActive || blurSource is PlayerBlurSource.Cover
 
     val bgColor = if (effectiveHasBg) Color.Black.copy(alpha = 0.65f) else MaterialTheme.colorScheme.background
 
@@ -145,13 +151,15 @@ fun FullScreenPlayer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgColor)
+            .background(if (blurSource != null) MaterialTheme.colorScheme.background else bgColor)
     ) {
 
         // --- FONDO PROPIO (primera capa: queda DETRÁS de carátula, letra, ecualizador,
         // controles, cola y gestos). Solo existe si hay fondo propio activo; con "Sin fondo"
         // no se agrega nada al árbol y el reproductor queda exactamente como antes.
-        if (fullBgConfig != null && !fullBgFailed) {
+        if (blurSource != null) {
+            PlayerBlurBackground(blurSource)
+        } else if (fullBgConfig != null && !fullBgFailed) {
             FullPlayerCustomBackground(
                 config = fullBgConfig,
                 onLoadFailed = { fullBgFailed = true }

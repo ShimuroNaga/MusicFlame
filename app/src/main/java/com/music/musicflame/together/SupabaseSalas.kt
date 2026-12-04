@@ -1,79 +1,126 @@
 package com.music.musicflame.together
 
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
 import com.music.musicflame.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /**
- * Cliente mínimo de Supabase Storage para el bucket "salas" (modo "En compañía").
+ * Cliente de archivos de las salas (modo "En compañía").
  *
- * Usa HttpURLConnection para no agregar dependencias nuevas.
- * La URL y la clave publishable NO están en el código: se leen de local.properties
- * (SUPABASE_URL y SUPABASE_KEY) vía BuildConfig, igual que YOUTUBE_API_KEY, para que no
- * queden en el repo público. La clave sigue yendo dentro del APK (es pública por diseño);
- * lo que realmente protege el bucket son las políticas (RLS) del SQL Editor de Supabase.
+ * La clave publishable de Supabase NO tiene acceso al bucket "salas" (el bucket no tiene políticas
+ * para anon/authenticated). Todo pasa por Edge Functions que verifican el ID token de Firebase del
+ * usuario y comprueban en Firebase RTDB si es anfitrión (subir/borrar) o miembro (descargar):
+ *   - salas-upload-url   -> URL firmada de subida (la ruta la elige el servidor)
+ *   - salas-download-url -> URL firmada de descarga (TTL corto)
+ *   - salas-delete       -> borra archivos de la sala
+ *   - salas-usage        -> espacio usado (solo totales)
+ * Los archivos se suben/descargan directo a las URLs firmadas, así que no pasan por la función.
  *
- * Rutas de objeto: "{CODIGO_SALA}/{uuid-aleatorio}.{ext}" (el nombre aleatorio hace que nadie
- * pueda adivinar la URL de una canción).
+ * Rutas de objeto: "{CODIGO_SALA}/{uuid-v4}.{ext}" (generadas por el servidor).
+ *
+ * Cómo verificar el cierre: con la clave publishable, estas tres llamadas deben dar 4xx:
+ *   curl -i -X POST "$SUPABASE_URL/storage/v1/object/list/salas" -H "apikey: $KEY" \
+ *        -H "Content-Type: application/json" -d '{"prefix":"","limit":10}'
+ *   curl -i -X POST "$SUPABASE_URL/storage/v1/object/salas/ABC234/x.mp3" -H "apikey: $KEY" \
+ *        -H "Content-Type: audio/mpeg" --data-binary @x.mp3
+ *   curl -i -X DELETE "$SUPABASE_URL/storage/v1/object/salas/ABC234/x.mp3" -H "apikey: $KEY"
  */
 object SupabaseSalas {
     private val BASE_URL: String get() = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val API_KEY: String get() = BuildConfig.SUPABASE_KEY
-    private const val BUCKET = "salas"
 
-    /** Tope por archivo (el mismo que configuraste en el bucket). */
+    /** Tope por archivo (el mismo que file_size_limit del bucket). */
     const val MAX_BYTES = 25L * 1024L * 1024L
 
-    private fun open(path: String, method: String): HttpURLConnection {
-        if (BASE_URL.isBlank() || API_KEY.isBlank()) {
-            throw IOException("Faltan SUPABASE_URL y SUPABASE_KEY en local.properties")
-        }
-        val conn = URL("$BASE_URL/storage/v1/object/$BUCKET/$path").openConnection() as HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 60_000
-        // Las claves nuevas (sb_publishable_...) NO son JWT: van solo en "apikey".
-        // Si algún día usas la anon key vieja (eyJ...), también va como Bearer.
-        conn.setRequestProperty("apikey", API_KEY)
-        if (API_KEY.startsWith("eyJ")) conn.setRequestProperty("Authorization", "Bearer $API_KEY")
-        return conn
+    /** Extensiones permitidas (la misma lista blanca que salas-upload-url). */
+    val EXTENSIONS = setOf("mp3", "flac", "ogg", "wav", "m4a", "wma", "aiff", "dsf", "opus")
+
+    fun mimeFor(ext: String): String = when (ext.lowercase()) {
+        "mp3" -> "audio/mpeg"
+        "m4a" -> "audio/mp4"
+        "flac" -> "audio/flac"
+        "ogg", "opus" -> "audio/ogg"
+        "wav" -> "audio/wav"
+        "wma" -> "audio/x-ms-wma"
+        "aiff" -> "audio/aiff"
+        "dsf" -> "audio/x-dsf"
+        else -> "application/octet-stream"
     }
 
     private fun errorText(conn: HttpURLConnection): String =
         try { conn.errorStream?.bufferedReader()?.use { it.readText() }?.take(300).orEmpty() } catch (_: Throwable) { "" }
 
-    fun mimeFor(ext: String): String = when (ext.lowercase()) {
-        "mp3" -> "audio/mpeg"
-        "m4a", "aac" -> "audio/mp4"
-        "flac" -> "audio/flac"
-        "ogg", "opus" -> "audio/ogg"
-        "wav" -> "audio/wav"
-        else -> "application/octet-stream"
+    /** Código de sala = carpeta de la ruta ("ABC234/uuid.mp3" -> "ABC234"). */
+    private fun roomOf(objectPath: String): String = objectPath.substringBefore('/')
+
+    /** ID token de Firebase del usuario actual (Firebase lo renueva solo; [force] lo fuerza). */
+    private fun idToken(force: Boolean): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: throw IOException("Sin sesión de Firebase")
+        val t = Tasks.await(user.getIdToken(force), 15, TimeUnit.SECONDS)
+        return t.token ?: throw IOException("Sin ID token")
     }
 
     /**
-     * Sube [file] a "{objectPath}". Lanza IOException si Supabase lo rechaza.
+     * Llama a una Edge Function con { id_token, ...fields }. Si responde 401 reintenta una vez con
+     * un token renovado. Devuelve el JSON de respuesta.
+     */
+    private fun callFunction(name: String, fields: Map<String, String>): JSONObject {
+        if (BASE_URL.isBlank() || API_KEY.isBlank()) {
+            throw IOException("Faltan SUPABASE_URL y SUPABASE_KEY en local.properties")
+        }
+        for (attempt in 0..1) {
+            val body = JSONObject().put("id_token", idToken(force = attempt == 1))
+            for ((k, v) in fields) body.put(k, v)
+            val conn = URL("$BASE_URL/functions/v1/$name").openConnection() as HttpURLConnection
+            try {
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 30_000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("apikey", API_KEY)
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                if (code == 401 && attempt == 0) continue
+                if (code !in 200..299) throw IOException("Supabase respondió $code ${errorText(conn)}")
+                return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw IOException("No autorizado")
+    }
+
+    /**
+     * Sube [file] a la sala [roomCode] y devuelve la ruta de objeto que eligió el servidor.
      * [onProgress] recibe (bytes enviados, bytes totales) mientras sube.
      */
     suspend fun upload(
         context: android.content.Context,
+        roomCode: String,
         file: File,
-        objectPath: String,
-        mime: String,
+        ext: String,
         onProgress: (sent: Long, total: Long) -> Unit = { _, _ -> }
-    ) = withContext(Dispatchers.IO) {
+    ): String = withContext(Dispatchers.IO) {
         if (file.length() > MAX_BYTES) throw IOException(context.getString(com.music.musicflame.R.string.sb_file_too_big, MAX_BYTES / (1024L * 1024L)))
-        val conn = open(objectPath, "POST")
+        val signed = callFunction("salas-upload-url", mapOf("room_code" to roomCode, "ext" to ext.lowercase()))
+        val path = signed.getString("path")
+        val conn = URL(signed.getString("signed_url")).openConnection() as HttpURLConnection
         try {
+            conn.requestMethod = "PUT"
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 60_000
             conn.doOutput = true
             conn.setFixedLengthStreamingMode(file.length())
-            conn.setRequestProperty("Content-Type", mime)
+            conn.setRequestProperty("Content-Type", mimeFor(ext))
             conn.setRequestProperty("x-upsert", "false")
             val total = file.length()
             onProgress(0L, total)
@@ -95,6 +142,7 @@ object SupabaseSalas {
         } finally {
             conn.disconnect()
         }
+        path
     }
 
     /**
@@ -107,7 +155,10 @@ object SupabaseSalas {
         dest: File,
         onProgress: (received: Long, total: Long) -> Unit = { _, _ -> }
     ) = withContext(Dispatchers.IO) {
-        val conn = open(objectPath, "GET")
+        val signed = callFunction("salas-download-url", mapOf("room_code" to roomOf(objectPath), "path" to objectPath))
+        val conn = URL(signed.getString("signed_url")).openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 60_000
         val part = File(dest.parentFile, dest.name + ".part")
         try {
             val code = conn.responseCode
@@ -152,73 +203,19 @@ object SupabaseSalas {
         else -> "${bytes / 1024L} KB"
     }
 
-    /**
-     * Suma el tamaño de todos los archivos del bucket (recorre las carpetas de cada sala).
-     * Usa la política de lectura (select) que ya pegaste en Supabase.
-     */
+    /** Totales del bucket, calculados por la Edge Function salas-usage (el cliente ya no lista nada). */
     suspend fun usage(): Usage = withContext(Dispatchers.IO) {
-        var bytes = 0L
-        var files = 0
-        val folders = ArrayDeque<String>()
-        folders.add("")
-        var visited = 0
-        while (folders.isNotEmpty() && visited < 200) {
-            val prefix = folders.removeFirst()
-            visited++
-            var offset = 0
-            while (true) {
-                val page = list(prefix, offset)
-                for (i in 0 until page.length()) {
-                    val o = page.getJSONObject(i)
-                    val name = o.optString("name")
-                    if (o.isNull("id")) {
-                        // carpeta (una sala): se entra a contar lo de adentro
-                        folders.add(if (prefix.isEmpty()) name else "$prefix/$name")
-                    } else {
-                        files++
-                        bytes += o.optJSONObject("metadata")?.optLong("size", 0L) ?: 0L
-                    }
-                }
-                if (page.length() < 100) break
-                offset += 100
-            }
-        }
-        Usage(bytes, files)
+        val r = callFunction("salas-usage", emptyMap())
+        Usage(r.optLong("bytes", 0L), r.optInt("files", 0))
     }
 
-    private fun list(prefix: String, offset: Int): JSONArray {
-        val conn = URL("$BASE_URL/storage/v1/object/list/$BUCKET").let {
-            if (BASE_URL.isBlank() || API_KEY.isBlank()) throw IOException("Faltan SUPABASE_URL y SUPABASE_KEY en local.properties")
-            it.openConnection() as HttpURLConnection
-        }
-        try {
-            conn.requestMethod = "POST"
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
-            conn.doOutput = true
-            conn.setRequestProperty("apikey", API_KEY)
-            if (API_KEY.startsWith("eyJ")) conn.setRequestProperty("Authorization", "Bearer $API_KEY")
-            conn.setRequestProperty("Content-Type", "application/json")
-            val body = JSONObject()
-                .put("prefix", prefix)
-                .put("limit", 100)
-                .put("offset", offset)
-                .toString()
-                .toByteArray(Charsets.UTF_8)
-            conn.outputStream.use { it.write(body) }
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("Supabase respondió $code ${errorText(conn)}")
-            return JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    /** Borra objetos del bucket. Los errores se ignoran (best-effort). */
+    /**
+     * Borra objetos del bucket vía salas-delete (un archivo por llamada; el servidor exige ser
+     * anfitrión de la sala). Los errores se ignoran (best-effort).
+     */
     suspend fun delete(objectPaths: Collection<String>) = withContext(Dispatchers.IO) {
         for (p in objectPaths) {
-            val conn = try { open(p, "DELETE") } catch (_: Throwable) { continue }
-            try { conn.responseCode } catch (_: Throwable) {} finally { conn.disconnect() }
+            try { callFunction("salas-delete", mapOf("room_code" to roomOf(p), "path" to p)) } catch (_: Throwable) {}
         }
     }
 }

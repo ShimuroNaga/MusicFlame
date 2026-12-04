@@ -1,3 +1,4 @@
+-- OBSOLETO: reemplazado por 20261203_salas_storage_lockdown.sql (que elimina estas políticas).
 -- Políticas RLS del bucket "salas" (modo "En compañía").
 --
 -- La clave publishable (SUPABASE_KEY) va dentro del APK por diseño, así que sin estas

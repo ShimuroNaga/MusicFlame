@@ -34,7 +34,7 @@ Si inicias sesión, la app recibe el nombre y el correo de tu cuenta de Google. 
 - Entrar a las salas de "En compañía".
 
 ### "En compañía" (escuchar juntos)
-Usa **Firebase Authentication** y **Firebase Realtime Database** (Google) para las salas, y **Supabase Storage** para compartir archivos de audio. Cuando usas una sala se guardan:
+Usa **Firebase Authentication** y **Firebase Realtime Database** (Google) para las salas, y **Supabase Storage** para compartir archivos de audio. Para autorizar la subida o descarga de un archivo, la app envía tu token de sesión de Firebase a funciones de Supabase, que lo verifican y comprueban en Firebase tu rol en la sala; el token no se guarda. Cuando usas una sala se guardan:
 - Un identificador de usuario de Firebase (si no usas Google, se crea uno anónimo).
 - El **nombre que elijas mostrar** (hasta 24 caracteres; puede ser libre o el de tu cuenta de Google).
 - El código de la sala, quién es anfitrión o propietario y si estás en línea.
@@ -117,7 +117,7 @@ If you sign in, the app receives your Google account name and email. It is used 
 - Join "Together" rooms.
 
 ### "Together" (listen together)
-Uses **Firebase Authentication** and **Firebase Realtime Database** (Google) for rooms, and **Supabase Storage** to share audio files. When you use a room, the following is stored:
+Uses **Firebase Authentication** and **Firebase Realtime Database** (Google) for rooms, and **Supabase Storage** to share audio files. To authorize uploading or downloading a file, the app sends your Firebase session token to Supabase functions, which verify it and check your role in the room in Firebase; the token is not stored. When you use a room, the following is stored:
 - A Firebase user identifier (anonymous if you do not use Google).
 - The **display name you choose** (up to 24 characters; can be free text or your Google account name).
 - The room code, who the host or owners are, and whether you are online.

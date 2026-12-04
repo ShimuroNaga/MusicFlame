@@ -4,7 +4,6 @@ import android.util.Log
 import com.music.musicflame.data.Song
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.UUID
 import kotlin.math.abs
 import com.music.musicflame.R
 import com.music.musicflame.together.TogetherManager.Companion.DOWNLOAD_DIR
@@ -50,7 +49,10 @@ internal fun TogetherManager.startUpload(key: String) {
         return
     }
     val ext = file.extension.lowercase().filter { it.isLetterOrDigit() }.take(5).ifBlank { "mp3" }
-    val objectPath = "$code/${UUID.randomUUID()}.$ext"
+    if (ext !in SupabaseSalas.EXTENSIONS) { // lista blanca: la misma que valida el servidor
+        toast(appContext.getString(R.string.tgm_cannot_share))
+        return
+    }
     uploading = true
     transferText = "Subiendo «${song.title}»…"
     transferProgress = 0f
@@ -59,7 +61,8 @@ internal fun TogetherManager.startUpload(key: String) {
         try {
             var lastPct = -1
             var lastNotifAt = 0L
-            SupabaseSalas.upload(appContext, file, objectPath, SupabaseSalas.mimeFor(ext)) { sent, total ->
+            // La ruta del objeto la elige el servidor (salas-upload-url) y se devuelve al terminar.
+            val objectPath = SupabaseSalas.upload(appContext, code, file, ext) { sent, total ->
                 val pct = if (total > 0) (sent * 100 / total).toInt() else -1
                 if (pct != lastPct) { // solo cuando cambia el porcentaje, para no recomponer de más
                     lastPct = pct

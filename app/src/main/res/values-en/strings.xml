@@ -395,6 +395,7 @@
     <string name="settings_player_bg_mode">Expanded player background</string>
     <string name="settings_player_bg_mode_classic">Classic</string>
     <string name="settings_player_bg_mode_blur">Blur</string>
+    <string name="settings_blur_no_image">MusicFlame cannot do that</string>
     <string name="settings_banner_hint">Tap to choose your banner</string>
     <string name="settings_banner_remove">Remove banner</string>
     <string name="settings_banner_desc">Profile banner</string>

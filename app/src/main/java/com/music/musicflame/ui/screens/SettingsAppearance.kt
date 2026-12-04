@@ -229,6 +229,16 @@ internal fun LazyListScope.settingsAppearanceSection(
 
     item {
         SettingsRow(style, SettingsRowPos.Middle) {
+            // Con el modo Blur activo no se permite poner una imagen de fondo (serían 2 fondos a la vez).
+            val openPlayerBg: () -> Unit = {
+                if (com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo).value ==
+                    com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR
+                ) {
+                    Toast.makeText(context, context.getString(R.string.settings_blur_no_image), Toast.LENGTH_SHORT).show()
+                } else {
+                    showFullPlayerBgDialog.value = true
+                }
+            }
             // NUEVO: fondo propio SOLO del reproductor expandido (no toca el fondo global).
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_fondo_del_reproductor)) },
@@ -242,12 +252,12 @@ internal fun LazyListScope.settingsAppearanceSection(
                     )
                 },
                 trailingContent = {
-                    TextButton(onClick = { showFullPlayerBgDialog.value = true }) {
+                    TextButton(onClick = openPlayerBg) {
                         Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
                     }
                 },
                 colors = style.listItemColors,
-                modifier = Modifier.clickable { showFullPlayerBgDialog.value = true }
+                modifier = Modifier.clickable { openPlayerBg() }
             )
             SettingsDivider(style)
         }

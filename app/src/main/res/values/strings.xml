@@ -395,6 +395,7 @@
     <string name="settings_player_bg_mode">Fondo del reproductor expandido</string>
     <string name="settings_player_bg_mode_classic">Clásico</string>
     <string name="settings_player_bg_mode_blur">Blur</string>
+    <string name="settings_blur_no_image">MusicFlame no puede hacer eso</string>
     <string name="settings_banner_hint">Toca para elegir tu banner</string>
     <string name="settings_banner_remove">Quitar banner</string>
     <string name="settings_banner_desc">Banner del perfil</string>

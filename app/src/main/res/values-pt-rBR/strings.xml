@@ -395,6 +395,7 @@
     <string name="settings_player_bg_mode">Fundo do player expandido</string>
     <string name="settings_player_bg_mode_classic">Clássico</string>
     <string name="settings_player_bg_mode_blur">Blur</string>
+    <string name="settings_blur_no_image">O MusicFlame não pode fazer isso</string>
 
     <!-- Fase 1: Barra lateral de vidro -->
     <string name="glass_sidebar_close">Fechar painel</string>

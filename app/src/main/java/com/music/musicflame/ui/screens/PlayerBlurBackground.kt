@@ -1,8 +1,11 @@
 package com.music.musicflame.ui.screens
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,7 +38,7 @@ import com.music.musicflame.ui.components.SharedAlbumArtImageLoader
 import com.music.musicflame.ui.components.embeddedArtUriFor
 
 // --- FONDO "BLUR" DEL REPRODUCTOR EXPANDIDO ---
-// Fuente (prioridad): a) imagen de fondo del reproductor (propia o global) > b) carátula > c) neutro.
+// Fuente (prioridad): a) carátula de la canción (blur + color extraído) > b) imagen de fondo (propia o global) > c) neutro.
 // minSdk = 31, así que Modifier.blur() siempre tiene efecto (no hace falta chequear la versión).
 
 /**
@@ -92,9 +97,10 @@ internal fun rememberPlayerBlurSource(
     return remember(mode, customBg, global, coverModel, coverFailed) {
         when {
             mode != PlayerBackgroundMode.BLUR -> null
+            // Prioridad: carátula > imagen de fondo (propia o global) > neutro.
+            coverModel != null && !coverFailed -> PlayerBlurSource.Cover(coverModel) { coverFailed = true }
             customBg != null -> PlayerBlurSource.Custom(customBg) { currentOnCustomBgFailed() }
             global != null -> global
-            coverModel != null && !coverFailed -> PlayerBlurSource.Cover(coverModel) { coverFailed = true }
             else -> PlayerBlurSource.Neutral
         }
     }
@@ -153,7 +159,8 @@ private fun BlurredGlobalImage(source: PlayerBlurSource.Global) {
     }
 }
 
-// b) Carátula: se carga diminuta (64 px) y se estira a pantalla completa; el blur la suaviza.
+// Carátula: se carga diminuta (64 px) y se estira a pantalla completa; el blur la suaviza.
+// Además se extrae su color dominante y se usa como degradado de fondo (se anima al cambiar de canción).
 @Composable
 private fun BlurredCover(source: PlayerBlurSource.Cover) {
     val context = LocalContext.current
@@ -162,19 +169,70 @@ private fun BlurredCover(source: PlayerBlurSource.Cover) {
             .data(source.model)
             .size(64, 64)
             .scale(Scale.FILL)
+            .allowHardware(false) // necesario para poder leer los píxeles y sacar el color
             .crossfade(false)
             .build()
     }
+    var dominant by remember(source.model) { mutableStateOf<Color?>(null) }
+    val fallback = MaterialTheme.colorScheme.surface
+    val tint by animateColorAsState(
+        targetValue = dominant ?: fallback,
+        animationSpec = tween(durationMillis = 500),
+        label = "playerBlurTint"
+    )
     Box(modifier = Modifier.fillMaxSize()) {
+        // Capa 1: color extraído de la carátula (degradado vertical, más oscuro abajo).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(tint, tint.copy(red = tint.red * 0.45f, green = tint.green * 0.45f, blue = tint.blue * 0.45f))
+                    )
+                )
+        )
+        // Capa 2: la propia carátula difuminada.
         AsyncImage(
             model = request,
             imageLoader = SharedAlbumArtImageLoader.get(context),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().blur(24.dp),
+            modifier = Modifier.fillMaxSize().alpha(0.85f).blur(32.dp),
             contentScale = ContentScale.Crop,
+            onSuccess = { state ->
+                val bmp = (state.result.drawable as? BitmapDrawable)?.bitmap
+                if (bmp != null) dominant = dominantColorOf(bmp)
+            },
             onError = { source.onFailed() }
         )
-        // Scrim para que controles y texto se lean bien.
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+        // Capa 3: scrim para que controles y texto se lean bien.
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
     }
+}
+
+/**
+ * Color "protagonista" de la carátula: promedio de una versión 16x16 donde los píxeles más
+ * saturados/brillantes pesan más (así no sale un gris sucio). Se limita brillo/saturación para
+ * que quede bien detrás de texto blanco. null si no se pudo leer la imagen.
+ */
+private fun dominantColorOf(bitmap: Bitmap): Color? = try {
+    val src = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
+    val small = Bitmap.createScaledBitmap(src, 16, 16, true)
+    val hsv = FloatArray(3)
+    var r = 0.0; var g = 0.0; var b = 0.0; var total = 0.0
+    for (y in 0 until 16) for (x in 0 until 16) {
+        val px = small.getPixel(x, y)
+        android.graphics.Color.colorToHSV(px, hsv)
+        val w = 0.05 + hsv[1] * hsv[2]
+        r += android.graphics.Color.red(px) * w
+        g += android.graphics.Color.green(px) * w
+        b += android.graphics.Color.blue(px) * w
+        total += w
+    }
+    if (total <= 0.0) null else {
+        val avg = android.graphics.Color.rgb((r / total).toInt(), (g / total).toInt(), (b / total).toInt())
+        android.graphics.Color.colorToHSV(avg, hsv)
+        Color.hsv(hsv[0], (hsv[1] * 1.15f).coerceIn(0f, 1f), hsv[2].coerceIn(0.35f, 0.8f))
+    }
+} catch (e: Exception) {
+    null
 }

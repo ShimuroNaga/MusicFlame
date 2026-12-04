@@ -427,7 +427,7 @@ class TogetherManager(
     fun joinRoom(input: String) {
         ensureServerOffsetListener()
         val code = parseCode(input)
-        if (code.length < 4) { toast(appContext.getString(R.string.tgm_invalid_code)); return }
+        if (!isValidCode(code)) { toast(appContext.getString(R.string.tgm_invalid_code)); return }
         if (_busy.value) return
         _busy.value = true
         scope.launch {
@@ -949,6 +949,19 @@ class TogetherManager(
         internal const val TAKEOVER_GRACE_MS = 8000L    // espera antes de relevar a un controlador caído
         internal const val PROMOTION_GRACE_MS = 8000L   // espera antes de ascender si el anfitrión se cae
         internal const val OVERFLOW_GRACE_MS = 5000L    // margen antes de expulsar a quien sobra del tope de miembros
+
+        /** Formato de un código de sala: 6 caracteres del ALPHABET (sin 0/O/1/I). */
+        private val CODE_REGEX = Regex("^[A-HJ-NP-Z2-9]{6}$")
+
+        /** true si [code] tiene exactamente el formato de un código de sala. */
+        fun isValidCode(code: String): Boolean = CODE_REGEX.matches(code)
+
+        /**
+         * Código de un enlace musicflame://sala/ABC123, o null si no es válido. Es ESTRICTO: no limpia ni
+         * "arregla" caracteres (a diferencia de [parseCode]); un enlace mal formado simplemente se ignora.
+         */
+        fun parseDeepLinkCode(segment: String?): String? ==
+            segment?.trim()?.uppercase()?.takeIf { isValidCode(it) }
 
         /** Acepta el código solo o el enlace musicflame://sala/ABC123. */
         fun parseCode(input: String): String =

@@ -23,7 +23,14 @@ internal fun MainActivity.handleTogetherIntent(intent: Intent?) {
     }
     val uri = intent?.data ?: return
     if (intent.action == Intent.ACTION_VIEW && uri.scheme == "musicflame" && uri.host == "sala") {
-        uri.lastPathSegment?.let { togetherManager.pendingDeepLinkCode = com.music.musicflame.together.TogetherManager.parseCode(it) }
+        // Solo códigos con formato válido; cualquier otra cosa se ignora sin error visible.
+        // La confirmación ("¿Unirte a la sala XXXXXX?") la muestra TogetherScreen; aquí NO se une.
+        com.music.musicflame.together.TogetherManager.parseDeepLinkCode(uri.lastPathSegment)?.let {
+            togetherManager.pendingDeepLinkCode = it
+        }
+        // Se consume el enlace: si la Activity se recrea (rotar, etc.) o se reentrega el mismo intent,
+        // no se vuelve a pedir la sala.
+        intent.data = null
     }
 }
 

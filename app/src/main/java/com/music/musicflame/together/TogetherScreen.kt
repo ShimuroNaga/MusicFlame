@@ -121,12 +121,35 @@ private fun TogetherScreenContent(
         hex = remember { settingsRepo.getTogetherCustomColorHex() }
     )
 
-    // Si llegaste por un enlace musicflame://sala/CODIGO, entra solo.
+    // Enlace musicflame://sala/CODIGO: NO entra solo; pide confirmación. El código se consume del manager
+    // de inmediato (pendingDeepLinkCode = null) y el diálogo lo guarda rememberSaveable, así sobrevive
+    // a una rotación pero nunca se reutiliza una vez confirmado o cancelado.
+    var deepLinkCode by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(manager.pendingDeepLinkCode) {
         manager.pendingDeepLinkCode?.let {
             manager.pendingDeepLinkCode = null
-            manager.joinRoom(it)
+            if (TogetherManager.isValidCode(it) && it != manager.roomCode) deepLinkCode = it
         }
+    }
+    deepLinkCode?.let { code ->
+        AlertDialog(
+            onDismissRequest = { deepLinkCode = null },
+            title = { Text(stringResource(R.string.tg_deeplink_title, code)) },
+            text = {
+                Text(
+                    stringResource(R.string.tg_deeplink_body) +
+                        if (manager.roomCode != null) "\n\n" + stringResource(R.string.tg_deeplink_leave) else ""
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { deepLinkCode = null; manager.joinRoom(code) }) {
+                    Text(stringResource(R.string.tg_deeplink_join))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deepLinkCode = null }) { Text(stringResource(R.string.tg_deeplink_cancel)) }
+            }
+        )
     }
 
     // Si llegaste desde la notificación del chat, abre el chat directo (solo si ya hay conexión).

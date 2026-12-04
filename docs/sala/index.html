@@ -26,13 +26,17 @@
   <small>Si ya la tienes, abre MusicFlame → En compañía y pega el código. / Already installed? Open MusicFlame → Together and paste the code.</small>
 </main>
 <script>
-  // El código va en el # de la URL (…/sala/#ABC123). Solo letras y números, para no inyectar nada.
-  var c = (location.hash || "").replace(/^#/, "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-  if (c.length >= 4) {
+  // El código va en el # de la URL (…/sala/#ABC123). Solo se acepta un código con EXACTAMENTE el formato de
+  // la app (6 caracteres del alfabeto sin 0/O/1/I); cualquier otra cosa se ignora. El valor se escribe con
+  // textContent y se valida con regex antes de armar el enlace, así nada del fragmento llega como HTML/JS.
+  var raw = (location.hash || "").replace(/^#/, "").slice(0, 32).toUpperCase();
+  var c = /^[A-HJ-NP-Z2-9]{6}$/.test(raw) ? raw : "";
+  if (c) {
     document.getElementById("code").textContent = c;
     var a = document.getElementById("open");
     a.href = "musicflame://sala/" + c;
     a.hidden = false;
+    // La app pide confirmación antes de unirse, así que redirigir solo es seguro.
     setTimeout(function () { location.href = a.href; }, 600);
   }
 </script>

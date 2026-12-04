@@ -405,4 +405,9 @@
     <string name="settings_access_style_current">Estilo atual (tela cheia)</string>
     <string name="settings_access_style_glass_sidebar">Barra lateral de vidro</string>
     <string name="section_lyrics">Letras</string>
+    <string name="tg_deeplink_title">Entrar na sala %1$s?</string>
+    <string name="tg_deeplink_body">Alguém convidou você para ouvir música juntos.</string>
+    <string name="tg_deeplink_leave">Você vai sair da sua sala atual; se for o anfitrião, ela será encerrada.</string>
+    <string name="tg_deeplink_join">Entrar</string>
+    <string name="tg_deeplink_cancel">Cancelar</string>
 </resources>

@@ -410,4 +410,9 @@
     <string name="settings_access_style_current">Estilo actual (pantalla completa)</string>
     <string name="settings_access_style_glass_sidebar">Barra lateral de vidrio</string>
     <string name="section_lyrics">Lyrics</string>
+    <string name="tg_deeplink_title">¿Unirte a la sala %1$s?</string>
+    <string name="tg_deeplink_body">Alguien te invitó a escuchar música juntos.</string>
+    <string name="tg_deeplink_leave">Saldrás de tu sala actual; si eres el anfitrión, se cerrará.</string>
+    <string name="tg_deeplink_join">Unirme</string>
+    <string name="tg_deeplink_cancel">Cancelar</string>
 </resources>

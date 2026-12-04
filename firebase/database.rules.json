@@ -9,19 +9,44 @@
         // Cualquiera con sesión puede CREAR una sala que todavía no existe.
         ".write": "auth != null && (!data.exists() || data.child('meta/hostUid').val() === auth.uid)",
 
+        // Una sala siempre tiene meta (evita salas basura creadas escribiendo en otro nodo primero)
+        // y solo los hijos que la app usa. El código de sala tiene el mismo formato que TogetherManager.ALPHABET.
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChild('meta')",
+        "$other": { ".validate": false },
+
         "meta": {
           // Hay que leer meta ANTES de ser miembro (así se comprueba que la sala existe al unirse).
           ".read": "auth != null",
+          ".validate": "newData.hasChildren(['hostUid', 'hostName', 'createdAt'])",
 
           // Ascenso automático: si el anfitrión está desconectado, un propietario puede ponerse a sí mismo.
           "hostUid": {
-            ".write": "auth != null && data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/owners/' + auth.uid).exists() && root.child('rooms/' + $code + '/members/' + data.val() + '/online').val() !== true"
+            ".write": "auth != null && data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/owners/' + auth.uid).exists() && root.child('rooms/' + $code + '/members/' + data.val() + '/online').val() !== true",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
           },
+          "hostName": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "createdAt": { ".validate": "newData.isNumber()" },
 
           // Quién controla la música: tomarlo si está libre, pasarlo/soltarlo si es mío,
           // o relevar a un controlador desconectado. Siempre solo propietarios.
           "controllerUid": {
-            ".write": "auth != null && root.child('rooms/' + $code + '/owners/' + auth.uid).exists() && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && (!newData.exists() || root.child('rooms/' + $code + '/owners/' + newData.val()).exists())) || (data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/members/' + data.val() + '/online').val() !== true))"
+            ".write": "auth != null && root.child('rooms/' + $code + '/owners/' + auth.uid).exists() && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && (!newData.exists() || root.child('rooms/' + $code + '/owners/' + newData.val()).exists())) || (data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/members/' + data.val() + '/online').val() !== true))",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+          },
+          "$other": { ".validate": false }
+        },
+
+        // TOPE DE MIEMBROS (MAX_MEMBERS = 8) en el servidor.
+        // Las reglas de RTDB no pueden contar hijos (no existe numChildren()), así que el cupo se
+        // reparte en 8 "slots" exclusivos: slots/0 ... slots/7 guardan el uid de quien lo ocupa.
+        // Un slot se reclama si está libre, si ya es mío, o si su ocupante está desconectado, ya no
+        // existe o declara otro slot (así los fantasmas de conexiones caídas nunca bloquean la sala).
+        // Quien entra reclama su slot y escribe su nodo de miembro en UNA sola actualización atómica.
+        // La salida/expulsión borra el nodo de miembro, con lo que el slot queda libre solo.
+        "slots": {
+          "$n": {
+            ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid || root.child('rooms/' + $code + '/members/' + data.val() + '/online').val() !== true || root.child('rooms/' + $code + '/members/' + data.val() + '/slot').val() !== $n)",
+            ".validate": "$n.matches(/^[0-7]$/) && newData.isString() && newData.val().length <= 128"
           }
         },
 
@@ -30,27 +55,59 @@
           // Cada quien escribe lo suyo, salvo que el anfitrión lo haya expulsado de esta sala.
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && !root.child('rooms/' + $code + '/banned/' + $uid).exists()",
+            // Todo miembro ocupa un slot que es suyo (ver arriba): sin slot libre no se entra.
+            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]$/) && newData.parent().parent().child('slots').child(newData.child('slot').val()).val() === $uid",
             "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
-            "avatar": { ".validate": "newData.isString() && newData.val().length <= 60000" }
+            "online": { ".validate": "newData.isBoolean()" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            // Avatar: JPEG 160 px en base64. Peor caso medido (ruido puro, calidad 82) ~25 000 caracteres;
+            // una foto normal pesa 6 000-14 000. Tope 30 000 (antes 60 000).
+            "avatar": { ".validate": "newData.isString() && newData.val().length <= 30000" },
+            // Clave de la canción que me falta (songKey = título + artista).
+            "missing": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "slot": { ".validate": "newData.isString()" },
+            "$other": { ".validate": false }
           }
         },
 
         // Expulsados de ESTA sala: solo el anfitrión los añade (permiso de la sala); cada quien puede
         // leer únicamente si él mismo está expulsado (así la app avisa en vez de fallar en silencio).
         "banned": {
-          "$uid": { ".read": "auth != null && $uid === auth.uid" }
+          "$uid": {
+            ".read": "auth != null && $uid === auth.uid",
+            ".validate": "newData.val() === true"
+          }
         },
 
         // Propietarios: los añade/quita el anfitrión; cada quien puede renunciar a lo suyo.
         "owners": {
           ".read": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
-          "$uid": { ".write": "auth != null && $uid === auth.uid && !newData.exists()" }
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && !newData.exists()",
+            ".validate": "newData.hasChildren(['name', 'since'])",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "since": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
         },
 
         // Lo que suena: solo lo escribe el controlador actual.
         "state": {
           ".read": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
-          ".write": "auth != null && root.child('rooms/' + $code + '/meta/controllerUid').val() === auth.uid"
+          ".write": "auth != null && root.child('rooms/' + $code + '/meta/controllerUid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['title', 'artist', 'duration', 'isPlaying', 'positionMs', 'updatedAt', 'trackId', 'addedBy', 'addedByName'])",
+          "title": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "artist": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "duration": { ".validate": "newData.isNumber()" },
+          "isPlaying": { ".validate": "newData.isBoolean()" },
+          "positionMs": { ".validate": "newData.isNumber()" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "trackId": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "addedBy": { ".validate": "newData.isString() && newData.val().length <= 128" },
+          "addedByName": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          // Ruta del archivo en Supabase: SIEMPRE de esta sala y con el formato que genera salas-upload-url.
+          "filePath": { ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}\\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.[a-z0-9]{2,5}$/) && newData.val().beginsWith($code + '/')" },
+          "$other": { ".validate": false }
         },
 
         // Lista de espera: un propietario añade las suyas y quita las suyas;
@@ -63,11 +120,14 @@
             "title": { ".validate": "newData.isString() && newData.val().length <= 200" },
             "artist": { ".validate": "newData.isString() && newData.val().length <= 200" },
             "duration": { ".validate": "newData.isNumber()" },
+            "addedBy": { ".validate": "newData.isString() && newData.val().length <= 128" },
             "addedByName": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "addedAt": { ".validate": "newData.isNumber()" },
             "pos": {
               ".write": "auth != null && root.child('rooms/' + $code + '/owners/' + auth.uid).exists() && data.exists()",
               ".validate": "newData.isNumber()"
-            }
+            },
+            "$other": { ".validate": false }
           }
         },
 
@@ -81,7 +141,7 @@
           "$id": {
             ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists() && ((!data.exists() && newData.child('uid').val() === auth.uid && ((newData.child('type').val() === 'sys' && root.child('rooms/' + $code + '/owners/' + auth.uid).exists()) || (!newData.child('type').exists() && !root.child('rooms/' + $code + '/chatMuted/' + auth.uid).exists()))) || (data.exists() && !newData.exists() && data.child('type').val() !== 'sys' && (data.child('uid').val() === auth.uid || root.child('rooms/' + $code + '/owners/' + auth.uid).exists())))",
             ".validate": "newData.hasChildren(['uid', 'at', 'text']) && ((newData.child('type').val() === 'sys' && newData.child('event').exists()) || (!newData.child('type').exists() && !newData.child('event').exists())) && (!newData.child('replyId').exists() || (newData.child('type').val() !== 'sys' && newData.hasChildren(['replyId', 'replyUid', 'replyName', 'replyText'])))",
-            "uid": { ".validate": "newData.isString()" },
+            "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
             "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 300" },
             "at": { ".validate": "newData.isNumber()" },
@@ -107,12 +167,13 @@
         },
 
         // Votos para saltar: cada propietario escribe solo el suyo; el controlador puede limpiarlos todos.
+        // Aquí no cabe "$other": el único comodín del nivel es $uid, y su valor ya se valida (texto con tope).
         "skipVotes": {
           ".read": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
           ".write": "auth != null && root.child('rooms/' + $code + '/meta/controllerUid').val() === auth.uid",
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/owners/' + auth.uid).exists()",
-            ".validate": "newData.isString()"
+            ".validate": "newData.isString() && newData.val().length <= 200"
           }
         }
       }

@@ -83,18 +83,35 @@ internal suspend fun TogetherManager.applyHostState(st: HostState) {
     }
 }
 
-/** Programa "offline al caerse" y me marca online. Las dos llamadas salen en orden por la misma conexión. */
+/**
+ * Programa "offline al caerse" y me marca online. Las dos llamadas salen en orden por la misma conexión.
+ *
+ * El tope de MAX_MEMBERS lo exigen las reglas de Firebase con "slots" (rooms/{code}/slots/0..7): entrar
+ * es reclamar un slot Y escribir mi nodo de miembro en una sola actualización atómica. Se prueba el slot
+ * 0, 1, 2... hasta que uno acepte (los ocupados por alguien en línea se rechazan); si ninguno acepta, la
+ * sala está llena (o estoy expulsado) y se avisa igual que antes.
+ */
 internal fun TogetherManager.registerPresence(myRef: DatabaseReference) {
     myRef.onDisconnect().updateChildren(mapOf<String, Any?>("online" to false, "missing" to null))
-    myRef.updateChildren(
-        mapOf(
-            "name" to displayName(),
-            "online" to true,
-            "joinedAt" to ServerValue.TIMESTAMP,
-            "avatar" to TogetherAvatar.load(appContext)
-        )
-    ).addOnFailureListener {
-        fail(it, appContext.getString(R.string.tgm_join_failed, MAX_MEMBERS))
+    val uid = myRef.key ?: return
+    val roomRef = myRef.parent?.parent ?: return
+    claimSlotAndRegister(roomRef, uid, 0, TogetherAvatar.load(appContext))
+}
+
+private fun TogetherManager.claimSlotAndRegister(roomRef: DatabaseReference, uid: String, slot: Int, avatar: String?) {
+    val updates = hashMapOf<String, Any?>(
+        "slots/$slot" to uid,
+        "members/$uid/name" to displayName(),
+        "members/$uid/online" to true,
+        "members/$uid/joinedAt" to ServerValue.TIMESTAMP,
+        "members/$uid/avatar" to avatar,
+        "members/$uid/slot" to slot.toString()
+    )
+    roomRef.updateChildren(updates).addOnFailureListener { e ->
+        // Slot ocupado => las reglas responden "Permission denied": se prueba el siguiente.
+        val denied = e.message?.contains("Permission denied", ignoreCase = true) == true
+        if (denied && slot + 1 < MAX_MEMBERS) claimSlotAndRegister(roomRef, uid, slot + 1, avatar)
+        else fail(e, appContext.getString(R.string.tgm_join_failed, MAX_MEMBERS))
     }
 }
 

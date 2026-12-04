@@ -18,8 +18,11 @@ object TogetherAvatar {
     const val SIZE_PX = 160
     private const val PREFS = "together_prefs"
     private const val KEY_AVATAR = "avatar_b64"
-    /** Tope de seguridad al leer el icono de otro usuario (base64). */
-    private const val MAX_B64_CHARS = 60_000
+    /**
+     * Tope de seguridad al leer el icono de otro usuario (base64). Igual que el de las reglas de Firebase
+     * (firebase/database.rules.json): el peor caso medido a 160 px y calidad 82 (ruido puro) es ~25 000.
+     */
+    private const val MAX_B64_CHARS = 30_000
 
     fun load(context: Context): String? =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

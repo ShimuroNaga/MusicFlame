@@ -57,7 +57,8 @@ import com.music.musicflame.R
  *
  * Estructura en la base de datos:
  *   rooms/{code}/meta     { hostUid, hostName, createdAt, controllerUid }
- *   rooms/{code}/members/{uid} { name, online, joinedAt }
+ *   rooms/{code}/members/{uid} { name, online, joinedAt, slot, avatar?, missing? }
+ *   rooms/{code}/slots/{0..7}  uid   (cupo de MAX_MEMBERS que exigen las reglas; ver registerPresence)
  *   rooms/{code}/owners/{uid}  { name, since }          (hasta MAX_OWNERS propietarios; el anfitrión es uno)
  *   rooms/{code}/banned/{uid}  = true                    (expulsados: no pueden volver a ESTA sala)
  *   rooms/{code}/queue/{id}    { title, artist, duration, addedBy, addedByName, pos, addedAt }

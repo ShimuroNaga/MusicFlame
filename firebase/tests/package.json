@@ -1,0 +1,15 @@
+{
+  "name": "musicflame-rules-tests",
+  "private": true,
+  "description": "Pruebas de firebase/database.rules.json",
+  "scripts": {
+    "test": "node --test",
+    "test:emulator": "cd .. && firebase emulators:exec --only database --project demo-musicflame \"npm --prefix tests test\"",
+    "test:local": "RULES_ENGINE=targaryen node --test"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "targaryen": "^3.1.0"
+  }
+}

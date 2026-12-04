@@ -1,13 +1,13 @@
 package com.music.musicflame.data
 
+import android.content.ContentUris
 import android.content.Context
-import android.content.Intent
+import android.content.IntentSender
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Environment
-import android.provider.Settings
+import android.provider.MediaStore
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.images.ArtworkFactory
@@ -21,8 +21,9 @@ import java.io.File
  *
  * Se activa/desactiva con el switch "Guardar etiquetas reales en el archivo"
  * de Ajustes > Canciones (ver SettingsRepository.isRealTagWritingEnabled).
- * Requiere el permiso "Acceso a todos los archivos" (MANAGE_EXTERNAL_STORAGE),
- * ya declarado en el Manifest.
+ * NO necesita ningún permiso de almacenamiento especial: antes de escribir se pide al usuario
+ * acceso de escritura a esos archivos con MediaStore.createWriteRequest (diálogo del sistema, ver
+ * [writeRequest]); el archivo se edita en una copia temporal y se vuelve a escribir por su Uri.
  *
  * IMPORTANTE — no corrompe el audio: usamos JAudioTagger (fork de Kaned1as
  * para Android), que solo reescribe el bloque de metadatos propio de cada
@@ -44,33 +45,28 @@ object RealTagWriter {
     fun isSupportedFile(path: String): Boolean =
         path.substringAfterLast('.', "").lowercase() in SUPPORTED_EXTENSIONS
 
-    /** En minSdk 31+ esto SIEMPRE requiere MANAGE_EXTERNAL_STORAGE concedido. */
-    fun hasFileAccessPermission(): Boolean = Environment.isExternalStorageManager()
-
-    /** Abre la pantalla del sistema para conceder "Acceso a todos los archivos". */
-    fun requestFileAccessPermission(context: Context) {
-        try {
-            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                data = Uri.parse("package:${context.packageName}")
-            }
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            try {
-                context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-            } catch (e2: Exception) {
-                // Si ni siquiera esta pantalla existe (fabricante raro), no hay más que hacer.
-            }
-        }
-    }
+    /** Uri de MediaStore de una canción de la biblioteca; null si no es de MediaStore (p. ej. abierta desde otra app). */
+    fun mediaUriFor(songId: Long): Uri? =
+        if (songId > 0) ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId) else null
 
     /**
-     * Aplica título/artista/álbum/carátula al archivo real de [path].
+     * Diálogo del sistema "¿Permitir que MusicFlame modifique estos N archivos de audio?". Hay que lanzarlo
+     * con StartIntentSenderForResult; solo si el resultado es RESULT_OK se puede llamar a [applyTags].
+     */
+    fun writeRequest(context: Context, uris: List<Uri>): IntentSender =
+        MediaStore.createWriteRequest(context.contentResolver, uris).intentSender
+
+    /**
+     * Aplica título/artista/álbum/carátula al archivo de audio de [uri] (ya con acceso de escritura concedido).
+     * [path] solo se usa para el formato (extensión), el nombre del respaldo y el escaneo.
      * Cualquier parámetro en null se deja tal cual estaba en el archivo.
-     * Devuelve true si se escribió con éxito; false si no se hizo nada (por
-     * falta de permiso, formato no soportado, o error al escribir).
+     * Devuelve true si se escribió con éxito; false si no se hizo nada (formato no soportado, sin acceso o error).
+     * Si falla a mitad de la escritura final, se restaura el contenido original del archivo.
+     * Llamar desde un hilo de fondo (copia el archivo completo).
      */
     fun applyTags(
         context: Context,
+        uri: Uri,
         path: String,
         title: String? = null,
         artist: String? = null,
@@ -78,24 +74,31 @@ object RealTagWriter {
         coverUri: Uri? = null
     ): Boolean {
         if (!isSupportedFile(path)) return false
-        if (!hasFileAccessPermission()) return false
         if (title == null && artist == null && album == null && coverUri == null) return false
 
-        val file = File(path)
-        if (!file.exists() || !file.canRead()) return false
-
+        val ext = path.substringAfterLast('.', "").lowercase()
+        val workDir = File(context.cacheDir, "tagwork").apply { mkdirs() }
+        val stamp = System.nanoTime()
+        val original = File(workDir, "orig_$stamp.$ext") // copia intacta (respaldo inmediato por si falla)
+        val edited = File(workDir, "edit_$stamp.$ext")   // la que se etiqueta (JAudioTagger necesita la extensión)
+        var startedWriting = false
         return try {
-            backupOriginalIfNeeded(context, file)
+            val resolver = context.contentResolver
+            resolver.openInputStream(uri)?.use { input -> original.outputStream().use { input.copyTo(it) } }
+                ?: return false
+            if (original.length() == 0L) return false
+            backupOriginalIfNeeded(context, original, path.substringAfterLast('/'))
+            original.copyTo(edited, overwrite = true)
 
-            val audioFile = AudioFileIO.read(file)
+            val audioFile = AudioFileIO.read(edited)
             val tag = audioFile.tagOrCreateAndSetDefault
 
             title?.let { tag.setField(FieldKey.TITLE, it) }
             artist?.let { tag.setField(FieldKey.ARTIST, it) }
             album?.let { tag.setField(FieldKey.ALBUM, it) }
 
-            coverUri?.let { uri ->
-                val jpegBytes = uriToJpegBytes(context, uri)
+            coverUri?.let { cover ->
+                val jpegBytes = uriToJpegBytes(context, cover)
                 if (jpegBytes != null) {
                     val artwork = ArtworkFactory.getNew()
                     artwork.binaryData = jpegBytes
@@ -106,11 +109,34 @@ object RealTagWriter {
             }
 
             audioFile.commit()
+            if (edited.length() == 0L) return false
 
-            MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), null, null)
+            startedWriting = true
+            // "rwt": abre para escribir truncando; el acceso lo dio createWriteRequest.
+            resolver.openOutputStream(uri, "rwt")?.use { out -> edited.inputStream().use { it.copyTo(out) } }
+                ?: throw java.io.IOException("No se pudo abrir el archivo para escribir")
+
+            MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
             true
         } catch (e: Exception) {
+            if (startedWriting) restoreOriginal(context, uri, original)
             false
+        } finally {
+            original.delete()
+            edited.delete()
+        }
+    }
+
+    /** Devuelve al archivo su contenido de antes de editar si la escritura final se cortó a medias. */
+    private fun restoreOriginal(context: Context, uri: Uri, original: File) {
+        try {
+            if (original.exists() && original.length() > 0L) {
+                context.contentResolver.openOutputStream(uri, "rwt")?.use { out ->
+                    original.inputStream().use { it.copyTo(out) }
+                }
+            }
+        } catch (e: Exception) {
+            // Último recurso: queda el respaldo de tag_backups (primera versión original de ese archivo).
         }
     }
 
@@ -119,13 +145,13 @@ object RealTagWriter {
      * en almacenamiento privado de la app (Android/data/.../files/tag_backups),
      * por si algo sale mal. Nunca sobreescribe un respaldo ya existente.
      */
-    private fun backupOriginalIfNeeded(context: Context, file: File) {
+    private fun backupOriginalIfNeeded(context: Context, source: File, name: String) {
         try {
             val backupDir = File(context.getExternalFilesDir(null), "tag_backups")
             if (!backupDir.exists()) backupDir.mkdirs()
-            val backupFile = File(backupDir, file.name)
+            val backupFile = File(backupDir, name)
             if (!backupFile.exists()) {
-                file.copyTo(backupFile, overwrite = false)
+                source.copyTo(backupFile, overwrite = false)
             }
         } catch (e: Exception) {
             // El respaldo es un extra de seguridad; si falla no debe bloquear el guardado real.

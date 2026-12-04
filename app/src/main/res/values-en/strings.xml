@@ -125,7 +125,6 @@
     <string name="settings_comprar_todo_por_1_s_mxn">Buy EVERYTHING for $%1$s MXN</string>
     <string name="settings_comunidad">Community</string>
     <string name="settings_comunidad_soporte_y_novedades_de_l">Community, support and app news</string>
-    <string name="settings_concede_acceso_a_todos_los_archivo">Grant \"All files access\" and turn the switch on again</string>
     <string name="settings_conectar_con_github">Connect to GitHub</string>
     <string name="settings_configuracion_exportada">Settings exported</string>
     <string name="settings_configurar">Configure</string>
@@ -260,7 +259,6 @@
     <string name="settings_repositorio_en_github">GitHub repository</string>
     <string name="settings_reproduccion">Playback</string>
     <string name="settings_reproducir_en_segundo_plano">Play in background</string>
-    <string name="settings_requiere_el_permiso_acceso_a_todos">Requires Android\'s \"All files access\" permission</string>
     <string name="settings_restringido_android_podria_pausar">Restricted — Android may pause the music when the screen turns off</string>
     <string name="settings_salud">Health</string>
     <string name="settings_se_aplica_al_texto_de_la_letra_sin">Applies to the synced lyrics text. The active line shows at full intensity and the rest dimmed, same as with White/Black.</string>

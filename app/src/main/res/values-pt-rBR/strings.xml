@@ -125,7 +125,6 @@
     <string name="settings_comprar_todo_por_1_s_mxn">Comprar TUDO por $%1$s MXN</string>
     <string name="settings_comunidad">Comunidade</string>
     <string name="settings_comunidad_soporte_y_novedades_de_l">Comunidade, suporte e novidades do app</string>
-    <string name="settings_concede_acceso_a_todos_los_archivo">Conceda \"Acesso a todos os arquivos\" e ative o interruptor novamente</string>
     <string name="settings_conectar_con_github">Conectar com o GitHub</string>
     <string name="settings_configuracion_exportada">Configurações exportadas</string>
     <string name="settings_configurar">Configurar</string>
@@ -260,7 +259,6 @@
     <string name="settings_repositorio_en_github">Repositório no GitHub</string>
     <string name="settings_reproduccion">Reprodução</string>
     <string name="settings_reproducir_en_segundo_plano">Tocar em segundo plano</string>
-    <string name="settings_requiere_el_permiso_acceso_a_todos">Requer a permissão \"Acesso a todos os arquivos\" do Android</string>
     <string name="settings_restringido_android_podria_pausar">Restrito — o Android pode pausar a música ao apagar a tela</string>
     <string name="settings_salud">Saúde</string>
     <string name="settings_se_aplica_al_texto_de_la_letra_sin">Aplica-se ao texto da letra sincronizada. A linha ativa aparece na intensidade máxima e o restante esmaecido, como em Branco/Preto.</string>

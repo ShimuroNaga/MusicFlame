@@ -39,7 +39,7 @@ class SettingsRepository(context: Context) {
     // Si está activado, al editar título/artista/álbum/carátula desde "Editar
     // etiquetas y carátula" también se escribe de verdad en los tags ID3 del
     // archivo .mp3 en disco (no solo en SongCustomizationRepository). Requiere
-    // el permiso "Acceso a todos los archivos" (MANAGE_EXTERNAL_STORAGE).
+    // el acceso de escritura que concede el usuario con MediaStore.createWriteRequest al guardar.
     // Apagado por defecto: modifica archivos reales del usuario, es opt-in.
     fun isRealTagWritingEnabled(): Boolean = prefs.getBoolean("real_tag_writing_enabled", false)
     fun saveRealTagWritingEnabled(enabled: Boolean) = prefs.edit().putBoolean("real_tag_writing_enabled", enabled).apply()

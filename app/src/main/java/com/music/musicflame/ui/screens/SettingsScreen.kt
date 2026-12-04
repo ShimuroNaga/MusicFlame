@@ -450,8 +450,6 @@ fun SettingsScreen(
     val isIgnoringBatteryState = remember { mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) }
     var isIgnoringBattery by isIgnoringBatteryState
     // --- Guardar etiquetas/carátula reales en el archivo (RealTagWriter) ---
-    val hasFileAccessPermissionState = remember { mutableStateOf(com.music.musicflame.data.RealTagWriter.hasFileAccessPermission()) }
-    var hasFileAccessPermission by hasFileAccessPermissionState
     val realTagWritingEnabledState = remember { mutableStateOf(settingsRepo.isRealTagWritingEnabled()) }
     var realTagWritingEnabled by realTagWritingEnabledState
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -459,15 +457,6 @@ fun SettingsScreen(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(context.packageName)
-
-                val nowHasPermission = com.music.musicflame.data.RealTagWriter.hasFileAccessPermission()
-                if (!nowHasPermission && realTagWritingEnabled) {
-                    // Permiso revocado por fuera (Ajustes del sistema): apagamos el
-                    // switch para no dejarlo "activado" sin poder escribir de verdad.
-                    realTagWritingEnabled = false
-                    settingsRepo.saveRealTagWritingEnabled(false)
-                }
-                hasFileAccessPermission = nowHasPermission
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -979,7 +968,6 @@ fun SettingsScreen(
                             volumeNormalizationEnabled = volumeNormalizationEnabled,
                             eqPresetSelected = eqPresetSelected,
                             isIgnoringBatteryState = isIgnoringBatteryState,
-                            hasFileAccessPermissionState = hasFileAccessPermissionState,
                             realTagWritingEnabledState = realTagWritingEnabledState
                         )
                     }

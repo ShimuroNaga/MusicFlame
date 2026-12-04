@@ -4,7 +4,7 @@
 
 | Permiso | Uso real | Decisión |
 |---|---|---|
-| `MANAGE_EXTERNAL_STORAGE` | Solo `RealTagWriter` ("Guardar etiquetas reales en el archivo"): JAudioTagger reescribe el tag del audio en su ruta. Opcional, desactivado por defecto. | **Se queda** (ver abajo) |
+| `MANAGE_EXTERNAL_STORAGE` | Era solo de `RealTagWriter`. Ahora el guardado de etiquetas pide acceso con `MediaStore.createWriteRequest` (diálogo del sistema) | **Eliminado** |
 | `READ_EXTERNAL_STORAGE` | Leer la biblioteca en Android 12/12L (API 31-32) | `maxSdkVersion="32"` (en 33+ se usa `READ_MEDIA_AUDIO`) |
 | `WRITE_EXTERNAL_STORAGE` | Nada: sin efecto con minSdk 31. Era usado por la exportación M3U vía `File`, ahora con `MediaStore.Downloads` | **Eliminado** |
 | `SYSTEM_ALERT_WINDOW` | Solo `WakeLauncher`: ventana de 1×1 px para que "oye <nombre>" pueda abrir `VoiceAssistantActivity` desde segundo plano | **Se queda** (ver abajo) |
@@ -13,19 +13,11 @@
 | `RECORD_AUDIO` | Visualizador (`Visualizer`), asistente de voz, escucha "oye <nombre>"; se pide en tiempo de ejecución en cada flujo con su explicación | Se queda |
 | `FOREGROUND_SERVICE_MICROPHONE` | `WakeWordService` (`foregroundServiceType="microphone"`), que comprueba `RECORD_AUDIO` antes de arrancar | Se queda |
 
-### Por qué se queda `MANAGE_EXTERNAL_STORAGE`
-`RealTagWriter` escribe título, artista, álbum y carátula **dentro del archivo** con JAudioTagger, que trabaja sobre `File`.
-Sin acceso a todos los archivos, Android 11+ no permite modificar archivos de audio que no creó la app. La alternativa
-(`MediaStore.createWriteRequest` + copia a un temporal + reescritura) exige rehacer el flujo de `EditSongDialog` (diálogo del
-sistema por lote, resultado asíncrono) y probarlo en dispositivo con todos los formatos; no se hizo a ciegas para no romper la edición.
-Está pendiente como mejora. La función es opcional y la app funciona completa sin el permiso.
-
-**Texto de justificación para Google Play** (si se declara el permiso): *"MusicFlame es un reproductor de música local. La función
-opcional 'Guardar etiquetas reales en el archivo' permite al usuario editar título, artista, álbum y carátula de sus propios archivos
-de audio, escribiéndolos en los metadatos del archivo (ID3, Vorbis, MP4, etc.) con una biblioteca de etiquetado. Requiere acceso de
-escritura a archivos de audio en cualquier carpeta que no creó la app. El permiso solo se solicita cuando el usuario activa esa
-función en Ajustes; sin él, la edición se guarda solo dentro de la app. No se accede a otros archivos ni se transmiten."* Aviso:
-Google Play restringe este permiso y puede rechazarlo para editores de etiquetas; la salida es migrar a `createWriteRequest`.
+### Cómo se reemplazó `MANAGE_EXTERNAL_STORAGE`
+`RealTagWriter.applyTags` ya no escribe por ruta. Para cada edición: (1) el diálogo recibe el acceso con `MediaStore.createWriteRequest`
+(un solo diálogo del sistema por lote), (2) copia el audio a `cache/tagwork`, (3) JAudioTagger etiqueta la copia, (4) la reescribe por su
+Uri con `openOutputStream(uri, "rwt")`; si falla a mitad se restaura el contenido original. Sigue existiendo el respaldo `tag_backups`.
+Solo funciona con canciones de la biblioteca (MediaStore); las abiertas desde otra app no se etiquetan en disco, como antes con el formato `.aac`.
 
 ### Por qué se queda `SYSTEM_ALERT_WINDOW`
 Android 10+ bloquea abrir actividades desde segundo plano; una ventana visible (aunque de 1 px) es la excepción. Las alternativas no

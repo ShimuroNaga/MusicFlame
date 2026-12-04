@@ -162,11 +162,9 @@ internal fun LazyListScope.settingsSongsSection(
     volumeNormalizationEnabled: MutableState<Boolean>,
     eqPresetSelected: MutableState<String>,
     isIgnoringBatteryState: MutableState<Boolean>,
-    hasFileAccessPermissionState: MutableState<Boolean>,
     realTagWritingEnabledState: MutableState<Boolean>
 ) {
     var isIgnoringBattery by isIgnoringBatteryState
-    var hasFileAccessPermission by hasFileAccessPermissionState
     var realTagWritingEnabled by realTagWritingEnabledState
 
     item { SettingsSectionHeader(style, stringResource(R.string.settings_manejo_de_canciones)) }
@@ -218,33 +216,19 @@ internal fun LazyListScope.settingsSongsSection(
                 supportingContent = {
                     Text(
                         text = when {
-                            !hasFileAccessPermission -> stringResource(R.string.settings_requiere_el_permiso_acceso_a_todos)
                             realTagWritingEnabled -> stringResource(R.string.settings_activado_caratula_titulo_artista_y)
                             else -> stringResource(R.string.settings_desactivado_los_cambios_solo_se_ve)
                         },
-                        color = if (!hasFileAccessPermission) MaterialTheme.colorScheme.error else style.trailingColor
+                        color = style.trailingColor
                     )
                 },
                 trailingContent = {
                     Switch(
                         checked = realTagWritingEnabled,
+                        // Sin permisos especiales: el sistema pide acceso a los archivos al guardar cada edición.
                         onCheckedChange = { checked ->
-                            if (checked) {
-                                if (hasFileAccessPermission) {
-                                    realTagWritingEnabled = true
-                                    settingsRepo.saveRealTagWritingEnabled(true)
-                                } else {
-                                    com.music.musicflame.data.RealTagWriter.requestFileAccessPermission(context)
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.settings_concede_acceso_a_todos_los_archivo),
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            } else {
-                                realTagWritingEnabled = false
-                                settingsRepo.saveRealTagWritingEnabled(false)
-                            }
+                            realTagWritingEnabled = checked
+                            settingsRepo.saveRealTagWritingEnabled(checked)
                         }
                     )
                 },

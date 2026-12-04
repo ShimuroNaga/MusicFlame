@@ -77,7 +77,25 @@ fun EditSongDialog(
     // Si el usuario activó el switch en Ajustes > Canciones y ya tiene el
     // permiso concedido, además de guardar la personalización en la app,
     // escribimos de verdad los tags ID3 en el archivo .mp3 en disco.
-    val writeRealTags = settingsRepo.isRealTagWritingEnabled() && RealTagWriter.hasFileAccessPermission()
+    val writeRealTags = settingsRepo.isRealTagWritingEnabled()
+    // Acceso de escritura a los archivos: lo concede el usuario en un diálogo del sistema (createWriteRequest).
+    // La respuesta llega por el launcher y se espera desde la corrutina de guardado.
+    val writeGrant = remember { arrayOfNulls<kotlinx.coroutines.CompletableDeferred<Boolean>>(1) }
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        writeGrant[0]?.complete(r.resultCode == android.app.Activity.RESULT_OK)
+    }
+    val requestWriteAccess: suspend (List<Uri>) -> Boolean = { uris ->
+        if (uris.isEmpty()) false else {
+            val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            writeGrant[0] = d
+            try {
+                writeLauncher.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(RealTagWriter.writeRequest(context, uris)).build()
+                )
+                d.await()
+            } catch (e: Exception) { false }
+        }
+    }
     val isSingle = selectedSongs.size == 1
     val song = selectedSongs.firstOrNull()
 
@@ -329,14 +347,21 @@ fun EditSongDialog(
                         // Nota: solo aplica a valores NUEVOS (no a "restablecer"), y solo a .mp3;
                         // ver limitaciones documentadas en RealTagWriter.
                         if (writeRealTags && (newTitle != null || newArtist != null || newAlbum != null || pickedCoverUri != null)) {
-                            val wroteOk = RealTagWriter.applyTags(
-                                context = context,
-                                path = song.path,
-                                title = newTitle,
-                                artist = newArtist,
-                                album = newAlbum,
-                                coverUri = pickedCoverUri?.let { Uri.parse(it) }
-                            )
+                            val mediaUri = RealTagWriter.mediaUriFor(song.id)
+                            val wroteOk = mediaUri != null &&
+                                RealTagWriter.isSupportedFile(song.path) &&
+                                requestWriteAccess(listOf(mediaUri)) &&
+                                withContext(Dispatchers.IO) {
+                                    RealTagWriter.applyTags(
+                                        context = context,
+                                        uri = mediaUri,
+                                        path = song.path,
+                                        title = newTitle,
+                                        artist = newArtist,
+                                        album = newAlbum,
+                                        coverUri = pickedCoverUri?.let { Uri.parse(it) }
+                                    )
+                                }
                             if (!wroteOk) {
                                 Toast.makeText(
                                     context,
@@ -394,14 +419,28 @@ fun EditSongDialog(
                         if (writeRealTags && (pickedCoverUri != null || batchAlbum != null)) {
                             val coverUriParsed = pickedCoverUri?.let { Uri.parse(it) }
                             var anyFailed = false
-                            selectedSongs.forEach { s ->
-                                val ok = RealTagWriter.applyTags(
-                                    context = context,
-                                    path = s.path,
-                                    album = batchAlbum,
-                                    coverUri = coverUriParsed
-                                )
-                                if (!ok && RealTagWriter.isSupportedFile(s.path)) anyFailed = true
+                            // Solo los formatos soportados y de la biblioteca; un único diálogo del sistema para todos.
+                            val targets = selectedSongs.mapNotNull { s ->
+                                val u = RealTagWriter.mediaUriFor(s.id)
+                                if (u != null && RealTagWriter.isSupportedFile(s.path)) s to u else null
+                            }
+                            if (targets.isNotEmpty()) {
+                                if (!requestWriteAccess(targets.map { it.second })) {
+                                    anyFailed = true // el usuario rechazó el acceso: no se escribió ninguno
+                                } else {
+                                    withContext(Dispatchers.IO) {
+                                        targets.forEach { (s, u) ->
+                                            val ok = RealTagWriter.applyTags(
+                                                context = context,
+                                                uri = u,
+                                                path = s.path,
+                                                album = batchAlbum,
+                                                coverUri = coverUriParsed
+                                            )
+                                            if (!ok) anyFailed = true
+                                        }
+                                    }
+                                }
                             }
                             if (anyFailed) {
                                 Toast.makeText(context, context.getString(R.string.es_some_failed), Toast.LENGTH_LONG).show()

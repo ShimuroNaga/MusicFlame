@@ -32,7 +32,7 @@ android {
         applicationId = "com.music.musicflame"
         minSdk = 31
         targetSdk = 36
-        versionCode = 32
+        versionCode = 33
         versionName = "3.25"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

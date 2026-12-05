@@ -960,7 +960,7 @@ class TogetherManager(
          * Código de un enlace musicflame://sala/ABC123, o null si no es válido. Es ESTRICTO: no limpia ni
          * "arregla" caracteres (a diferencia de [parseCode]); un enlace mal formado simplemente se ignora.
          */
-        fun parseDeepLinkCode(segment: String?): String? ==
+        fun parseDeepLinkCode(segment: String?): String? =
             segment?.trim()?.uppercase()?.takeIf { isValidCode(it) }
 
         /** Acepta el código solo o el enlace musicflame://sala/ABC123. */

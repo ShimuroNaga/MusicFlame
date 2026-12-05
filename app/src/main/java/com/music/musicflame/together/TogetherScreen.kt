@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,7 +139,7 @@ private fun TogetherScreenContent(
             text = {
                 Text(
                     stringResource(R.string.tg_deeplink_body) +
-                        if (manager.roomCode != null) "\n\n" + stringResource(R.string.tg_deeplink_leave) else ""
+                            if (manager.roomCode != null) "\n\n" + stringResource(R.string.tg_deeplink_leave) else ""
                 )
             },
             confirmButton = {

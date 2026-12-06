@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="paleta_grupo_titulo">App colors</string>
+    <string name="paleta_modo_material_you">Material You</string>
+    <string name="paleta_modo_personalizado">Custom</string>
+    <string name="paleta_modo_titulo">Color mode</string>
+    <string name="paleta_modo_material_you_desc">Uses the dynamic colors from your wallpaper.</string>
+    <string name="paleta_modo_personalizado_desc">Pick a style and tweak every part of the app your way.</string>
+    <string name="paleta_estilos_titulo">Preset styles</string>
+    <string name="paleta_preset_nothing_os">Nothing OS</string>
+    <string name="paleta_preset_blanco_negro">Black and White</string>
+    <string name="paleta_preset_oceano">Ocean</string>
+    <string name="paleta_preset_bosque">Forest</string>
+    <string name="paleta_preset_atardecer">Sunset</string>
+    <string name="paleta_preset_lavanda">Lavender</string>
+    <string name="paleta_preset_sakura">Sakura</string>
+    <string name="paleta_preset_cafe">Coffee</string>
+    <string name="paleta_editor_titulo">Colors per element</string>
+    <string name="paleta_editor_desc">Every slot set to automatic is calculated from the base color. Tap one to give it your own color.</string>
+    <string name="paleta_editando_claro">Light theme</string>
+    <string name="paleta_editando_oscuro">Dark theme</string>
+    <string name="paleta_slot_semilla">Base color</string>
+    <string name="paleta_slot_primario">Main accent (buttons and pills)</string>
+    <string name="paleta_slot_secundario">Secondary accent</string>
+    <string name="paleta_slot_terciario">Tertiary accent</string>
+    <string name="paleta_slot_fondo">Background</string>
+    <string name="paleta_slot_superficies">Cards and surfaces</string>
+    <string name="paleta_automatico">Automatic</string>
+    <string name="paleta_restablecer">Reset colors</string>
+    <string name="paleta_aviso_contraste">Text will be hard to read on cards with these colors. Try a shade closer to the background.</string>
+    <string name="paleta_preview_titulo">How it looks</string>
+    <string name="paleta_preview_tarjeta">Sample card</string>
+    <string name="paleta_preview_boton">Button</string>
+    <string name="paleta_preview_pildora">Pill</string>
+    <string name="paleta_preview_barra">Bottom bar with blur</string>
+    <string name="paleta_picker_titulo">Pick a color</string>
+    <string name="paleta_picker_tono">Hue</string>
+    <string name="paleta_picker_opacidad">Opacity</string>
+    <string name="paleta_picker_hex_invalido">Invalid format</string>
+    <string name="paleta_aviso_amoled">AMOLED mode is on: in the dark theme the background and cards stay black.</string>
+</resources>

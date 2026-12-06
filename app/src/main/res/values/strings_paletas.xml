@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="paleta_grupo_titulo">Colores de la app</string>
+    <string name="paleta_modo_material_you">Material You</string>
+    <string name="paleta_modo_personalizado">Personalizado</string>
+    <string name="paleta_modo_titulo">Modo de color</string>
+    <string name="paleta_modo_material_you_desc">Usa los colores dinámicos de tu fondo de pantalla.</string>
+    <string name="paleta_modo_personalizado_desc">Elige un estilo y ajusta cada parte de la app a tu gusto.</string>
+    <string name="paleta_estilos_titulo">Estilos predefinidos</string>
+    <string name="paleta_preset_nothing_os">Nothing OS</string>
+    <string name="paleta_preset_blanco_negro">Blanco y negro</string>
+    <string name="paleta_preset_oceano">Océano</string>
+    <string name="paleta_preset_bosque">Bosque</string>
+    <string name="paleta_preset_atardecer">Atardecer</string>
+    <string name="paleta_preset_lavanda">Lavanda</string>
+    <string name="paleta_preset_sakura">Sakura</string>
+    <string name="paleta_preset_cafe">Café</string>
+    <string name="paleta_editor_titulo">Colores por elemento</string>
+    <string name="paleta_editor_desc">Cada ranura en automático se calcula a partir del color base. Toca una para ponerle tu propio color.</string>
+    <string name="paleta_editando_claro">Tema claro</string>
+    <string name="paleta_editando_oscuro">Tema oscuro</string>
+    <string name="paleta_slot_semilla">Color base</string>
+    <string name="paleta_slot_primario">Acento principal (botones y píldoras)</string>
+    <string name="paleta_slot_secundario">Acento secundario</string>
+    <string name="paleta_slot_terciario">Acento terciario</string>
+    <string name="paleta_slot_fondo">Fondo</string>
+    <string name="paleta_slot_superficies">Tarjetas y superficies</string>
+    <string name="paleta_automatico">Automático</string>
+    <string name="paleta_restablecer">Restablecer colores</string>
+    <string name="paleta_aviso_contraste">El texto se leerá mal sobre las tarjetas con estos colores. Prueba con un tono más parecido al fondo.</string>
+    <string name="paleta_preview_titulo">Así se ve</string>
+    <string name="paleta_preview_tarjeta">Tarjeta de ejemplo</string>
+    <string name="paleta_preview_boton">Botón</string>
+    <string name="paleta_preview_pildora">Píldora</string>
+    <string name="paleta_preview_barra">Barra inferior con difuminado</string>
+    <string name="paleta_picker_titulo">Elegir color</string>
+    <string name="paleta_picker_tono">Tono</string>
+    <string name="paleta_picker_opacidad">Opacidad</string>
+    <string name="paleta_picker_hex_invalido">Formato no válido</string>
+    <string name="paleta_aviso_amoled">El modo AMOLED está activo: en el tema oscuro el fondo y las tarjetas se quedan en negro.</string>
+</resources>

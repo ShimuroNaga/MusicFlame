@@ -2,13 +2,8 @@ package com.music.musicflame.ui.theme
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -30,6 +25,8 @@ fun MusicFlameTheme(
     // Estados reactivos que almacenan las preferencias actuales del usuario
     val appThemeState = remember { mutableStateOf(settingsRepo.getAppTheme()) }
     val isAmoledState = remember { mutableStateOf(settingsRepo.isAmoledModeEnabled()) }
+    // Colores de la app (modo Material You / Personalizado + color base + ranuras). Ver ui/palette.
+    val paletteConfigState = remember { mutableStateOf(settingsRepo.getPaletteConfig()) }
     val appTextColorState = remember { mutableStateOf(settingsRepo.getAppTextColor()) }
     val customTextColorHexState = remember { mutableStateOf(settingsRepo.getCustomTextColorHex()) }
     // Color único del "Now Playing" indicator (catálogo, punto 3). Mismo
@@ -74,6 +71,9 @@ fun MusicFlameTheme(
                 // Nota: Asegúrate de que "amoled_mode" sea exactamente el nombre
                 // de la clave que usas en tu SettingsRepository para guardar esta opción.
                 "amoled_mode" -> isAmoledState.value = settingsRepo.isAmoledModeEnabled()
+                // PaletteConfig es un data class: si el valor leído es igual, no se recompone nada
+                "palette_mode", "palette_preset_id", "palette_seed", "palette_slots" ->
+                    paletteConfigState.value = settingsRepo.getPaletteConfig()
                 "app_text_color" -> appTextColorState.value = settingsRepo.getAppTextColor()
                 "custom_text_color_hex" -> customTextColorHexState.value = settingsRepo.getCustomTextColorHex()
                 "now_playing_color_mode" -> nowPlayingColorModeState.value = settingsRepo.getNowPlayingColorMode()
@@ -118,24 +118,10 @@ fun MusicFlameTheme(
     // dynamicDarkColorScheme/dynamicLightColorScheme (relee los colores del wallpaper)
     // cada vez, aunque el tema real (claro/oscuro/AMOLED) no hubiera cambiado para nada.
     // Con remember, solo se recalcula si isDarkTheme o el modo AMOLED cambian de verdad.
-    val finalColorScheme = remember(isDarkTheme, isAmoledState.value) {
-        val baseColorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (isDarkTheme) dynamicDarkColorScheme(context)
-            else dynamicLightColorScheme(context)
-        } else {
-            if (isDarkTheme) darkColorScheme()
-            else lightColorScheme()
-        }
-        // Si es modo oscuro Y el modo AMOLED está activo, forzamos los fondos a negro puro
-        if (isDarkTheme && isAmoledState.value) {
-            baseColorScheme.copy(
-                background = Color.Black,
-                surface = Color.Black,
-                surfaceContainer = Color.Black
-            )
-        } else {
-            baseColorScheme
-        }
+    // El armado vive en buildAppColorScheme (AppColorScheme.kt), compartido con resolveIsDarkBackground.
+    // paletteConfigState.value entra en la clave del remember: solo se reconstruye si cambia la paleta.
+    val finalColorScheme = remember(isDarkTheme, isAmoledState.value, paletteConfigState.value) {
+        buildAppColorScheme(context, paletteConfigState.value, isDarkTheme, isAmoledState.value)
     }
 
     val isDarkBackground = finalColorScheme.background.luminance() < 0.5f
@@ -220,15 +206,12 @@ fun resolveIsDarkBackground(settingsRepo: SettingsRepository): Boolean {
         "Fondo blanco" -> false
         else -> isSystemInDarkTheme()
     }
-    val baseColorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (isDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        if (isDarkTheme) darkColorScheme() else lightColorScheme()
-    }
-    val finalBackground = if (isDarkTheme && settingsRepo.isAmoledModeEnabled()) {
-        Color.Black
-    } else {
-        baseColorScheme.background
-    }
+    // Misma función que usa MusicFlameTheme: ya no se duplica la lógica de armar el esquema
+    val finalBackground = buildAppColorScheme(
+        context = context,
+        config = settingsRepo.getPaletteConfig(),
+        isDark = isDarkTheme,
+        amoled = settingsRepo.isAmoledModeEnabled()
+    ).background
     return finalBackground.luminance() < 0.5f
 }

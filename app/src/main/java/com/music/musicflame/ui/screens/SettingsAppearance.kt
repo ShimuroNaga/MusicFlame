@@ -325,6 +325,9 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+    // Colores de la app: Material You / Personalizado, presets y editor por elemento (ver SettingsPalette.kt)
+    settingsPaletteSection(style, settingsRepo)
+
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_texto)) }
 
     item {

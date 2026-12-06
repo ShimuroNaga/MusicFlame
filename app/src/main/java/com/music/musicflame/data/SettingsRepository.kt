@@ -108,6 +108,27 @@ class SettingsRepository(context: Context) {
     fun savePlayerBackgroundMode(mode: com.music.musicflame.ui.components.PlayerBackgroundMode) =
         prefs.edit().putString("player_background_mode", mode.name).apply()
 
+    // --- COLORES DE LA APP (Ajustes > Apariencia > Colores de la app) ---
+    // Modo (MATERIAL_YOU / CUSTOM), id del preset aplicado, color base (ARGB) y ranuras por elemento (JSON).
+    // Por defecto: Material You, que es lo que la app usaba siempre. Se guardan en UNA sola edición para
+    // que los listeners (Theme.kt) vean el conjunto completo.
+    fun getPaletteConfig(): com.music.musicflame.ui.palette.PaletteConfig =
+        com.music.musicflame.ui.palette.PaletteConfig(
+            mode = com.music.musicflame.ui.palette.PaletteMode.fromName(prefs.getString("palette_mode", null)),
+            presetId = prefs.getString("palette_preset_id", "") ?: "",
+            seed = prefs.getInt("palette_seed", com.music.musicflame.ui.palette.PaletteConfig.DEFAULT_SEED),
+            slots = com.music.musicflame.ui.palette.PaletteSlots.fromJson(prefs.getString("palette_slots", null))
+        )
+
+    fun savePaletteConfig(config: com.music.musicflame.ui.palette.PaletteConfig) {
+        prefs.edit()
+            .putString("palette_mode", config.mode.name)
+            .putString("palette_preset_id", config.presetId)
+            .putInt("palette_seed", config.seed)
+            .putString("palette_slots", config.slots.toJson())
+            .apply()
+    }
+
     // Opacidad del fondo gris del widget de home screen (0f = transparente, 1f = opaco)
     fun getWidgetBackgroundOpacity(): Float = prefs.getFloat("widget_bg_opacity", 0.8f)
     fun saveWidgetBackgroundOpacity(value: Float) = prefs.edit().putFloat("widget_bg_opacity", value).apply()

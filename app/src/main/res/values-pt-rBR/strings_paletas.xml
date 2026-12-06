@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="paleta_grupo_titulo">Cores do app</string>
+    <string name="paleta_modo_material_you">Material You</string>
+    <string name="paleta_modo_personalizado">Personalizado</string>
+    <string name="paleta_modo_titulo">Modo de cor</string>
+    <string name="paleta_modo_material_you_desc">Usa as cores dinâmicas do seu papel de parede.</string>
+    <string name="paleta_modo_personalizado_desc">Escolha um estilo e ajuste cada parte do app do seu jeito.</string>
+    <string name="paleta_estilos_titulo">Estilos predefinidos</string>
+    <string name="paleta_preset_nothing_os">Nothing OS</string>
+    <string name="paleta_preset_blanco_negro">Preto e branco</string>
+    <string name="paleta_preset_oceano">Oceano</string>
+    <string name="paleta_preset_bosque">Floresta</string>
+    <string name="paleta_preset_atardecer">Pôr do sol</string>
+    <string name="paleta_preset_lavanda">Lavanda</string>
+    <string name="paleta_preset_sakura">Sakura</string>
+    <string name="paleta_preset_cafe">Café</string>
+    <string name="paleta_editor_titulo">Cores por elemento</string>
+    <string name="paleta_editor_desc">Cada espaço em automático é calculado a partir da cor base. Toque em um para dar a sua própria cor.</string>
+    <string name="paleta_editando_claro">Tema claro</string>
+    <string name="paleta_editando_oscuro">Tema escuro</string>
+    <string name="paleta_slot_semilla">Cor base</string>
+    <string name="paleta_slot_primario">Destaque principal (botões e pílulas)</string>
+    <string name="paleta_slot_secundario">Destaque secundário</string>
+    <string name="paleta_slot_terciario">Destaque terciário</string>
+    <string name="paleta_slot_fondo">Fundo</string>
+    <string name="paleta_slot_superficies">Cartões e superfícies</string>
+    <string name="paleta_automatico">Automático</string>
+    <string name="paleta_restablecer">Redefinir cores</string>
+    <string name="paleta_aviso_contraste">O texto ficará difícil de ler nos cartões com essas cores. Tente um tom mais próximo do fundo.</string>
+    <string name="paleta_preview_titulo">Como fica</string>
+    <string name="paleta_preview_tarjeta">Cartão de exemplo</string>
+    <string name="paleta_preview_boton">Botão</string>
+    <string name="paleta_preview_pildora">Pílula</string>
+    <string name="paleta_preview_barra">Barra inferior com desfoque</string>
+    <string name="paleta_picker_titulo">Escolher cor</string>
+    <string name="paleta_picker_tono">Matiz</string>
+    <string name="paleta_picker_opacidad">Opacidade</string>
+    <string name="paleta_picker_hex_invalido">Formato inválido</string>
+    <string name="paleta_aviso_amoled">O modo AMOLED está ativo: no tema escuro o fundo e os cartões ficam pretos.</string>
+</resources>

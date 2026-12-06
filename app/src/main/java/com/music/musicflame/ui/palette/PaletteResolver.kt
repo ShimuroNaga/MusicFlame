@@ -277,7 +277,8 @@ object PaletteResolver {
 
     /** Rellena navBar y los colores de widget: ranura propia o, si no hay, derivados de la paleta. */
     private fun withExtras(p: ResolvedPalette, slots: Map<PaletteSlot, Int>): ResolvedPalette {
-        val nav = slots[PaletteSlot.NAV_BAR] ?: p.surfaceContainer
+        // Sin ranura propia la barra es opaca: cada estilo de barra le aplica su propia opacidad (no hereda la de las tarjetas)
+        val nav = slots[PaletteSlot.NAV_BAR] ?: ColorMath.opaque(p.surfaceContainer)
         val wBg = slots[PaletteSlot.WIDGET_BG] ?: p.surfaceContainer
         val wText = slots[PaletteSlot.WIDGET_TEXT] ?: onColor(wBg)
         val wBtn = slots[PaletteSlot.WIDGET_BUTTON] ?: p.primary

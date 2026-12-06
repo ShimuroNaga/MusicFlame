@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="paleta_slot_widget_fondo">Widget: background</string>
+    <string name="paleta_slot_widget_texto">Widget: text</string>
+    <string name="paleta_slot_widget_boton">Widget: buttons</string>
+    <string name="paleta_preview_widget">Home screen widget</string>
+    <string name="paleta_aviso_contraste_widget">The widget text will be hard to read on its background with these colors.</string>
+</resources>

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.music.musicflame.data.*
 import com.music.musicflame.navigation.bottomNavItems
 import com.music.musicflame.ui.screens.*
+import com.music.musicflame.ui.theme.LocalAppPalette
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -95,6 +97,9 @@ internal fun MainState.MainBottomBar() {
                 }
 
                 val navBarStyleValue = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo).value
+                // Color de la barra clásica: ranura "Barra inferior" de la paleta (o surfaceContainer, como siempre)
+                val navExtras = LocalAppPalette.current
+                val navBarColor = if (navExtras.navBar.isSpecified) navExtras.navBar else MaterialTheme.colorScheme.surfaceContainer
 
                 // ── Barra de navegación (edge-to-edge, sin margen lateral) ──
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -106,9 +111,9 @@ internal fun MainState.MainBottomBar() {
                                     // Barra cuadrada: sin redondeo en ningún estilo
                                     .background(
                                         if (hasBackgroundImage)
-                                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.70f)
+                                            navBarColor.copy(alpha = navBarColor.alpha * 0.70f)
                                         else
-                                            MaterialTheme.colorScheme.surfaceContainer
+                                            navBarColor
                                     )
                             ) {
                                 val navItemWidth = maxWidth / com.music.musicflame.ui.components.NAV_VISIBLE_ITEMS.toFloat()
@@ -136,7 +141,14 @@ internal fun MainState.MainBottomBar() {
                                                     coroutineScope.launch { pagerState.animateScrollToPage(index) }
                                                 },
                                                 icon = { Icon(screen.icon, stringResource(screen.labelRes)) },
-                                                label = { Text(stringResource(screen.labelRes), maxLines = 1) }
+                                                label = { Text(stringResource(screen.labelRes), maxLines = 1) },
+                                                // Íconos inactivos legibles si la barra tiene un color propio
+                                                colors = if (navExtras.navContent.isSpecified) {
+                                                    NavigationBarItemDefaults.colors(
+                                                        unselectedIconColor = navExtras.navContent.copy(alpha = 0.75f),
+                                                        unselectedTextColor = navExtras.navContent.copy(alpha = 0.75f)
+                                                    )
+                                                } else NavigationBarItemDefaults.colors()
                                             )
                                         }
                                     }

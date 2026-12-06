@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="paleta_slot_widget_fondo">Widget: fondo</string>
+    <string name="paleta_slot_widget_texto">Widget: texto</string>
+    <string name="paleta_slot_widget_boton">Widget: botones</string>
+    <string name="paleta_preview_widget">Widget de inicio</string>
+    <string name="paleta_aviso_contraste_widget">El texto del widget se leerá mal sobre su fondo con estos colores.</string>
+</resources>

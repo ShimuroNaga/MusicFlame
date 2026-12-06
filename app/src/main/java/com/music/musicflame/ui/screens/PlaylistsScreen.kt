@@ -98,6 +98,7 @@ import com.music.musicflame.data.buildMostPlayedPlaylist
 import com.music.musicflame.data.buildNeverPlayedPlaylist
 import com.music.musicflame.data.loadSongsFromDevice
 import com.music.musicflame.ui.components.AlbumArt
+import com.music.musicflame.ui.theme.LocalAppPalette
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -677,9 +678,22 @@ fun PlaylistCard(
     // Rojo vino fijo para Favoritos (no depende de Material You dinámico).
     // Naranja/fuego para "Lo Más Sonado" (a tono con el nombre "MusicFlame") y
     // un azul/teal para "Por Descubrir" (sensación de exploración).
-    val favoritesWineRed = Color(0xFF6D1B2A)
-    val mostPlayedFlameOrange = Color(0xFF9A4B0C)
-    val neverPlayedDiscoveryTeal = Color(0xFF14555C)
+    //
+    // Modo "Personalizado" (Ajustes > Apariencia > Colores de la app): las tres cards toman los acentos de la
+    // paleta (principal / secundario / terciario) y el texto y los íconos usan su color "on" para que se lean.
+    // En Material You se conservan los colores fijos de siempre. Seleccionada sigue siendo primaryContainer.
+    val paletteScheme = MaterialTheme.colorScheme
+    val customCards = LocalAppPalette.current.isCustom
+    val favoritesWineRed = if (customCards) paletteScheme.primary else Color(0xFF6D1B2A)
+    val mostPlayedFlameOrange = if (customCards) paletteScheme.secondary else Color(0xFF9A4B0C)
+    val neverPlayedDiscoveryTeal = if (customCards) paletteScheme.tertiary else Color(0xFF14555C)
+    val specialContentColor = when {
+        !customCards -> Color.White
+        kind == PlaylistKind.FAVORITES -> paletteScheme.onPrimary
+        kind == PlaylistKind.MOST_PLAYED -> paletteScheme.onSecondary
+        kind == PlaylistKind.NEVER_PLAYED -> paletteScheme.onTertiary
+        else -> Color.White
+    }
     val containerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer
         kind == PlaylistKind.FAVORITES -> if (hasBackgroundImage) favoritesWineRed.copy(alpha = 0.7f) else favoritesWineRed
@@ -732,17 +746,17 @@ fun PlaylistCard(
                     // La tarjeta de Favoritos es vino fijo, no dinámica. Usamos onSurface
                     // (el tono de texto estándar de Material You que usa el resto de la app)
                     // en vez de onTertiaryContainer, que sacaba un matiz raro (verde) del wallpaper.
-                    val favoritesIconTint = Color.White
+                    val favoritesIconTint = specialContentColor
                     Box(modifier = Modifier.size(50.dp).background(Color.Transparent), contentAlignment = Alignment.Center) {
                         Icon(imageVector = Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(28.dp), tint = favoritesIconTint)
                     }
                 } else if (kind == PlaylistKind.MOST_PLAYED && playlist.customCoverUri == null) {
                     Box(modifier = Modifier.size(50.dp).background(Color.Transparent), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(28.dp), tint = Color.White)
+                        Icon(imageVector = Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(28.dp), tint = specialContentColor)
                     }
                 } else if (kind == PlaylistKind.NEVER_PLAYED && playlist.customCoverUri == null) {
                     Box(modifier = Modifier.size(50.dp).background(Color.Transparent), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(28.dp), tint = Color.White)
+                        Icon(imageVector = Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(28.dp), tint = specialContentColor)
                     }
                 } else if (playlist.customCoverUri != null) {
                     AlbumArt(albumArtUri = playlist.customCoverUri, size = 50.dp, cornerRadius = albumRadius, shape = albumArtShape)
@@ -781,7 +795,7 @@ fun PlaylistCard(
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                val favoritesTextColor = LocalAppTextColor.current
+                val favoritesTextColor = if (customCards) specialContentColor else LocalAppTextColor.current
                 Text(
                     text = playlist.name,
                     fontSize = 16.sp,

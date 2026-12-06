@@ -307,12 +307,17 @@ private fun PaletteEditor(style: SettingsStyle, repo: SettingsRepository, cfg: M
             )
         }
         Spacer(Modifier.height(12.dp))
-        PalettePreview(palette, style)
+        PalettePreview(palette, style, repo.getWidgetBackgroundOpacity())
 
         // Aviso si el texto no se va a leer sobre las tarjetas
         if (ColorMath.contrast(ColorMath.opaque(palette.onSurface), ColorMath.opaque(palette.surfaceContainer)) < 3.0) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.paleta_aviso_contraste), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+        }
+        // Aviso si el texto del widget no se va a leer sobre su fondo
+        if (ColorMath.contrast(ColorMath.opaque(palette.widgetText), ColorMath.opaque(palette.widgetBackground)) < 3.0) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.paleta_aviso_contraste_widget), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
         }
         // AMOLED manda sobre el fondo y las tarjetas en el tema oscuro (igual que en el resto de la app)
         if (amoled && (slots.containsKey(PaletteSlot.BACKGROUND) || slots.containsKey(PaletteSlot.SURFACE))) {
@@ -329,6 +334,10 @@ private fun PaletteEditor(style: SettingsStyle, repo: SettingsRepository, cfg: M
         SlotRowFor(style, PaletteSlot.TERTIARY, R.string.paleta_slot_terciario, palette.tertiary, slots) { target = PickTarget.Slot(it) }
         SlotRowFor(style, PaletteSlot.BACKGROUND, R.string.paleta_slot_fondo, palette.background, slots) { target = PickTarget.Slot(it) }
         SlotRowFor(style, PaletteSlot.SURFACE, R.string.paleta_slot_superficies, palette.surfaceContainer, slots) { target = PickTarget.Slot(it) }
+        SlotRowFor(style, PaletteSlot.NAV_BAR, R.string.paleta_slot_barra, palette.navBar, slots) { target = PickTarget.Slot(it) }
+        SlotRowFor(style, PaletteSlot.WIDGET_BG, R.string.paleta_slot_widget_fondo, palette.widgetBackground, slots) { target = PickTarget.Slot(it) }
+        SlotRowFor(style, PaletteSlot.WIDGET_TEXT, R.string.paleta_slot_widget_texto, palette.widgetText, slots) { target = PickTarget.Slot(it) }
+        SlotRowFor(style, PaletteSlot.WIDGET_BUTTON, R.string.paleta_slot_widget_boton, palette.widgetButton, slots) { target = PickTarget.Slot(it) }
 
         Spacer(Modifier.height(6.dp))
         TextButton(
@@ -355,14 +364,14 @@ private fun PaletteEditor(style: SettingsStyle, repo: SettingsRepository, cfg: M
             PaletteColorPickerDialog(
                 title = title,
                 initial = slots[t.slot] ?: resolvedFor(palette, t.slot),
-                // Solo las tarjetas admiten transparencia; el resto se usa siempre opaco
-                allowAlpha = t.slot == PaletteSlot.SURFACE,
+                // Solo las tarjetas y la barra inferior admiten transparencia; el resto se usa siempre opaco
+                allowAlpha = t.slot.allowsAlpha(),
                 onAuto = {
                     applyPalette(repo, cfg, config.copy(slots = config.slots.with(editingDark, t.slot, null), presetId = ""))
                     target = null
                 },
                 onConfirm = { c ->
-                    val value = if (t.slot == PaletteSlot.SURFACE) c else ColorMath.opaque(c)
+                    val value = if (t.slot.allowsAlpha()) c else ColorMath.opaque(c)
                     applyPalette(repo, cfg, config.copy(slots = config.slots.with(editingDark, t.slot, value), presetId = ""))
                     target = null
                 },
@@ -378,9 +387,14 @@ private fun slotLabelRes(slot: PaletteSlot): Int = when (slot) {
     PaletteSlot.TERTIARY -> R.string.paleta_slot_terciario
     PaletteSlot.BACKGROUND -> R.string.paleta_slot_fondo
     PaletteSlot.SURFACE -> R.string.paleta_slot_superficies
-    // Las demás ranuras se exponen en los parches de barra inferior y widgets
-    else -> R.string.paleta_slot_semilla
+    PaletteSlot.NAV_BAR -> R.string.paleta_slot_barra
+    PaletteSlot.WIDGET_BG -> R.string.paleta_slot_widget_fondo
+    PaletteSlot.WIDGET_TEXT -> R.string.paleta_slot_widget_texto
+    PaletteSlot.WIDGET_BUTTON -> R.string.paleta_slot_widget_boton
 }
+
+/** Ranuras que admiten opacidad propia (la barra inferior la multiplica por su difuminado). */
+private fun PaletteSlot.allowsAlpha(): Boolean = this == PaletteSlot.SURFACE || this == PaletteSlot.NAV_BAR
 
 private fun resolvedFor(p: ResolvedPalette, slot: PaletteSlot): Int = when (slot) {
     PaletteSlot.PRIMARY -> p.primary
@@ -448,7 +462,7 @@ private fun SlotRow(
  * la barra de vidrio: fondo de colores desenfocado + color de la barra al mismo 78% de opacidad que la real.
  */
 @Composable
-private fun PalettePreview(p: ResolvedPalette, style: SettingsStyle) {
+private fun PalettePreview(p: ResolvedPalette, style: SettingsStyle, widgetOpacity: Float) {
     val scheme = remember(p) { p.toColorScheme() }
     val outerTypography = MaterialTheme.typography
     val outerShapes = MaterialTheme.shapes
@@ -531,6 +545,38 @@ private fun PalettePreview(p: ResolvedPalette, style: SettingsStyle) {
                                     .background(if (i == 0) scheme.primary else scheme.onSurface.copy(alpha = 0.35f))
                             )
                         }
+                    }
+                }
+
+                // Widget de inicio: mismo fondo (80% del drawable x opacidad de Ajustes), texto y botones que el real
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.paleta_preview_widget),
+                    fontSize = 11.sp,
+                    color = scheme.onBackground.copy(alpha = 0.7f)
+                )
+                Spacer(Modifier.height(6.dp))
+                val widgetText = Color(p.widgetText)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(p.widgetBackground).copy(alpha = (0.8f * widgetOpacity).coerceIn(0f, 1f)))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(widgetText.copy(alpha = 0.25f)))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("MusicFlame", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = widgetText)
+                        Text(stringResource(R.string.widget_select_song), fontSize = 11.sp, color = widgetText.copy(alpha = 0.9f), maxLines = 1)
+                    }
+                    listOf("\u25B6", "\u23ED").forEach { glyph ->
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(p.widgetButton)),
+                            contentAlignment = Alignment.Center
+                        ) { Text(glyph, fontSize = 14.sp, color = Color(p.widgetOnButton)) }
                     }
                 }
             }

@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.musicflame.navigation.Screen
+import com.music.musicflame.ui.theme.LocalAppPalette
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -89,6 +91,10 @@ fun MotionNavBar(
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
+    // Color de la barra y de sus íconos inactivos: ranura "Barra inferior" de la paleta (o los del tema)
+    val navExtras = LocalAppPalette.current
+    val navBarColor = if (navExtras.navBar.isSpecified) navExtras.navBar else colors.surfaceContainer
+    val navInactive = if (navExtras.navContent.isSpecified) navExtras.navContent.copy(alpha = 0.75f) else colors.onSurfaceVariant
     val isDark = colors.surface.luminance() < 0.5f
     val isPill = style == NavBarStyle.SLIDING_PILL
     val isBulge = style == NavBarStyle.LIQUID_BULGE
@@ -230,7 +236,7 @@ fun MotionNavBar(
                     )
                 } else {
                     // Vidrio: tinte translúcido + reflejo superior + borde fino (igual que GlassNavBar).
-                    drawPath(bar, colors.surfaceContainer.copy(alpha = if (hasBackgroundImage) 0.42f else 0.78f))
+                    drawPath(bar, navBarColor.copy(alpha = navBarColor.alpha * (if (hasBackgroundImage) 0.42f else 0.78f)))
                     drawPath(
                         bar,
                         Brush.verticalGradient(
@@ -304,9 +310,9 @@ fun MotionNavBar(
 
                 val contentColor by animateColorAsState(
                     when {
-                        isPill -> if (selected) colors.onPrimary else colors.onSurfaceVariant
+                        isPill -> if (selected) colors.onPrimary else navInactive
                         isBulge -> if (selected) colors.onPrimaryContainer else colors.onPrimaryContainer.copy(alpha = 0.68f)
-                        else -> if (selected) colors.primary else colors.onSurfaceVariant
+                        else -> if (selected) colors.primary else navInactive
                     },
                     label = "motionNavTint"
                 )
@@ -349,7 +355,7 @@ fun MotionNavBar(
                                 icon = screen.icon,
                                 progress = fill,
                                 scale = pop,
-                                baseTint = colors.onSurfaceVariant,
+                                baseTint = navInactive,
                                 colorA = colors.primary,
                                 colorB = colors.tertiary
                             )

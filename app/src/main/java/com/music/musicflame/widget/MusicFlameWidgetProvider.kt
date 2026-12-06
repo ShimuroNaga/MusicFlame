@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -153,11 +152,13 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             // Ajustes > Lyrics.
             val lyricsEnabled = settingsRepo.isLyricsInWidgetEnabled()
             val lyricsLines = if (lyricsEnabled) WidgetPrefs.readLyricsLines(context, state.mediaId) else emptyList()
-            val lyricsColor = resolveLyricsColorInt(settingsRepo)
+            // Colores de la paleta de la app (Ajustes > Apariencia > Colores de la app): fondo, texto y botones
+            val colors = WidgetColors.resolve(context, settingsRepo)
+            val lyricsColor = resolveLyricsColorInt(settingsRepo, colors)
 
             val compact = buildBaseViews(
                 context, state, artBitmap, backgroundAlpha, R.layout.widget_music_flame,
-                lyricsLines, lyricsColor, extraLineIds = emptyList()
+                lyricsLines, lyricsColor, colors, extraLineIds = emptyList()
             )
             compact.setOnClickPendingIntent(R.id.widget_play_pause, playPausePendingIntent(context))
             compact.setOnClickPendingIntent(R.id.widget_next_or_prev, nextOnlyPendingIntent(context))
@@ -165,7 +166,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
             val wide = buildBaseViews(
                 context, state, artBitmap, backgroundAlpha, R.layout.widget_music_flame_wide,
-                lyricsLines, lyricsColor, extraLineIds = emptyList()
+                lyricsLines, lyricsColor, colors, extraLineIds = emptyList()
             )
             wide.setOnClickPendingIntent(R.id.widget_previous, previousPendingIntent(context))
             wide.setOnClickPendingIntent(R.id.widget_play_pause, playPausePendingIntent(context))
@@ -175,7 +176,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             // Variante ancha EXPANDIDA (250x74dp): activa + siguiente línea (2).
             val wideLyrics = buildBaseViews(
                 context, state, artBitmap, backgroundAlpha, R.layout.widget_music_flame_wide_lyrics,
-                lyricsLines, lyricsColor, extraLineIds = listOf(R.id.widget_lyrics_line2)
+                lyricsLines, lyricsColor, colors, extraLineIds = listOf(R.id.widget_lyrics_line2)
             )
             wideLyrics.setOnClickPendingIntent(R.id.widget_previous, previousPendingIntent(context))
             wideLyrics.setOnClickPendingIntent(R.id.widget_play_pause, playPausePendingIntent(context))
@@ -186,7 +187,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             // compensando el ancho más angosto con una línea extra de contexto.
             val compactLyrics = buildBaseViews(
                 context, state, artBitmap, backgroundAlpha, R.layout.widget_music_flame_compact_lyrics,
-                lyricsLines, lyricsColor, extraLineIds = listOf(R.id.widget_lyrics_line2, R.id.widget_lyrics_line3)
+                lyricsLines, lyricsColor, colors, extraLineIds = listOf(R.id.widget_lyrics_line2, R.id.widget_lyrics_line3)
             )
             compactLyrics.setOnClickPendingIntent(R.id.widget_play_pause, playPausePendingIntent(context))
             compactLyrics.setOnClickPendingIntent(R.id.widget_next_or_prev, nextOnlyPendingIntent(context))
@@ -228,7 +229,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
                 }
 
                 val quadLyrics = buildSquareLyricsViews(
-                    context, state, artBitmap, backgroundAlpha, fullLyricsText, lyricsColor
+                    context, state, artBitmap, backgroundAlpha, fullLyricsText, lyricsColor, colors
                 )
                 quadLyrics.setOnClickPendingIntent(R.id.widget_previous, previousPendingIntent(context))
                 quadLyrics.setOnClickPendingIntent(R.id.widget_play_pause, playPausePendingIntent(context))
@@ -258,7 +259,8 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             artBitmap: Bitmap,
             backgroundAlpha: Int,
             fullLyricsText: String,
-            lyricsColor: Int
+            lyricsColor: Int,
+            colors: WidgetColors
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_music_flame_square_lyrics)
 
@@ -269,8 +271,9 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setTextViewText(R.id.widget_song_title, context.getString(R.string.widget_no_song))
                 views.setTextViewText(R.id.widget_lyrics_full_block, context.getString(R.string.widget_select_song))
-                views.setTextColor(R.id.widget_lyrics_full_block, Color.parseColor("#E6FFFFFF"))
+                views.setTextColor(R.id.widget_lyrics_full_block, colors.textSoft)
             }
+            views.applyTitleColor(R.id.widget_song_title, colors)
 
             views.setImageViewResource(
                 R.id.widget_play_pause,
@@ -280,11 +283,9 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_album_art, "setBackgroundColor", Color.TRANSPARENT)
             views.setImageViewBitmap(R.id.widget_album_art, artBitmap)
 
-            views.setColorStateList(
-                R.id.widget_root,
-                "setBackgroundTintList",
-                ColorStateList.valueOf(Color.argb(backgroundAlpha, 28, 27, 31))
-            )
+            // Fondo y botones con los colores de la paleta (la opacidad sigue siendo la de Ajustes)
+            views.applyWidgetBackground(R.id.widget_root, colors, backgroundAlpha)
+            views.applyButtonColors(colors, listOf(R.id.widget_previous, R.id.widget_play_pause, R.id.widget_next_or_prev))
 
             return views
         }
@@ -293,21 +294,22 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
          * Resuelve el color de la letra en el widget según Ajustes > Lyrics
          * (mismo modo que usa LyricsView en el reproductor): "Blanco", "Negro" o
          * "Personalizado" se aplican tal cual; "Adaptativo" no tiene un
-         * equivalente real en RemoteViews (no hay Material You aquí), así que
-         * cae a blanco, que es lo más legible sobre el fondo oscuro del widget.
+         * equivalente animado en RemoteViews y usa el color de texto del widget
+         * ([WidgetColors.text], de la paleta de la app), que se lee sobre su fondo.
          *
          * "Arcoíris" (catálogo de pago) TAMPOCO tiene equivalente animado en
-         * RemoteViews y cae a este mismo blanco por defecto (el `else` de
+         * RemoteViews y cae a este mismo color por defecto (el `else` de
          * abajo) — a propósito: solo Personalizado/Blanco/Negro deben
          * reflejarse en el widget, Arcoíris nunca se aplica ahí aunque el
          * usuario lo tenga activo en la pantalla completa.
          */
-        private fun resolveLyricsColorInt(settingsRepo: SettingsRepository): Int {
+        private fun resolveLyricsColorInt(settingsRepo: SettingsRepository, colors: WidgetColors): Int {
             return when (settingsRepo.getLyricsTextColorMode()) {
                 "Blanco" -> Color.WHITE
                 "Negro" -> Color.BLACK
-                "Personalizado" -> parseHexColorOrNull(settingsRepo.getLyricsCustomColorHex()) ?: Color.WHITE
-                else -> Color.WHITE
+                "Personalizado" -> parseHexColorOrNull(settingsRepo.getLyricsCustomColorHex()) ?: colors.text
+                // "Adaptativo" (y Arcoíris): el color de texto del widget según la paleta, que se lee sobre su fondo
+                else -> colors.text
             }
         }
 
@@ -340,6 +342,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             layoutRes: Int,
             lyricsLines: List<String>,
             lyricsColor: Int,
+            colors: WidgetColors,
             extraLineIds: List<Int>
         ): RemoteViews {
             val views = RemoteViews(context.packageName, layoutRes)
@@ -355,17 +358,19 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.widget_song_artist, lyricsColor)
                 } else {
                     views.setTextViewText(R.id.widget_song_artist, state.artist)
-                    views.setTextColor(R.id.widget_song_artist, Color.parseColor("#E6FFFFFF"))
+                    views.setTextColor(R.id.widget_song_artist, colors.textSoft)
                 }
             } else {
                 views.setTextViewText(R.id.widget_song_title, context.getString(R.string.widget_no_song))
                 views.setTextViewText(R.id.widget_song_artist, context.getString(R.string.widget_select_song))
-                views.setTextColor(R.id.widget_song_artist, Color.parseColor("#E6FFFFFF"))
+                views.setTextColor(R.id.widget_song_artist, colors.textSoft)
             }
 
             // Líneas siguientes (solo en variantes expandidas): una por cada id en
             // extraLineIds, tomando lyricsLines[1], lyricsLines[2]... GONE si no hay
             // texto para esa línea (canción sin letra, o llegando al final de la letra).
+            views.applyTitleColor(R.id.widget_song_title, colors)
+
             extraLineIds.forEachIndexed { index, viewId ->
                 val text = lyricsLines.getOrNull(index + 1)
                 if (!text.isNullOrBlank()) {
@@ -395,11 +400,14 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
             // Solo cambiamos el ALFA del fondo (vía tint), no el drawable -> conserva las
             // esquinas redondeadas del shape original sin importar la opacidad elegida.
-            views.setColorStateList(
-                R.id.widget_root,
-                "setBackgroundTintList",
-                ColorStateList.valueOf(Color.argb(backgroundAlpha, 28, 27, 31))
-            )
+            // Fondo y botones con los colores de la paleta (la opacidad sigue siendo la de Ajustes)
+            views.applyWidgetBackground(R.id.widget_root, colors, backgroundAlpha)
+            val buttonIds = if (layoutRes == R.layout.widget_music_flame_wide || layoutRes == R.layout.widget_music_flame_wide_lyrics) {
+                listOf(R.id.widget_previous, R.id.widget_play_pause, R.id.widget_next_or_prev)
+            } else {
+                listOf(R.id.widget_play_pause, R.id.widget_next_or_prev)
+            }
+            views.applyButtonColors(colors, buttonIds)
 
             return views
         }

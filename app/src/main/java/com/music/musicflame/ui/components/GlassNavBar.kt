@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.navigation.Screen
+import com.music.musicflame.ui.theme.LocalAppPalette
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -111,6 +113,10 @@ fun GlassNavBar(
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
+    // Color de la barra y de sus íconos inactivos: ranura "Barra inferior" de la paleta (o los del tema)
+    val navExtras = LocalAppPalette.current
+    val navBarColor = if (navExtras.navBar.isSpecified) navExtras.navBar else colors.surfaceContainer
+    val navInactive = if (navExtras.navContent.isSpecified) navExtras.navContent.copy(alpha = 0.75f) else colors.onSurfaceVariant
     val isDark = colors.surface.luminance() < 0.5f
     val isBubble = style == NavBarStyle.GLASS_BUBBLE
     val primary = colors.primary
@@ -241,7 +247,7 @@ fun GlassNavBar(
                 }
 
                 // Vidrio: tinte translúcido + reflejo superior + borde fino.
-                val tint = colors.surfaceContainer.copy(alpha = if (hasBackgroundImage) 0.42f else 0.78f)
+                val tint = navBarColor.copy(alpha = navBarColor.alpha * (if (hasBackgroundImage) 0.42f else 0.78f))
                 drawPath(bar, tint)
                 drawPath(
                     bar,
@@ -300,7 +306,7 @@ fun GlassNavBar(
                 val selected = index == selectedIndex
                 val lift by animateDpAsState(if (selected && !isBubble) (-5).dp else 0.dp, label = "navGlassLift")
                 val tint by animateColorAsState(
-                    if (selected) primary else colors.onSurfaceVariant,
+                    if (selected) primary else navInactive,
                     label = "navGlassTint"
                 )
                 val label = stringResource(screen.labelRes)

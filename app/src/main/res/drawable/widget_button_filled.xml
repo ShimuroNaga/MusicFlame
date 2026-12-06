@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo de botón de widget que se tiñe por código con el color de botón de la paleta
+     (ver WidgetColors.applyButtonColors). Blanco opaco para que el tinte salga tal cual. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="12dp" />
+</shape>

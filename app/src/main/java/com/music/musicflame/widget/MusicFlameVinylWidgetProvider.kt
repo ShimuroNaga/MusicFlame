@@ -276,7 +276,9 @@ class MusicFlameVinylWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
 
             val lockBitmap = withContext(Dispatchers.IO) { buildLockedDisc(context) }
+            val colors = WidgetColors.resolve(context)
             val views = RemoteViews(context.packageName, R.layout.widget_music_flame_vinyl).apply {
+                applySleeveColors(colors)
                 setTextViewText(R.id.widget_vinyl_title, context.getString(
                     R.string.widget_vinyl_locked,
                     com.music.musicflame.data.LicenseRepository.productFor("vinyl_widget")
@@ -312,6 +314,8 @@ class MusicFlameVinylWidgetProvider : AppWidgetProvider() {
             discFrame: Bitmap
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_music_flame_vinyl)
+            // Funda y título con los colores de la paleta de la app
+            views.applySleeveColors(WidgetColors.resolve(context))
             views.setTextViewText(
                 R.id.widget_vinyl_title,
                 if (hasSong) state.title else context.getString(R.string.widget_no_song)
@@ -399,6 +403,16 @@ class MusicFlameVinylWidgetProvider : AppWidgetProvider() {
 
         // Reusa el mismo receiver/acción que el widget clásico: no hace falta
         // duplicar la lógica de play/pause en un segundo BroadcastReceiver.
+        /** Funda (fondo del título) y color del título según la paleta; conserva el 80% de opacidad del drawable. */
+        private fun RemoteViews.applySleeveColors(colors: WidgetColors) {
+            setColorStateList(
+                R.id.widget_vinyl_sleeve_zone,
+                "setBackgroundTintList",
+                android.content.res.ColorStateList.valueOf(colors.background)
+            )
+            setTextColor(R.id.widget_vinyl_title, colors.text)
+        }
+
         private fun playPausePendingIntent(context: Context): PendingIntent {
             val intent = Intent(context, WidgetActionReceiver::class.java).apply {
                 action = WidgetActionReceiver.ACTION_PLAY_PAUSE

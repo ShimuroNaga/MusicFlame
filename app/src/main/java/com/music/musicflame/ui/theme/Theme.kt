@@ -124,6 +124,17 @@ fun MusicFlameTheme(
         buildAppColorScheme(context, paletteConfigState.value, isDarkTheme, isAmoledState.value)
     }
 
+    // Extras (barra inferior, cards de Playlists): se recalculan solo si cambia el esquema o la paleta
+    val paletteExtras = remember(finalColorScheme, isDarkTheme, isAmoledState.value, paletteConfigState.value) {
+        buildAppPaletteExtras(context, paletteConfigState.value, isDarkTheme, isAmoledState.value, finalColorScheme)
+    }
+
+    // Los widgets de inicio son RemoteViews y no leen este tema: se repintan cuando cambia la paleta, el
+    // tema claro/oscuro o el AMOLED (y al abrir la app, por si cambió el fondo de pantalla en Material You)
+    androidx.compose.runtime.LaunchedEffect(paletteConfigState.value, isDarkTheme, isAmoledState.value) {
+        com.music.musicflame.widget.WidgetRefresh.refreshAll(context)
+    }
+
     val isDarkBackground = finalColorScheme.background.luminance() < 0.5f
 
     // Fase animada del modo "Arcoíris" (catálogo, punto 6). Se calcula una
@@ -178,7 +189,8 @@ fun MusicFlameTheme(
     ) {
         CompositionLocalProvider(
             LocalAppTextColor provides appTextColor,
-            LocalNowPlayingIndicatorColor provides nowPlayingIndicatorColor
+            LocalNowPlayingIndicatorColor provides nowPlayingIndicatorColor,
+            LocalAppPalette provides paletteExtras
         ) {
             content()
         }

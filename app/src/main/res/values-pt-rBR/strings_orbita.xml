@@ -37,6 +37,9 @@
     <string name="orbita_import_anonymous">alguém</string>
     <string name="orbita_import_save">Salvar</string>
     <string name="orbita_import_invalid">Esse arquivo .orbita não é válido</string>
+    <string name="orbita_import_too_big">O arquivo .orbita é muito grande (máximo 8 MB)</string>
+    <string name="orbita_import_bad_version">Formato .orbita incompatível com esta versão</string>
+    <string name="orbita_import_no_songs">O arquivo .orbita não tem músicas válidas</string>
     <string name="orbita_import_exists_title">Você já tem uma Órbita de %1$s</string>
     <string name="orbita_import_replace">Substituir</string>
     <string name="orbita_import_new">Salvar como nova</string>

@@ -84,21 +84,39 @@ internal suspend fun TogetherManager.applyHostState(st: HostState) {
 }
 
 /**
- * Programa "offline al caerse" y me marca online. Las dos llamadas salen en orden por la misma conexión.
+ * Registra presencia y reclama un slot libre de forma atómica.
  *
- * El tope de MAX_MEMBERS lo exigen las reglas de Firebase con "slots" (rooms/{code}/slots/0..7): entrar
- * es reclamar un slot Y escribir mi nodo de miembro en una sola actualización atómica. Se prueba el slot
- * 0, 1, 2... hasta que uno acepte (los ocupados por alguien en línea se rechazan); si ninguno acepta, la
- * sala está llena (o estoy expulsado) y se avisa igual que antes.
+ * CORRECCIÓN (Problema 1 — race condition):
+ * Antes: attach() adjuntaba todos los listeners INMEDIATAMENTE y luego llamaba
+ * registerPresence(), que a su vez invocaba claimSlotAndRegister() de forma asíncrona.
+ * Si el primer intento de slot fallaba ("Permission denied" porque estaba ocupado),
+ * el cliente reintentaba con slot+1 — pero mientras tanto los listeners de members/state/
+ * queue/chat ya estaban activos. Como members/$uid todavía no existía en la base de datos,
+ * la regla de lectura (.read exige members/$uid) fallaba y Firebase devolvía
+ * "Permission denied" al listener → onCancelled → handleMembersCancelled → Toast
+ * "Sin permiso para leer la sala".
+ *
+ * SOLUCIÓN: registerPresence ahora recibe un callback (onRegistered) que attach() usa para
+ * adjuntar los listeners SOLO DESPUÉS de que el nodo members/$uid se haya escrito con éxito.
+ * El listener de .info/connected usa el mismo mecanismo al reconectar.
  */
-internal fun TogetherManager.registerPresence(myRef: DatabaseReference) {
+internal fun TogetherManager.registerPresence(
+    myRef: DatabaseReference,
+    onRegistered: (() -> Unit)? = null
+) {
     myRef.onDisconnect().updateChildren(mapOf<String, Any?>("online" to false, "missing" to null))
     val uid = myRef.key ?: return
     val roomRef = myRef.parent?.parent ?: return
-    claimSlotAndRegister(roomRef, uid, 0, TogetherAvatar.load(appContext))
+    claimSlotAndRegister(roomRef, uid, 0, TogetherAvatar.load(appContext), onRegistered)
 }
 
-private fun TogetherManager.claimSlotAndRegister(roomRef: DatabaseReference, uid: String, slot: Int, avatar: String?) {
+private fun TogetherManager.claimSlotAndRegister(
+    roomRef: DatabaseReference,
+    uid: String,
+    slot: Int,
+    avatar: String?,
+    onRegistered: (() -> Unit)?
+) {
     val updates = hashMapOf<String, Any?>(
         "slots/$slot" to uid,
         "members/$uid/name" to displayName(),
@@ -107,12 +125,21 @@ private fun TogetherManager.claimSlotAndRegister(roomRef: DatabaseReference, uid
         "members/$uid/avatar" to avatar,
         "members/$uid/slot" to slot.toString()
     )
-    roomRef.updateChildren(updates).addOnFailureListener { e ->
-        // Slot ocupado => las reglas responden "Permission denied": se prueba el siguiente.
-        val denied = e.message?.contains("Permission denied", ignoreCase = true) == true
-        if (denied && slot + 1 < MAX_MEMBERS) claimSlotAndRegister(roomRef, uid, slot + 1, avatar)
-        else fail(e, appContext.getString(R.string.tgm_join_failed, MAX_MEMBERS))
-    }
+    roomRef.updateChildren(updates)
+        .addOnSuccessListener {
+            // members/$uid ya existe en la BD: ahora es seguro adjuntar los listeners
+            // que dependen de esa condición para tener permiso de lectura.
+            onRegistered?.invoke()
+        }
+        .addOnFailureListener { e ->
+            // "Permission denied" en el slot → el slot está ocupado; se prueba el siguiente.
+            val denied = e.message?.contains("Permission denied", ignoreCase = true) == true
+            if (denied && slot + 1 < MAX_MEMBERS) {
+                claimSlotAndRegister(roomRef, uid, slot + 1, avatar, onRegistered)
+            } else {
+                fail(e, appContext.getString(R.string.tgm_join_failed, MAX_MEMBERS))
+            }
+        }
 }
 
 // ================= Propietarios, lista de espera y votos =================

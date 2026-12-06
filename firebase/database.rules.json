@@ -51,12 +51,18 @@
         },
 
         "members": {
+          // La lectura de members requiere que el nodo members/$uid ya exista (membresia confirmada).
           ".read": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
           // Cada quien escribe lo suyo, salvo que el anfitrión lo haya expulsado de esta sala.
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && !root.child('rooms/' + $code + '/banned/' + $uid).exists()",
-            // Todo miembro ocupa un slot que es suyo (ver arriba): sin slot libre no se entra.
-            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]$/) && newData.parent().parent().child('slots').child(newData.child('slot').val()).val() === $uid",
+            // CORRECCIÓN: se reemplaza newData.parent().parent().child('slots/n') por
+            // root.child('rooms/$code/slots/n'), porque en una actualización atómica (updateChildren)
+            // RTDB evalúa cada ruta de forma independiente: cuando valida members/$uid, la escritura
+            // de slots/$n no es visible aún como newData del árbol — solo está disponible vía root.
+            // Con newData.parent().parent() se veía el estado ANTERIOR del slot (null si era nuevo),
+            // lo que hacía fallar el validate aunque el update fuera legítimo.
+            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]$/) && root.child('rooms/' + $code + '/slots/' + newData.child('slot').val()).val() === $uid",
             "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "online": { ".validate": "newData.isBoolean()" },
             "joinedAt": { ".validate": "newData.isNumber()" },

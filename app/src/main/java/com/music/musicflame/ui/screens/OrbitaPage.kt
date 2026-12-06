@@ -66,6 +66,7 @@ import com.music.musicflame.data.ArtworkSource
 import com.music.musicflame.data.LicenseRepository
 import com.music.musicflame.data.OrbitaImportPreview
 import com.music.musicflame.data.OrbitaInbox
+import com.music.musicflame.data.OrbitaReadResult
 import com.music.musicflame.data.OrbitaRepository
 import com.music.musicflame.data.Song
 import com.music.musicflame.data.SongLibraryHolder
@@ -148,16 +149,32 @@ fun OrbitaPage(
     var preview by remember { mutableStateOf<OrbitaImportPreview?>(null) }
     var existingForPreview by remember { mutableStateOf<Long?>(null) }
     var askReplace by remember { mutableStateOf(false) }
-    val invalidMsg = stringResource(R.string.orbita_import_invalid)
+    // Mensajes con el motivo exacto de rechazo (CORRECCIÓN: antes siempre se mostraba
+    // el mismo texto genérico sin importar si el archivo era muy grande, tenía una versión
+    // incompatible o no contenía canciones válidas).
+    val msgInvalid   = stringResource(R.string.orbita_import_invalid)
+    val msgTooBig    = stringResource(R.string.orbita_import_too_big)
+    val msgBadVersion = stringResource(R.string.orbita_import_bad_version)
+    val msgNoSongs   = stringResource(R.string.orbita_import_no_songs)
     LaunchedEffect(pendingUri) {
         val uri = pendingUri ?: return@LaunchedEffect
-        val p = repo.readPreview(uri)
+        val result = repo.readPreview(uri)
+        // Siempre se consume el URI antes de evaluar el resultado para que un
+        // segundo intent con el mismo archivo pueda re-disparar este efecto.
         OrbitaInbox.pendingUri = null
-        if (p == null || p.canciones.isEmpty()) {
-            Toast.makeText(context, invalidMsg, Toast.LENGTH_LONG).show()
-        } else {
-            existingForPreview = repo.findImportedByAuthor(p.autorNombre)?.id
-            preview = p
+        when (result) {
+            is OrbitaReadResult.Ok -> {
+                existingForPreview = repo.findImportedByAuthor(result.preview.autorNombre)?.id
+                preview = result.preview
+            }
+            OrbitaReadResult.TooBig ->
+                Toast.makeText(context, msgTooBig, Toast.LENGTH_LONG).show()
+            OrbitaReadResult.BadVersion ->
+                Toast.makeText(context, msgBadVersion, Toast.LENGTH_LONG).show()
+            OrbitaReadResult.NoSongs ->
+                Toast.makeText(context, msgNoSongs, Toast.LENGTH_LONG).show()
+            OrbitaReadResult.Invalid ->
+                Toast.makeText(context, msgInvalid, Toast.LENGTH_LONG).show()
         }
     }
 

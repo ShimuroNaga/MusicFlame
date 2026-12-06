@@ -385,8 +385,12 @@ fun AlbumArt(
     // intento de carátula embebida (que ya sabemos que falla) y va directo
     // a esa Uri.
     var useEmbeddedFallback by remember(albumArtUri, filePath, isCustomCover) { mutableStateOf(false) }
+    // CORRECCIÓN: si en la sesión anterior la fuente que funcionó fue ALBUM_URI
+    // (guardada por artworkCache), no tiene sentido intentar primero la embebida
+    // (que ya sabemos que falla para este archivo). Se arranca directamente en el
+    // segundo escalón para evitar el intento fallido y el flicker del placeholder.
     var useAlbumUriFallback by remember(albumArtUri, filePath, isCustomCover) {
-        mutableStateOf(false)
+        mutableStateOf(!isCustomCover && filePath != null && cachedSource == ArtworkSource.ALBUM_URI)
     }
     // NUEVO: cuando el ÚLTIMO escalón de fallback (la URI genérica de MediaStore
     // por álbum) también falla, antes no pasaba nada: el `when` de onError no
@@ -403,13 +407,24 @@ fun AlbumArt(
         mutableStateOf(cachedSource == ArtworkSource.NONE)
     }
 
+    // CORRECCIÓN (Problema 3 — carátulas faltantes en SongScreen):
+    // Antes, cuando filePath != null, effectiveModel usaba siempre la carátula embebida.
+    // Si el archivo no tenía carátula embebida (embeddedPicture = null en MediaMetadataRetriever),
+    // el Fetcher devolvía null → Coil reportaba error → onError activaba exhaustedAllFallbacks
+    // directamente, sin llegar nunca a probar albumArtUri de MediaStore.
+    // Canciones que sí tienen carátula en MediaStore (pero no embebida en el archivo) se
+    // mostraban sin carátula aunque el URI de álbum fuera válido.
+    //
+    // AHORA: si la embebida falla y hay albumArtUri disponible, se activa useAlbumUriFallback
+    // (segundo escalón) antes de rendirse. effectiveModel lo recoge aquí.
     val effectiveModel: Any? = when {
         exhaustedAllFallbacks -> null
         isCustomCover && albumArtUri != null && !useEmbeddedFallback -> albumArtUri
-        // Canción con archivo físico: solo su carátula embebida. La URI de álbum de MediaStore devuelve
-        // la imagen de OTRA canción del mismo álbum, así que no se usa como respaldo.
-        filePath != null -> embeddedArtUriFor(filePath)
-        !isCustomCover && albumArtUri != null -> albumArtUri
+        // Canción con archivo físico: se intenta PRIMERO la carátula embebida real de ese
+        // archivo. Si falla y hay albumArtUri, el segundo escalón (useAlbumUriFallback) la prueba.
+        filePath != null && !useAlbumUriFallback -> embeddedArtUriFor(filePath)
+        // Segundo escalón: la embebida falló (o no hay filePath) → URI de MediaStore.
+        albumArtUri != null -> albumArtUri
         else -> null
     }
 
@@ -461,11 +476,17 @@ fun AlbumArt(
                             }
                         },
                         onError = { _, _ ->
-                        // Avanza al siguiente escalón del fallback según cuál
-                        // intento fue el que falló (ver comentario arriba).
+                        // Avanza al siguiente escalón del fallback según cuál intento falló.
+                        //
+                        // CORRECCIÓN (Problema 3): el escalón anterior solo activaba
+                        // useAlbumUriFallback cuando filePath == null. Cuando filePath != null
+                        // y la carátula embebida fallaba (el archivo no tiene carátula ID3),
+                        // se saltaba directamente a exhaustedAllFallbacks sin probar albumArtUri.
+                        // Ahora, si la embebida falla y hay albumArtUri disponible, se activa
+                        // useAlbumUriFallback para intentar la URI de MediaStore antes de rendirse.
                         when {
                             isCustomCover && !useEmbeddedFallback -> useEmbeddedFallback = true
-                            filePath == null && !useAlbumUriFallback -> useAlbumUriFallback = true
+                            !useAlbumUriFallback && albumArtUri != null -> useAlbumUriFallback = true
                             else -> exhaustedAllFallbacks = true
                         }
                     })

@@ -57,6 +57,22 @@ data class OrbitaImportPreview(
 )
 
 /**
+ * Resultado tipado de readPreview: distingue el motivo de rechazo para que la UI
+ * pueda mostrar un mensaje útil en vez del genérico "no es válido".
+ */
+sealed class OrbitaReadResult {
+    data class Ok(val preview: OrbitaImportPreview) : OrbitaReadResult()
+    /** El archivo supera MAX_IMPORT_BYTES. */
+    object TooBig : OrbitaReadResult()
+    /** El campo "version" no coincide con FORMAT_VERSION. */
+    object BadVersion : OrbitaReadResult()
+    /** El JSON es válido pero no hay ninguna canción con título. */
+    object NoSongs : OrbitaReadResult()
+    /** Error de lectura, JSON inválido u otro problema inesperado. */
+    object Invalid : OrbitaReadResult()
+}
+
+/**
  * Órbitas del usuario (la propia + las importadas), en Room (tablas orbita_meta/orbita_song).
  * Todo corre en Dispatchers.IO.
  */
@@ -231,8 +247,16 @@ class OrbitaRepository(context: Context) {
 
     // ------------------------------------------------------------------ importar
 
-    /** Lee y valida un .orbita. Devuelve null si el archivo no es válido. */
-    suspend fun readPreview(uri: Uri): OrbitaImportPreview? = withContext(Dispatchers.IO) {
+    /**
+     * Lee y valida un .orbita. Devuelve un OrbitaReadResult tipado para que la UI
+     * pueda mostrar el motivo exacto si el archivo se rechaza.
+     *
+     * CORRECCIÓN: antes devolvía null sin distinguir la causa (tamaño, versión,
+     * sin canciones, error de lectura). OrbitaPage mostraba siempre el mismo Toast
+     * genérico, lo que dificultaba saber qué salió mal — especialmente cuando el
+     * archivo era válido pero contenía solo canciones sin título (que se descartan).
+     */
+    suspend fun readPreview(uri: Uri): OrbitaReadResult = withContext(Dispatchers.IO) {
         try {
             val text = appContext.contentResolver.openInputStream(uri)?.use { input ->
                 val buf = ByteArrayOutputStream()
@@ -242,14 +266,16 @@ class OrbitaRepository(context: Context) {
                     val n = input.read(chunk)
                     if (n < 0) break
                     total += n
-                    if (total > MAX_IMPORT_BYTES) return@withContext null
+                    // Archivo demasiado grande: motivo específico
+                    if (total > MAX_IMPORT_BYTES) return@withContext OrbitaReadResult.TooBig
                     buf.write(chunk, 0, n)
                 }
                 buf.toString("UTF-8")
-            } ?: return@withContext null
+            } ?: return@withContext OrbitaReadResult.Invalid
             val root = JSONObject(text)
-            if (root.optInt("version", 0) != FORMAT_VERSION) return@withContext null
-            val arr = root.optJSONArray("canciones") ?: return@withContext null
+            // Versión incompatible: motivo específico
+            if (root.optInt("version", 0) != FORMAT_VERSION) return@withContext OrbitaReadResult.BadVersion
+            val arr = root.optJSONArray("canciones") ?: return@withContext OrbitaReadResult.NoSongs
             val songs = ArrayList<OrbitaImportSong>()
             for (i in 0 until minOf(arr.length(), MAX_SONGS)) {
                 val o = arr.optJSONObject(i) ?: continue
@@ -268,13 +294,17 @@ class OrbitaRepository(context: Context) {
                     )
                 )
             }
-            OrbitaImportPreview(
-                autorNombre = root.optString("autorNombre", "").trim().take(MAX_AUTHOR),
-                fechaExport = root.optLong("fechaExport", 0L),
-                canciones = songs
+            // Sin canciones válidas: motivo específico
+            if (songs.isEmpty()) return@withContext OrbitaReadResult.NoSongs
+            OrbitaReadResult.Ok(
+                OrbitaImportPreview(
+                    autorNombre = root.optString("autorNombre", "").trim().take(MAX_AUTHOR),
+                    fechaExport = root.optLong("fechaExport", 0L),
+                    canciones = songs
+                )
             )
         } catch (_: Exception) {
-            null
+            OrbitaReadResult.Invalid
         }
     }
 

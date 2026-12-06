@@ -57,7 +57,21 @@ internal fun MainActivity.handleIncomingMusicIntent(intent: Intent?) {
 
     // Archivo .orbita (Órbita exportada por otro usuario): no es audio; se deja en el buzón y
     // MixScreen/OrbitaPage muestra el preview. La navegación a Mix la hace el LaunchedEffect de abajo.
-    if (com.music.musicflame.data.OrbitaInbox.looksLikeOrbita(uri, intent.type)) {
+    //
+    // CORRECCIÓN: cuando otra app comparte el archivo via email, mensajería o un gestor de
+    // archivos que usa URIs opacas (content://downloads/document/42), el intent.type puede
+    // llegar como null, "application/octet-stream" o incluso "*/*". En esos casos el
+    // lastPathSegment no termina en ".orbita" y looksLikeOrbita() devolvía false, por lo que
+    // el archivo terminaba siendo tratado como audio y buildSongFromExternalUri fallaba sin
+    // mostrar ningún error útil al usuario.
+    // Solución: consultar también el MIME real del ContentResolver antes de decidir.
+    // Si CUALQUIERA de los métodos (intent.type, MIME del ContentResolver, extensión del
+    // path) indica .orbita, se trata como tal.
+    val resolvedMime = if (uri.scheme == "content") {
+        try { contentResolver.getType(uri) } catch (_: Throwable) { null }
+    } else null
+    if (com.music.musicflame.data.OrbitaInbox.looksLikeOrbita(uri, intent.type)
+        || com.music.musicflame.data.OrbitaInbox.looksLikeOrbita(uri, resolvedMime)) {
         com.music.musicflame.data.OrbitaInbox.pendingUri = uri
         return
     }

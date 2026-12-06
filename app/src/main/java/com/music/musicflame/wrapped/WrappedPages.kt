@@ -133,15 +133,19 @@ fun WrappedTop20Page(data: WrappedData) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                // 4-20: si caben, se reparten el alto (PNG completo); en pantallas chicas hacen scroll.
+                // 4-20: filas de alto compacto y fijo (entre minRow y maxRow). Antes, si cabían, cada fila
+                // se estiraba con weight(1f) hasta repartirse TODO el alto: con pocas canciones (p. ej. 5)
+                // quedaban separadísimas. Ahora el alto nunca pasa de maxRow; si aun así no caben, scroll.
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val rows = data.top20.drop(3)
                     val minRow = 30.dp
-                    val scroll = maxHeight < minRow * rows.size
-                    Column(if (scroll) Modifier.fillMaxWidth().nestedScroll(ConsumeVerticalOnlyConnection).verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
+                    val maxRow = 34.dp
+                    val rowHeight = (maxHeight / rows.size.coerceAtLeast(1)).coerceIn(minRow, maxRow)
+                    val scroll = rowHeight * rows.size > maxHeight
+                    Column(if (scroll) Modifier.fillMaxWidth().nestedScroll(ConsumeVerticalOnlyConnection).verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
                         rows.forEachIndexed { i, s ->
                             Row(
-                                (if (scroll) Modifier.height(minRow) else Modifier.weight(1f)).fillMaxWidth(),
+                                Modifier.height(rowHeight).fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("${i + 4}", color = wText.copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.width(26.dp))

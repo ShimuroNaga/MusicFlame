@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_apariencia_grupo_fondos_tema">Fundos e tema</string>
+    <string name="settings_apariencia_grupo_texto">Texto e idioma</string>
+    <string name="settings_apariencia_grupo_reproductor">Player</string>
+    <string name="settings_apariencia_grupo_interfaz">Interface</string>
+    <string name="settings_apariencia_grupo_en_compania">Juntos</string>
+    <string name="settings_apariencia_grupo_widget_icono">Widget e ícone</string>
+</resources>

@@ -630,6 +630,10 @@ class MusicPlayerManager(private val context: Context) {
         // quedó pendiente de la que estaba sonando (si había alguna).
         flushListenedTime()
 
+        // Antes, si el controller aún no conectaba, no pasaba nada y sin ningún aviso.
+        if (mediaController == null) {
+            Log.w("MusicPlayerManager", "playSong() ignorado: MediaController aún no conectado")
+        }
         mediaController?.apply {
             val indexToPlay = if (startIndex >= 0) startIndex else 0
             playbackHistory.clear()

@@ -872,7 +872,13 @@ class MusicPlaybackService : MediaSessionService() {
             // confianza (esta app y sus widgets, la notificación, el sistema, Android Auto) tienen todo;
             // el resto solo puede reproducir/pausar/saltar/buscar y leer el estado: sin cambiar la cola
             // ni lanzar nuestros comandos personalizados.
-            val trusted = controller.isTrusted ||
+            // OJO: ControllerInfo.isTrusted en Media3 solo es true con MEDIA_CONTENT_CONTROL o un
+            // listener de notificaciones habilitado; la PROPIA app NO cuenta, así que su
+            // MediaController quedaba como "no confiable" y perdía SET_MEDIA_ITEM/CHANGE_MEDIA_ITEMS:
+            // setMediaItems() se ignoraba en silencio y tocar una canción no hacía nada. El uid lo
+            // fija el sistema (Binder) y no se puede falsificar, a diferencia del nombre de paquete.
+            val isOwnApp = controller.uid == android.os.Process.myUid()
+            val trusted = isOwnApp || controller.isTrusted ||
                 session.isMediaNotificationController(controller) ||
                 session.isAutomotiveController(controller) ||
                 session.isAutoCompanionController(controller)

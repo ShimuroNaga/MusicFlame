@@ -199,10 +199,42 @@ internal fun LazyListScope.settingsAppearanceSection(
     isBgPresent: Boolean,
     isGifPresent: Boolean
 ) {
-    item { SettingsSectionHeader(style, stringResource(R.string.section_appearance)) }
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_fondos_tema)) }
 
     item {
         SettingsRow(style, SettingsRowPos.First) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_apariencia_de_la_aplicacion)) },
+                supportingContent = { Text(stringResource(R.string.settings_tema_actual_1_s, settingsOptionLabel(appTheme.value))) },
+                trailingContent = { TextButton(onClick = { showThemeDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_modo_amoled_negro_puro)) },
+                supportingContent = { Text(stringResource(R.string.settings_apaga_pixeles_para_ahorro_extremo)) },
+                trailingContent = {
+                    Switch(
+                        checked = amoledMode.value,
+                        onCheckedChange = { isChecked ->
+                            amoledMode.value = isChecked
+                            settingsRepo.saveAmoledMode(isChecked)
+                        }
+                    )
+                },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
             // Fondo general de la app: mismo formato que "Fondo del reproductor".
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_fondo_de_la_app)) },
@@ -265,42 +297,190 @@ internal fun LazyListScope.settingsAppearanceSection(
 
     item {
         SettingsRow(style, SettingsRowPos.Last) {
+            val playerBgModeState = com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo)
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_apariencia_de_la_aplicacion)) },
-                supportingContent = { Text(stringResource(R.string.settings_tema_actual_1_s, settingsOptionLabel(appTheme.value))) },
-                trailingContent = { TextButton(onClick = { showThemeDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
+                headlineContent = { Text(stringResource(R.string.settings_player_bg_mode)) },
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            com.music.musicflame.ui.components.PlayerBackgroundMode.CLASSIC to R.string.settings_player_bg_mode_classic,
+                            com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR to R.string.settings_player_bg_mode_blur
+                        ).forEach { (option, labelRes) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = playerBgModeState.value == option,
+                                onClick = {
+                                    playerBgModeState.value = option
+                                    settingsRepo.savePlayerBackgroundMode(option)
+                                },
+                                label = { Text(stringResource(labelRes)) }
+                            )
+                        }
+                    }
+                },
                 colors = style.listItemColors
             )
         }
     }
 
-    item { Spacer(Modifier.height(12.dp)) }
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_texto)) }
 
     item {
         SettingsRow(style, SettingsRowPos.First) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(stringResource(R.string.settings_tamano_de_caratulas_de_albumes), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = style.trailingColor)
-                Spacer(Modifier.height(4.dp))
-                Slider(
-                    value = albumGridColumns.value.toFloat(),
-                    onValueChange = {
-                        val columns = it.toInt()
-                        albumGridColumns.value = columns
-                        settingsRepo.saveAlbumGridColumns(columns)
-                        onAlbumGridColumnsChanged(columns)
-                    },
-                    valueRange = 2f..4f,
-                    steps = 1, // dos pasos intermedios entre 2 y 4 -> valores posibles: 2, 3, 4
-                    colors = SliderDefaults.colors(
-                        thumbColor = style.trailingColor,
-                        activeTrackColor = style.trailingColor
+            // NUEVO: tipo de letra global (catálogo, ideas de fuentes).
+            // Se aplica a TODA la app, no solo al título de la canción.
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_tipo_de_letra)) },
+                supportingContent = {
+                    Text(appFontPref.value.displayName, fontFamily = appFontPref.value.fontFamily)
+                },
+                trailingContent = {
+                    TextButton(onClick = { showFontDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showFontDialog.value = true }
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            // NUEVO: tamaño de letra global. Gratis (usabilidad, no
+            // cosmético puro) — afecta a toda la app vía appTypographyFor().
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_tamano_de_letra)) },
+                supportingContent = { Text("${appFontSizePref.value.toInt()} sp") },
+                trailingContent = {
+                    TextButton(onClick = { showFontSizeDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showFontSizeDialog.value = true }
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_color_de_texto)) },
+                supportingContent = {
+                    Text(
+                        stringResource(R.string.settings_current_color, if (appTextColorPref.value == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW) stringResource(R.string.settings_arcoiris_en_movimiento) else settingsOptionLabel(appTextColorPref.value))
                     )
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.settings_grande), fontSize = 12.sp, color = style.mediumEmphasis)
-                    Text(stringResource(R.string.settings_chico), fontSize = 12.sp, color = style.mediumEmphasis)
-                }
-            }
+                },
+                trailingContent = { TextButton(onClick = { showTextColorDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Last) {
+            // Idioma de la app (es / en / pt-BR / sistema). Ver LanguageManager.kt
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.language_title)) },
+                supportingContent = {
+                    Text(com.music.musicflame.ui.components.appLanguageLabel(appLanguagePref.value))
+                },
+                trailingContent = {
+                    TextButton(onClick = { showLanguageDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showLanguageDialog.value = true }
+            )
+        }
+    }
+
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_reproductor)) }
+
+    item {
+        SettingsRow(style, SettingsRowPos.First) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_forma_de_la_caratula)) },
+                supportingContent = {
+                    Text(
+                        stringResource(R.string.settings_current_shape, when (albumArtShapePref.value) {
+                            com.music.musicflame.AlbumArtShapeType.SQUARE -> stringResource(R.string.settings_cuadrado)
+                            com.music.musicflame.AlbumArtShapeType.CIRCLE -> stringResource(R.string.settings_circulo)
+                            com.music.musicflame.AlbumArtShapeType.HEXAGON -> stringResource(R.string.settings_hexagono)
+                            com.music.musicflame.AlbumArtShapeType.VINYL -> stringResource(R.string.settings_vinilo)
+                            com.music.musicflame.AlbumArtShapeType.SQUIRCLE -> stringResource(R.string.settings_squircle)
+                            com.music.musicflame.AlbumArtShapeType.CUSTOM ->
+                                coverDesigns.value.firstOrNull { it.id == activeCoverDesignId.value }?.name ?: stringResource(R.string.option_custom)
+                        })
+                    )
+                },
+                trailingContent = { TextButton(onClick = {
+                    // El diálogo arranca mostrando lo que está aplicado ahora mismo.
+                    shapeDialogShape.value = albumArtShapePref.value
+                    shapeDialogDesignId.value = activeCoverDesignId.value
+                    showAlbumArtShapeDialog.value = true
+                }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            // NUEVO: color único del "Now Playing" indicator (catálogo,
+            // punto 3). Mismo patrón de diálogo que "Color del
+            // ecualizador": Adaptativo (blanco/negro según el fondo,
+            // como hasta ahora) o Personalizado (presets + hex/RGBA).
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_color_del_now_playing)) },
+                supportingContent = {
+                    Text(
+                        when (nowPlayingColorModePref.value) {
+                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, nowPlayingCustomColorHexPref.value)
+                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                            else -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
+                        }
+                    )
+                },
+                trailingContent = {
+                    TextButton(onClick = { showNowPlayingColorDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showNowPlayingColorDialog.value = true }
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            // NUEVO: selector de estilo visual del ecualizador gráfico
+            // (barras clásicas, doble espejado, ondas de agua, círculo
+            // pulsante, partículas, barras finas o VU meter retro).
+            // Parte del catálogo de personalizaciones estéticas — por
+            // ahora libre para probar (ver
+            // SettingsRepository.EQUALIZER_STYLES_UNLOCKED_FOR_TESTING).
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_estilo_de_ecualizador_grafico)) },
+                supportingContent = { Text(stringResource(equalizerStyle.value.displayNameRes)) },
+                trailingContent = {
+                    TextButton(onClick = { showEqualizerStyleDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showEqualizerStyleDialog.value = true }
+            )
             SettingsDivider(style)
         }
     }
@@ -344,92 +524,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Last) {
-            // NUEVO: selector de estilo visual del ecualizador gráfico
-            // (barras clásicas, doble espejado, ondas de agua, círculo
-            // pulsante, partículas, barras finas o VU meter retro).
-            // Parte del catálogo de personalizaciones estéticas — por
-            // ahora libre para probar (ver
-            // SettingsRepository.EQUALIZER_STYLES_UNLOCKED_FOR_TESTING).
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_estilo_de_ecualizador_grafico)) },
-                supportingContent = { Text(stringResource(equalizerStyle.value.displayNameRes)) },
-                trailingContent = {
-                    TextButton(onClick = { showEqualizerStyleDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showEqualizerStyleDialog.value = true }
-            )
-        }
-    }
-
-    item { Spacer(Modifier.height(12.dp)) }
-
-    item {
-        SettingsRow(style, SettingsRowPos.First) {
-            // NUEVO: tipo de letra global (catálogo, ideas de fuentes).
-            // Se aplica a TODA la app, no solo al título de la canción.
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_tipo_de_letra)) },
-                supportingContent = {
-                    Text(appFontPref.value.displayName, fontFamily = appFontPref.value.fontFamily)
-                },
-                trailingContent = {
-                    TextButton(onClick = { showFontDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showFontDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
         SettingsRow(style, SettingsRowPos.Middle) {
-            // NUEVO: tamaño de letra global. Gratis (usabilidad, no
-            // cosmético puro) — afecta a toda la app vía appTypographyFor().
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_tamano_de_letra)) },
-                supportingContent = { Text("${appFontSizePref.value.toInt()} sp") },
-                trailingContent = {
-                    TextButton(onClick = { showFontSizeDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showFontSizeDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
-        SettingsRow(style, SettingsRowPos.Last) {
-            // Idioma de la app (es / en / pt-BR / sistema). Ver LanguageManager.kt
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.language_title)) },
-                supportingContent = {
-                    Text(com.music.musicflame.ui.components.appLanguageLabel(appLanguagePref.value))
-                },
-                trailingContent = {
-                    TextButton(onClick = { showLanguageDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showLanguageDialog.value = true }
-            )
-        }
-    }
-
-    item { Spacer(Modifier.height(12.dp)) }
-
-    item {
-        SettingsRow(style, SettingsRowPos.First) {
             // NUEVO: color propio del ecualizador gráfico (catálogo,
             // punto 1). Ortogonal al estilo de arriba — aplica sea
             // cual sea el estilo elegido. Mismo patrón de diálogo
@@ -458,7 +553,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
+        SettingsRow(style, SettingsRowPos.Last) {
             // NUEVO: color de las franjas de Momentos en la barra de progreso.
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_color_de_momentos)) },
@@ -479,185 +574,42 @@ internal fun LazyListScope.settingsAppearanceSection(
                 colors = style.listItemColors,
                 modifier = Modifier.clickable { showMomentsColorDialog.value = true }
             )
-            SettingsDivider(style)
         }
     }
 
-    item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            // NUEVO: color de acento de la pantalla "En compañía".
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_de_en_compania)) },
-                supportingContent = {
-                    Text(
-                        when (togetherColorModePref.value) {
-                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, togetherCustomColorHexPref.value)
-                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
-                            else -> stringResource(R.string.settings_adaptativo_color_del_tema)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = { showTogetherColorDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showTogetherColorDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
-    }
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_interfaz)) }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            // NUEVO: color de TEXTO de "En compañía" (encabezado, botones y chat), aparte del color de acento.
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_texto_en_compania)) },
-                supportingContent = {
-                    Text(
-                        when (togetherTextColorModePref.value) {
-                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, togetherTextCustomColorHexPref.value)
-                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
-                            else -> stringResource(R.string.settings_adaptativo_color_de_texto)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = { showTogetherTextColorDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showTogetherTextColorDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
-        SettingsRow(style, SettingsRowPos.Middle) {
+        SettingsRow(style, SettingsRowPos.First) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(stringResource(R.string.settings_opacidad_del_fondo_del_widget), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = style.trailingColor)
+                Text(stringResource(R.string.settings_tamano_de_caratulas_de_albumes), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = style.trailingColor)
                 Spacer(Modifier.height(4.dp))
                 Slider(
-                    value = widgetBackgroundOpacity.value,
+                    value = albumGridColumns.value.toFloat(),
                     onValueChange = {
-                        widgetBackgroundOpacity.value = it
-                        settingsRepo.saveWidgetBackgroundOpacity(it)
-                        MusicFlameWidgetProvider.refreshAllWidgets(context)
+                        val columns = it.toInt()
+                        albumGridColumns.value = columns
+                        settingsRepo.saveAlbumGridColumns(columns)
+                        onAlbumGridColumnsChanged(columns)
                     },
-                    valueRange = 0f..1f,
-                    steps = 9, // pasos de 10% en 10%
+                    valueRange = 2f..4f,
+                    steps = 1, // dos pasos intermedios entre 2 y 4 -> valores posibles: 2, 3, 4
                     colors = SliderDefaults.colors(
                         thumbColor = style.trailingColor,
                         activeTrackColor = style.trailingColor
                     )
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.settings_transparente), fontSize = 12.sp, color = style.mediumEmphasis)
-                    Text(stringResource(R.string.settings_opaco), fontSize = 12.sp, color = style.mediumEmphasis)
+                    Text(stringResource(R.string.settings_grande), fontSize = 12.sp, color = style.mediumEmphasis)
+                    Text(stringResource(R.string.settings_chico), fontSize = 12.sp, color = style.mediumEmphasis)
                 }
-                Text(
-                    stringResource(R.string.settings_el_texto_del_widget_siempre_lleva),
-                    fontSize = 11.sp,
-                    color = style.mediumEmphasis,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
             }
             SettingsDivider(style)
         }
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_de_texto)) },
-                supportingContent = {
-                    Text(
-                        stringResource(R.string.settings_current_color, if (appTextColorPref.value == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW) stringResource(R.string.settings_arcoiris_en_movimiento) else settingsOptionLabel(appTextColorPref.value))
-                    )
-                },
-                trailingContent = { TextButton(onClick = { showTextColorDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
-                colors = style.listItemColors
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
         SettingsRow(style, SettingsRowPos.Last) {
-            // NUEVO: color único del "Now Playing" indicator (catálogo,
-            // punto 3). Mismo patrón de diálogo que "Color del
-            // ecualizador": Adaptativo (blanco/negro según el fondo,
-            // como hasta ahora) o Personalizado (presets + hex/RGBA).
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_del_now_playing)) },
-                supportingContent = {
-                    Text(
-                        when (nowPlayingColorModePref.value) {
-                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, nowPlayingCustomColorHexPref.value)
-                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
-                            else -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = { showNowPlayingColorDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showNowPlayingColorDialog.value = true }
-            )
-        }
-    }
-
-    item { Spacer(Modifier.height(12.dp)) }
-
-    item {
-        SettingsRow(style, SettingsRowPos.First) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_modo_amoled_negro_puro)) },
-                supportingContent = { Text(stringResource(R.string.settings_apaga_pixeles_para_ahorro_extremo)) },
-                trailingContent = {
-                    Switch(
-                        checked = amoledMode.value,
-                        onCheckedChange = { isChecked ->
-                            amoledMode.value = isChecked
-                            settingsRepo.saveAmoledMode(isChecked)
-                        }
-                    )
-                },
-                colors = style.listItemColors
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_usar_redondeado_de_cuadros)) },
-                supportingContent = { Text(stringResource(R.string.settings_aplica_bordes_curvos_a_las_seccion)) },
-                trailingContent = {
-                    Switch(
-                        checked = useRoundCorners.value,
-                        onCheckedChange = { isChecked ->
-                            useRoundCorners.value = isChecked
-                            settingsRepo.saveUseRoundCorners(isChecked)
-                            onRoundCornersChanged(isChecked)
-                        }
-                    )
-                },
-                colors = style.listItemColors
-            )
-            SettingsDivider(style)
-        }
-    }
-
-    item {
-        SettingsRow(style, SettingsRowPos.Middle) {
             val navBarStyleState = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_nav_bar_style)) },
@@ -687,66 +639,94 @@ internal fun LazyListScope.settingsAppearanceSection(
                 },
                 colors = style.listItemColors
             )
-            SettingsDivider(style)
         }
     }
 
-    item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            val playerBgModeState = com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_player_bg_mode)) },
-                supportingContent = {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            com.music.musicflame.ui.components.PlayerBackgroundMode.CLASSIC to R.string.settings_player_bg_mode_classic,
-                            com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR to R.string.settings_player_bg_mode_blur
-                        ).forEach { (option, labelRes) ->
-                            androidx.compose.material3.FilterChip(
-                                selected = playerBgModeState.value == option,
-                                onClick = {
-                                    playerBgModeState.value = option
-                                    settingsRepo.savePlayerBackgroundMode(option)
-                                },
-                                label = { Text(stringResource(labelRes)) }
-                            )
-                        }
-                    }
-                },
-                colors = style.listItemColors
-            )
-            SettingsDivider(style)
-        }
-    }
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_en_compania)) }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
+        SettingsRow(style, SettingsRowPos.First) {
+            // NUEVO: color de acento de la pantalla "En compañía".
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_forma_de_la_caratula)) },
+                headlineContent = { Text(stringResource(R.string.settings_color_de_en_compania)) },
                 supportingContent = {
                     Text(
-                        stringResource(R.string.settings_current_shape, when (albumArtShapePref.value) {
-                            com.music.musicflame.AlbumArtShapeType.SQUARE -> stringResource(R.string.settings_cuadrado)
-                            com.music.musicflame.AlbumArtShapeType.CIRCLE -> stringResource(R.string.settings_circulo)
-                            com.music.musicflame.AlbumArtShapeType.HEXAGON -> stringResource(R.string.settings_hexagono)
-                            com.music.musicflame.AlbumArtShapeType.VINYL -> stringResource(R.string.settings_vinilo)
-                            com.music.musicflame.AlbumArtShapeType.SQUIRCLE -> stringResource(R.string.settings_squircle)
-                            com.music.musicflame.AlbumArtShapeType.CUSTOM ->
-                                coverDesigns.value.firstOrNull { it.id == activeCoverDesignId.value }?.name ?: stringResource(R.string.option_custom)
-                        })
+                        when (togetherColorModePref.value) {
+                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, togetherCustomColorHexPref.value)
+                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                            else -> stringResource(R.string.settings_adaptativo_color_del_tema)
+                        }
                     )
                 },
-                trailingContent = { TextButton(onClick = {
-                    // El diálogo arranca mostrando lo que está aplicado ahora mismo.
-                    shapeDialogShape.value = albumArtShapePref.value
-                    shapeDialogDesignId.value = activeCoverDesignId.value
-                    showAlbumArtShapeDialog.value = true
-                }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
-                colors = style.listItemColors
+                trailingContent = {
+                    TextButton(onClick = { showTogetherColorDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showTogetherColorDialog.value = true }
             )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Last) {
+            // NUEVO: color de TEXTO de "En compañía" (encabezado, botones y chat), aparte del color de acento.
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_color_texto_en_compania)) },
+                supportingContent = {
+                    Text(
+                        when (togetherTextColorModePref.value) {
+                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, togetherTextCustomColorHexPref.value)
+                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                            else -> stringResource(R.string.settings_adaptativo_color_de_texto)
+                        }
+                    )
+                },
+                trailingContent = {
+                    TextButton(onClick = { showTogetherTextColorDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showTogetherTextColorDialog.value = true }
+            )
+        }
+    }
+
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_widget_icono)) }
+
+    item {
+        SettingsRow(style, SettingsRowPos.First) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(stringResource(R.string.settings_opacidad_del_fondo_del_widget), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = style.trailingColor)
+                Spacer(Modifier.height(4.dp))
+                Slider(
+                    value = widgetBackgroundOpacity.value,
+                    onValueChange = {
+                        widgetBackgroundOpacity.value = it
+                        settingsRepo.saveWidgetBackgroundOpacity(it)
+                        MusicFlameWidgetProvider.refreshAllWidgets(context)
+                    },
+                    valueRange = 0f..1f,
+                    steps = 9, // pasos de 10% en 10%
+                    colors = SliderDefaults.colors(
+                        thumbColor = style.trailingColor,
+                        activeTrackColor = style.trailingColor
+                    )
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.settings_transparente), fontSize = 12.sp, color = style.mediumEmphasis)
+                    Text(stringResource(R.string.settings_opaco), fontSize = 12.sp, color = style.mediumEmphasis)
+                }
+                Text(
+                    stringResource(R.string.settings_el_texto_del_widget_siempre_lleva),
+                    fontSize = 11.sp,
+                    color = style.mediumEmphasis,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
             SettingsDivider(style)
         }
     }

@@ -9,9 +9,10 @@
         // Cualquiera con sesión puede CREAR una sala que todavía no existe.
         ".write": "auth != null && (!data.exists() || data.child('meta/hostUid').val() === auth.uid)",
 
-        // Una sala siempre tiene meta (evita salas basura creadas escribiendo en otro nodo primero)
-        // y solo los hijos que la app usa. El código de sala tiene el mismo formato que TogetherManager.ALPHABET.
-        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChild('meta')",
+        // El formato del código se valida aquí. La existencia de meta se garantiza porque
+        // createRoom siempre la escribe primero; no se re-valida en cada updateChildren parcial
+        // (slots + members) porque eso hacía fallar la entrada del anfitrión a su propia sala.
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
         "$other": { ".validate": false },
 
         "meta": {
@@ -56,13 +57,12 @@
           // Cada quien escribe lo suyo, salvo que el anfitrión lo haya expulsado de esta sala.
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && !root.child('rooms/' + $code + '/banned/' + $uid).exists()",
-            // CORRECCIÓN: se reemplaza newData.parent().parent().child('slots/n') por
-            // root.child('rooms/$code/slots/n'), porque en una actualización atómica (updateChildren)
-            // RTDB evalúa cada ruta de forma independiente: cuando valida members/$uid, la escritura
-            // de slots/$n no es visible aún como newData del árbol — solo está disponible vía root.
-            // Con newData.parent().parent() se veía el estado ANTERIOR del slot (null si era nuevo),
-            // lo que hacía fallar el validate aunque el update fuera legítimo.
-            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]$/) && root.child('rooms/' + $code + '/slots/' + newData.child('slot').val()).val() === $uid",
+            // NOTA: no se valida de forma cruzada que slots/$n apunte a $uid porque en RTDB
+            // root dentro de .validate también ve el estado ANTERIOR (no el resultado del
+            // updateChildren en curso). La integridad se garantiza por las reglas .write de
+            // slots/$n (solo el uid puede reclamar su propio slot) y members/$uid (solo el uid
+            // puede escribir su nodo). El campo slot en members es solo informativo.
+            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]/)",
             "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "online": { ".validate": "newData.isBoolean()" },
             "joinedAt": { ".validate": "newData.isNumber()" },

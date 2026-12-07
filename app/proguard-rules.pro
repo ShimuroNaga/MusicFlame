@@ -1,21 +1,147 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# =============================================================================
+# MusicFlame — ProGuard / R8 rules
+# Activa con: isMinifyEnabled = true en app/build.gradle.kts (bloque release)
+# =============================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Conserva números de línea en stack traces (útil para crash reports)
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Conserva anotaciones en general (Compose, Retrofit, etc.)
+-keepattributes *Annotation*
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# =============================================================================
+# 1. MODELOS DE DATOS PROPIOS (JSON / Firebase / Gson)
+#    R8 cambia el nombre de los campos y Gson / Firebase los busca por nombre
+# =============================================================================
+
+# Todos los data class / POJO del paquete data y together que se
+# serializan o se mandan a Firebase como Map
+-keep class com.music.musicflame.data.** { *; }
+-keep class com.music.musicflame.together.** { *; }
+
+# Modelos de la API de YouTube (Retrofit + Gson los instancia por reflexión)
+-keep class com.music.musicflame.api.** { *; }
+
+# =============================================================================
+# 2. RETROFIT — las interfaces se crean por Proxy dinámico (reflexión pura)
+# =============================================================================
+-keep,allowobfuscation interface * {
+    @retrofit2.http.GET <methods>;
+    @retrofit2.http.POST <methods>;
+    @retrofit2.http.PUT <methods>;
+    @retrofit2.http.DELETE <methods>;
+    @retrofit2.http.HEAD <methods>;
+    @retrofit2.http.PATCH <methods>;
+    @retrofit2.http.OPTIONS <methods>;
+    @retrofit2.http.HTTP <methods>;
+}
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-dontwarn retrofit2.**
+
+# =============================================================================
+# 3. GSON — necesita los nombres de campo tal cual
+# =============================================================================
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+# Modelos deserializados con fromJson sin @SerializedName
+-keep class com.music.musicflame.data.SavingsGoalRepository$MetaData { *; }
+
+# =============================================================================
+# 4. OKHTTP — Kotlin extension functions y clases internas
+# =============================================================================
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
+
+# =============================================================================
+# 5. FIREBASE REALTIME DATABASE
+#    getValue(SomeClass::class.java) usa reflexión sobre los campos de la clase
+# =============================================================================
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+
+# =============================================================================
+# 6. GOOGLE SIGN-IN / AUTH
+# =============================================================================
+-keep class com.google.android.gms.auth.** { *; }
+-keep class com.google.android.gms.common.** { *; }
+
+# =============================================================================
+# 7. JAUDIOTAGGER — carga clases de formato por nombre (AudioFileIO.read)
+# =============================================================================
+-keep class org.jaudiotagger.** { *; }
+-dontwarn org.jaudiotagger.**
+
+# =============================================================================
+# 8. ANDROIDX SECURITY (EncryptedSharedPreferences / Android Keystore)
+#    Usa reflexión interna para el esquema de cifrado
+# =============================================================================
+-keep class androidx.security.crypto.** { *; }
+-dontwarn androidx.security.crypto.**
+
+# =============================================================================
+# 9. LITERT-LM (IA local — Gemma 4 E2B)
+#    El runtime JNI busca clases Java por nombre desde C++
+# =============================================================================
+-keep class com.google.ai.edge.litertlm.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**
+
+# =============================================================================
+# 10. ONNX RUNTIME (wake word — WakeFeatureExtractor)
+# =============================================================================
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
+
+# =============================================================================
+# 11. SERVICIOS, RECEIVERS Y PROVIDERS DE ANDROID
+#     Android los instancia por nombre desde el Manifest; R8 no los toca si
+#     están en el Manifest, pero lo declaramos explícito por si acaso
+# =============================================================================
+-keep public class * extends android.app.Service
+-keep public class * extends android.content.BroadcastReceiver
+-keep public class * extends android.app.Application
+-keep public class * extends androidx.work.Worker
+-keep public class * extends androidx.work.CoroutineWorker
+
+# Quick Settings Tiles
+-keep class com.music.musicflame.** extends android.service.quicksettings.TileService { *; }
+
+# =============================================================================
+# 12. COIL (cargador de imágenes) — Fetchers personalizados registrados
+#     por nombre de clase
+# =============================================================================
+-keep class com.music.musicflame.data.EmbeddedAlbumArtFetcher { *; }
+-keep class com.music.musicflame.data.SongArtBitmapLoader { *; }
+
+# =============================================================================
+# 13. ENUMS PROPIOS
+#     R8 puede inline-ear enums; los que se guardan como String en SharedPrefs
+#     (ej. AppFont, AppLanguage, AiModel, ArtworkSource) deben mantener name()
+# =============================================================================
+-keepclassmembers enum com.music.musicflame.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+    public final java.lang.String name();
+    public final int ordinal();
+}
+
+# =============================================================================
+# 14. KOTLIN COROUTINES / METADATA
+# =============================================================================
+-keepattributes RuntimeVisibleAnnotations
+-keep class kotlin.Metadata { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
+
+# =============================================================================
+# 15. REGLAS DE ADVERTENCIA — librerías que referencian APIs opcionales
+# =============================================================================
+-dontwarn javax.annotation.**
+-dontwarn sun.misc.Unsafe
+-dontwarn java.lang.invoke.**

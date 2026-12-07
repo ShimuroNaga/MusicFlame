@@ -145,3 +145,45 @@
 -dontwarn javax.annotation.**
 -dontwarn sun.misc.Unsafe
 -dontwarn java.lang.invoke.**
+
+# =============================================================================
+# 16. ROOM — entidades, DAOs y la clase AppDatabase
+#     Room genera código en tiempo de compilación pero la reflexión de Android
+#     puede buscar las entidades por nombre al abrir la base de datos
+# =============================================================================
+-keep class com.music.musicflame.data.db.** { *; }
+-keep @androidx.room.Database class * { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+
+# =============================================================================
+# 17. WORKMANAGER — AutomixLibraryWorker
+#     WorkManager instancia Workers por nombre de clase (className en la DB interna)
+# =============================================================================
+-keep class com.music.musicflame.audio.AutomixLibraryWorker { *; }
+
+# =============================================================================
+# 18. VIEWMODEL — WrappedViewModel
+#     AndroidViewModel se instancia por reflexión vía ViewModelProvider.Factory
+# =============================================================================
+-keep class com.music.musicflame.wrapped.WrappedViewModel { *; }
+
+# =============================================================================
+# 19. ENUMS GUARDADOS POR .name EN SHAREDPREFS — clases específicas
+#     AnomalyType.valueOf(), ArtworkSource.valueOf(), PlaylistKind.valueOf(),
+#     AlbumArtShapeType.valueOf() — refuerzo explícito además de la regla 13
+# =============================================================================
+-keepnames class com.music.musicflame.data.AnomalyType
+-keepnames class com.music.musicflame.data.ArtworkSource
+-keepnames class com.music.musicflame.data.PlaybackContextTracker$PlaylistKind
+-keepnames class com.music.musicflame.AlbumArtShapeType
+
+# =============================================================================
+# 20. WEBVIEW — YoutubeVerifyWebView / YoutubePlayerScreen
+#     Sin @JavascriptInterface pero WebViewClient se subclasea: conservar métodos
+# =============================================================================
+-keepclassmembers class * extends android.webkit.WebViewClient {
+    public void onPageStarted(android.webkit.WebView, java.lang.String, android.graphics.Bitmap);
+    public void onPageFinished(android.webkit.WebView, java.lang.String);
+    public boolean shouldOverrideUrlLoading(android.webkit.WebView, android.webkit.WebResourceRequest);
+}

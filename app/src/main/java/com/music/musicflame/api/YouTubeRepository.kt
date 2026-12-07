@@ -27,7 +27,13 @@ object YouTubeRepository {
         synchronized(cache) {
             cache[key]?.takeIf { now - it.at < TTL_MS }?.let { return it.response }
         }
-        val response = RetrofitClient.instance.searchVideos(query = key)
+        val response = RetrofitClient.instance.searchVideos(
+            query = key,
+            type = "video",
+            videoCategoryId = "10",
+            videoDuration = "medium",
+            relevanceLanguage = "es"
+        )
         synchronized(cache) { cache[key] = Entry(now, response) }
         return response
     }

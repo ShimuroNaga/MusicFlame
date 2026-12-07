@@ -13,6 +13,9 @@ interface YouTubeApiService {
         @Query("part") part: String = "snippet",
         @Query("q") query: String,
         @Query("type") type: String = "video",
+        @Query("videoCategoryId") videoCategoryId: String = "10",      // 10 = Música
+        @Query("videoDuration") videoDuration: String = "medium",      // 4–20 min: descarta clips cortos y sets largos
+        @Query("relevanceLanguage") relevanceLanguage: String = "es",  // resultados más relevantes en español
         @Query("maxResults") maxResults: Int = 10,
         @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
     ): YouTubeResponse

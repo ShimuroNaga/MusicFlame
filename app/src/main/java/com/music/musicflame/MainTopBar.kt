@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -312,11 +316,39 @@ internal fun MainState.MainTopBar() {
                                 }
 
                                 Box(modifier = Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                                    // Autocompletar de YouTube: debounce de 300 ms; no se muestra al elegir una sugerencia.
+                                    var ytSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+                                    var searchFieldFocused by remember { mutableStateOf(false) }
+                                    var pickedSuggestion by remember { mutableStateOf<String?>(null) }
+                                    LaunchedEffect(searchQuery, searchMode) {
+                                        if (searchMode != SearchMode.YOUTUBE || searchQuery.isBlank() || searchQuery == pickedSuggestion) {
+                                            ytSuggestions = emptyList()
+                                            return@LaunchedEffect
+                                        }
+                                        delay(300)
+                                        ytSuggestions = com.music.musicflame.api.YouTubeSuggestRepository.suggest(searchQuery)
+                                    }
                                     if (searchQuery.isEmpty()) {
                                         val hintText = if (searchMode == SearchMode.LOCAL) stringResource(R.string.main_search_device_hint) else stringResource(R.string.main_search_youtube_hint)
                                         Text(hintText, fontSize = 14.sp, color = LocalAppTextColor.current.copy(alpha = 0.5f))
                                     }
-                                    BasicTextField(value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, textStyle = TextStyle(fontSize = 15.sp, color = LocalAppTextColor.current), cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth())
+                                    BasicTextField(value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, textStyle = TextStyle(fontSize = 15.sp, color = LocalAppTextColor.current), cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().onFocusChanged { searchFieldFocused = it.isFocused })
+                                    DropdownMenu(
+                                        expanded = searchMode == SearchMode.YOUTUBE && searchFieldFocused && ytSuggestions.isNotEmpty(),
+                                        onDismissRequest = { ytSuggestions = emptyList() },
+                                        properties = PopupProperties(focusable = false) // no le quita el foco/teclado al campo
+                                    ) {
+                                        ytSuggestions.forEach { suggestion ->
+                                            DropdownMenuItem(
+                                                text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                onClick = {
+                                                    pickedSuggestion = suggestion
+                                                    searchQuery = suggestion // dispara la búsqueda de SongScreen
+                                                    ytSuggestions = emptyList()
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
 
                                 IconButton(onClick = { if (searchQuery.isNotEmpty()) searchQuery = "" else isSearchActive = false }, modifier = Modifier.size(28.dp)) { Icon(Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp), tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant) }

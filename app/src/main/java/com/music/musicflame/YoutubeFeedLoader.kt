@@ -4,6 +4,7 @@ import com.music.musicflame.data.*
 import com.music.musicflame.ui.screens.*
 import kotlinx.coroutines.launch
 import com.music.musicflame.R
+import com.music.musicflame.api.bestUrl
 
 internal fun MainState.fetchInitialYoutubeVideos() {
     coroutineScope.launch {
@@ -16,7 +17,7 @@ internal fun MainState.fetchInitialYoutubeVideos() {
                     id = realVideoId.hashCode().toLong(),
                     title = item.snippet?.title ?: context.getString(R.string.yt_untitled),
                     artist = item.snippet?.channelTitle ?: context.getString(R.string.common_unknown),
-                    albumArtUri = item.snippet?.thumbnails?.high?.url ?: "",
+                    albumArtUri = item.snippet?.thumbnails?.bestUrl() ?: "",
                     path = "",
                     dateAdded = 0L,
                     duration = 0L,

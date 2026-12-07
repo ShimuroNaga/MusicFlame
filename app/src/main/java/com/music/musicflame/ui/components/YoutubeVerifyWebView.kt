@@ -1,6 +1,8 @@
 package com.music.musicflame.ui.components
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.MutableContextWrapper
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -112,7 +114,7 @@ fun YoutubeVerifyWebView(
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    WebView(ctx).apply {
+                    (YoutubeVerifyWebViewWarmup.consume(ctx) ?: WebView(ctx)).apply {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.userAgentString = settings.userAgentString +
@@ -171,6 +173,29 @@ fun YoutubeVerifyWebView(
                 }
             )
         }
+    }
+}
+
+/**
+ * Precalienta un WebView (inicializa el motor de Chromium) para que abrir la búsqueda manual de YouTube no
+ * tenga que pagar ese costo. Se crea con un MutableContextWrapper sobre el contexto de la aplicación y, al
+ * consumirlo, se le cambia el contexto base al de la pantalla (así los diálogos/menús del WebView funcionan).
+ */
+object YoutubeVerifyWebViewWarmup {
+    private var warmWebView: WebView? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    fun prewarm(context: Context) {
+        if (warmWebView != null) return
+        warmWebView = WebView(MutableContextWrapper(context.applicationContext)).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+        }
+    }
+
+    fun consume(activityContext: Context): WebView? = warmWebView?.also {
+        warmWebView = null
+        (it.context as? MutableContextWrapper)?.baseContext = activityContext
     }
 }
 

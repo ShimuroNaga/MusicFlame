@@ -72,6 +72,12 @@ class MainActivity : ComponentActivity() {
         com.music.musicflame.data.SongCustomizationRepository.preload(this)
         com.music.musicflame.data.MomentsRepository.preload(this)
         com.music.musicflame.data.FavoritesRepository.preload(this)
+        // Precalienta el WebView de la búsqueda manual de YouTube cuando el hilo principal queda libre
+        // (después del primer frame), para no retrasar el arranque.
+        android.os.Looper.myQueue().addIdleHandler {
+            com.music.musicflame.ui.components.YoutubeVerifyWebViewWarmup.prewarm(this)
+            false
+        }
         lifecycleScope.launch {
             com.music.musicflame.data.SongLibraryHolder.refreshIfPermitted(this@MainActivity)
         }

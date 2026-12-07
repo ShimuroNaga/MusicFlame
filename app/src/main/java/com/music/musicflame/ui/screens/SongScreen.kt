@@ -50,6 +50,7 @@ import com.music.musicflame.ui.components.SongListSkeleton
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import com.music.musicflame.api.bestUrl
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -375,7 +376,7 @@ fun SongsScreen(
                                 id = realVideoId.hashCode().toLong(),
                                 title = item.snippet?.title ?: context.getString(R.string.yt_untitled),
                                 artist = item.snippet?.channelTitle ?: context.getString(R.string.common_unknown),
-                                albumArtUri = item.snippet?.thumbnails?.high?.url ?: "",
+                                albumArtUri = item.snippet?.thumbnails?.bestUrl() ?: "",
                                 path = "",
                                 dateAdded = 0L,
                                 duration = 0L,

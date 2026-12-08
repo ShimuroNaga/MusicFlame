@@ -24,6 +24,18 @@ class JarvisBrainTest {
         assertEquals(JarvisTool.RESUME, JarvisBrain.quickPlan("continúa")!!.calls[0].tool)
     }
 
+    @Test fun quickPlan_ignora_wake_word_y_cortesias() {
+        assertEquals(JarvisTool.PAUSE, JarvisBrain.quickPlan("Oye Jarvis, pausa")!!.calls[0].tool)
+        assertEquals(JarvisTool.PAUSE, JarvisBrain.quickPlan("pausa la música por favor")!!.calls[0].tool)
+        assertEquals(JarvisTool.NEXT, JarvisBrain.quickPlan("hey Jarvis next please")!!.calls[0].tool)
+        assertEquals(15, JarvisBrain.quickPlan("oye Jarvis apaga la música en 15 minutos por favor")!!.calls[0].value)
+        assertEquals(15, JarvisBrain.quickPlan("oye Jarvis apágate en 15 min por favor")!!.calls[0].value)
+    }
+
+    @Test fun quickPlan_orden_larga_sigue_sin_atajo() {
+        assertEquals(null, JarvisBrain.quickPlan("pon una canción que hable del volumen 3 de la playlist de mi hermano por favor gracias"))
+    }
+
     @Test fun quickPlan_temporizador_y_volumen() {
         val sleep = JarvisBrain.quickPlan("apágate en 30 min")!!.calls[0]
         assertEquals(JarvisTool.SLEEP_TIMER, sleep.tool)

@@ -22,7 +22,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Collections
@@ -47,6 +53,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - Las escrituras actualizan la copia en memoria al instante y se guardan en DataStore en segundo
  *    plano, en orden.
  *  - Los listeners (OnChangeListener) siguen funcionando igual (Theme.kt, AiChatScreen, servicio...).
+ *  - Para ajustes NUEVOS usa los Flow (booleanFlow, intFlow, observe...) y colécalos en la UI con
+ *    collectAsState(): las lecturas síncronas quedan solo para código sin UI (servicio, widgets).
  *  - Si DataStore NO se puede inicializar (error de disco, migración fallida...), la app NO crashea:
  *    sigue usando el archivo viejo SharedPreferences (que no se borra hasta que la copia termina bien)
  *    y reintenta en el siguiente arranque.
@@ -82,6 +90,12 @@ class SettingsStore private constructor(private val appContext: Context) {
     private val writeQueue = Channel<List<WriteOp>>(Channel.UNLIMITED)
 
     private val listeners = CopyOnWriteArraySet<OnChangeListener>()
+
+    /**
+     * Contador que sube con cada escritura (de DataStore o del archivo viejo). Es un StateFlow
+     * (conflado, nunca pierde el último valor), y sobre él se montan los Flow de [observe].
+     */
+    private val changeVersion = MutableStateFlow(0L)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // ---------------------------------------------------------------- carga inicial
@@ -203,6 +217,30 @@ class SettingsStore private constructor(private val appContext: Context) {
     @Suppress("UNCHECKED_CAST")
     fun getStringSet(key: String, defValues: Set<String>?): Set<String>? =
         if (useDs(key)) (mem[key] as? Set<String>) ?: defValues else sp.getStringSet(key, defValues)
+
+    // ---------------------------------------------------------------- lecturas reactivas (Flow)
+    //
+    // API recomendada para ajustes NUEVOS: la UI los colecta con collectAsState() y se actualiza sola.
+    // La lectura corre en Dispatchers.IO, así que nunca bloquea el hilo principal (ni siquiera si la
+    // carga inicial de DataStore todavía no terminó: awaitLoaded() espera ahí, fuera de Main).
+    // Emite el valor actual al colectar y luego solo cuando cambia de verdad.
+
+    /** Flow genérico: vuelve a ejecutar [read] tras cada escritura y emite solo si el valor cambió. */
+    fun <T> observe(read: SettingsStore.() -> T): Flow<T> =
+        changeVersion
+            .map { read() }
+            .flowOn(Dispatchers.IO)
+            .distinctUntilChanged()
+
+    fun booleanFlow(key: String, defValue: Boolean): Flow<Boolean> = observe { getBoolean(key, defValue) }
+
+    fun intFlow(key: String, defValue: Int): Flow<Int> = observe { getInt(key, defValue) }
+
+    fun longFlow(key: String, defValue: Long): Flow<Long> = observe { getLong(key, defValue) }
+
+    fun floatFlow(key: String, defValue: Float): Flow<Float> = observe { getFloat(key, defValue) }
+
+    fun stringFlow(key: String, defValue: String?): Flow<String?> = observe { getString(key, defValue) }
 
     fun contains(key: String): Boolean =
         if (useDs(key)) mem.containsKey(key) else sp.contains(key)
@@ -343,6 +381,7 @@ class SettingsStore private constructor(private val appContext: Context) {
             if (commit) ok = spEditor.commit() else spEditor.apply()
         }
         notifyChanged(changed)
+        changeVersion.update { it + 1 }   // despierta a los Flow de observe()
         return ok
     }
 

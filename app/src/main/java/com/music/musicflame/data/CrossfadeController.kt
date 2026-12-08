@@ -354,7 +354,7 @@ class CrossfadeController(
         }
     }
 
-    private val mainAnalytics = analyticsFor("principal")
+    private val mainAnalytics = FadeAnalytics("principal")
 
     init {
         player.addListener(playerListener)
@@ -445,8 +445,12 @@ class CrossfadeController(
         publishStatus("Último fundido: $report")
     }
 
-    /** Escucha de bajo nivel de un reproductor: detecta cortes de audio y saltos durante el fundido. */
-    private fun analyticsFor(who: String): AnalyticsListener = object : AnalyticsListener {
+    /**
+     * Escucha de bajo nivel de un reproductor: detecta cortes de audio y saltos durante el fundido.
+     * Una sola implementación para ambos reproductores; [who] solo etiqueta los eventos
+     * ("principal" / "cola"), así que cambiar el diagnóstico se hace en un único lugar.
+     */
+    private inner class FadeAnalytics(private val who: String) : AnalyticsListener {
         private var bufferingSince = 0L
 
         override fun onAudioUnderrun(
@@ -627,7 +631,7 @@ class CrossfadeController(
                     null
                 }
             }
-            t.addAnalyticsListener(analyticsFor("cola"))
+            t.addAnalyticsListener(FadeAnalytics("cola"))
             t.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     Log.w(TAG, "La cola falló, esta canción pasa sin fundido", error)

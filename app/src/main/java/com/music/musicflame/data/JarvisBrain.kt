@@ -96,11 +96,11 @@ object JarvisBrain {
         RE_SEP.replace(RE_MARKS.replace(Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD), ""), " ").trim()
 
     // ---------- Atajos sin IA (instantáneos, 0 tokens, funcionan sin internet) ----------
-    private val RE_PAUSE = Regex("^(pon )?(pausa|pausar|pause|detente|deten la musica|para la musica|stop|stop the music|pare|parar|pare a musica|parar a musica|pausa a musica|pausar a musica)$")
+    private val RE_PAUSE = Regex("^(pon )?(pausa|pausar|pausa la musica|pausa la cancion|pausa musica|pause|detente|deten la musica|para la musica|stop|stop the music|pare|parar|pare a musica|parar a musica|pausa a musica|pausar a musica)$")
     private val RE_RESUME = Regex("^(continua|continuar|reanuda|reanudar|resume|play|reproduce|dale play|sigue|continue|retoma|retomar|toca|tocar|toque|da play|de play|segue)$")
     private val RE_NEXT = Regex("^(siguiente|sig|next|skip|salta|saltar|siguiente cancion|next song|salta la cancion|skip song|proxima|proximo|proxima musica|proxima faixa|pula|pule|pular|pula a musica|pular musica|avanca|avancar)$")
     private val RE_PREV = Regex("^(anterior|previous|atras|cancion anterior|previous song|regresa|voltar|volta|volte|musica anterior|faixa anterior|volta a musica)$")
-    private val RE_SLEEP = Regex("(apagate|apaga|duermete|temporizador|sleep timer|sleep|apagar|desligar|desliga|desligue|dormir|durma|timer)( en| de| a los| in| for| em| daqui a| daqui| por)? (\\d{1,3}) ?(min|minuto|minutos|m|minutes)")
+    private val RE_SLEEP = Regex("(apagate|apaga|duermete|temporizador|sleep timer|sleep|apagar|desligar|desliga|desligue|dormir|durma|timer)(?: la musica| a musica| la cancion| the music| music)?( en| de| a los| in| for| em| daqui a| daqui| por)? (\\d{1,3}) ?(min|minuto|minutos|m|minutes)")
     private val RE_SLEEP_OFF = Regex("(cancela|quita|apaga|cancel|stop|cancelar|cancele|remove|remova|desativa|desative|desativar|para|pare) (el |o |a )?(temporizador|sleep timer|timer)")
     private val RE_VOL_SET = Regex("(volumen|volume) (al |a |to |at |ao |em |para |no |na )?(\\d{1,3})")
     private val RE_VOL_UP = Regex("^(sube|subele|sube el volumen|subele al volumen|aumenta el volumen|volume up|turn it up|louder|aumenta|aumentar|aumente|aumenta o volume|aumente o volume|sobe|suba|sobe o volume|suba o volume|mais alto|mais volume)$")
@@ -148,7 +148,7 @@ object JarvisBrain {
         val lists = RE_MK_LISTS.findAll(f).mapNotNull { numOf(it.groupValues[1]) }.firstOrNull() ?: 1
         val count = perList.coerceIn(1, MAX_SONGS_PER_CALL)
         val n = if (browse) 1 else lists.coerceIn(1, 4)
-        val base = if (browse) (if (lang == "en") "My picks" else if (lang == "pt") "Minha seleção" else "Mi selección") else if (lang == "en") "Random mix" else if (lang == "pt") "Mix aleatório" else "Mezcla aleatoria"
+        val base = JarvisStrings(lang)(if (browse) Msg.PLAYLIST_NAME_PICKS else Msg.PLAYLIST_NAME_RANDOM)
         val calls = (1..n).map { i ->
             JarvisCall(
                 JarvisTool.CREATE_PLAYLIST,
@@ -190,8 +190,17 @@ object JarvisBrain {
         return JarvisPlan(null, listOf(call))
     }
 
+    // Muletillas que no cambian la orden: "oye Jarvis ..." al inicio y "... por favor" al final. Se quitan ANTES
+    // de medir el largo, así el tope de 60 caracteres se aplica a la orden real y no a la cortesía.
+    // (Con una orden larga el tope sigue protegiendo: RE_SLEEP / RE_VOL_SET usan containsMatchIn.)
+    private val RE_LEAD = Regex("^(?:(?:oye|hey|ey|ei|ok|okay|hola|fala|e ai) )?(?:jarvis|yarvis)(?: |$)")
+    private val RE_TAIL = Regex("(?: (?:por favor|porfa|porfavor|please|pls|pf|ahora|agora|now|jarvis|gracias|obrigado|obrigada|thanks|thank you))+$")
+
+    /** Quita wake word inicial y cortesías finales de un texto ya normalizado con [fold]. */
+    fun stripFiller(f: String): String = RE_TAIL.replace(RE_LEAD.replace(f, ""), "").trim()
+
     fun quickPlan(text: String): JarvisPlan? {
-        val f = fold(text)
+        val f = stripFiller(fold(text))
         if (f.isEmpty() || f.length > 60) return null
         val call: JarvisCall? = when {
             RE_PAUSE.matches(f) -> JarvisCall(JarvisTool.PAUSE)
@@ -264,23 +273,22 @@ object JarvisBrain {
 
     // ---------- Confirmaciones ----------
     fun confirmQuestion(steps: List<JarvisStep>, lang: String): String? {
-        val en = lang == "en"
-        val pt = lang == "pt"
+        val str = JarvisStrings(lang)
         val parts = ArrayList<String>()
         for (s in steps) {
             if (s.problem != null) continue
             val n = s.songs.size
             when (s.call.tool) {
-                JarvisTool.UNFAVORITE -> if (n >= 3) parts += if (en) "remove $n songs from favorites" else if (pt) "remover $n músicas dos favoritos" else "quitar $n canciones de favoritos"
+                JarvisTool.UNFAVORITE -> if (n >= 3) parts += str(Msg.CONFIRM_UNFAV, n)
                 JarvisTool.REMOVE_FROM_PLAYLIST -> if (n >= 3)
-                    parts += if (en) "remove $n songs from «${s.label}»" else if (pt) "remover $n músicas de «${s.label}»" else "quitar $n canciones de «${s.label}»"
-                JarvisTool.FAVORITE -> if (n >= 15) parts += if (en) "mark $n songs as favorites" else if (pt) "marcar $n músicas como favoritas" else "marcar $n canciones como favoritas"
+                    parts += str(Msg.CONFIRM_REMOVE, n, s.label)
+                JarvisTool.FAVORITE -> if (n >= 15) parts += str(Msg.CONFIRM_FAV, n)
                 else -> {}
             }
         }
         if (parts.isEmpty()) return null
         val list = parts.joinToString(", ")
-        return if (en) "That changes a lot at once: $list. Shall I go ahead?" else if (pt) "Isso muda várias coisas de uma vez: $list. Posso fazer?" else "Esto cambia varias cosas a la vez: $list. ¿Lo hago?"
+        return str(Msg.CONFIRM_WRAP, list)
     }
 
     // ---------- Resolver contra la biblioteca real ----------
@@ -356,14 +364,13 @@ object JarvisBrain {
     // ---------- Preparar y ejecutar ----------
     suspend fun prepare(ctx: Context, lang: String, calls: List<JarvisCall>, nowId: Long?): List<JarvisStep> =
         withContext(Dispatchers.Default) {
-            val en = lang == "en"
-            val pt = lang == "pt"
+            val str = JarvisStrings(lang)
             val library = SongLibraryHolder.songs
             val stats = StatsRepository(ctx).getAllStats()
             val favIds = FavoritesRepository(ctx).getAllFavoriteIds()
             val steps = ArrayList<JarvisStep>()
 
-            fun missing(what: String?) = if (en) "I couldn't find «${what ?: "?"}» in your library." else if (pt) "Não encontrei «${what ?: "?"}» na sua biblioteca." else "No encontré «${what ?: "?"}» en tu biblioteca."
+            fun missing(what: String?) = str(Msg.NOT_FOUND, what ?: "?")
 
             for (c in calls) {
                 when (c.tool) {
@@ -374,8 +381,8 @@ object JarvisBrain {
                         if (r.songs.isEmpty()) {
                             val q = sel?.query ?: sel?.theme ?: c.name
                             val msg = if (r.candidates.isNotEmpty())
-                                (if (en) "I couldn't find exactly «$q». Maybe one of these?" else if (pt) "Não encontrei exatamente «$q». Será que é alguma destas?" else "No encontré exactamente «$q». ¿Será alguna de estas?")
-                            else if (sel?.source != null) (if (en) "I found no songs for that in your library." else if (pt) "Não encontrei músicas para isso na sua biblioteca." else "No encontré canciones para eso en tu biblioteca.")
+                                str(Msg.NOT_EXACT, q)
+                            else if (sel?.source != null) str(Msg.NO_SONGS_FOR_THAT)
                             else missing(q)
                             steps += JarvisStep(c, candidates = r.candidates, problem = msg)
                         } else {
@@ -413,8 +420,8 @@ object JarvisBrain {
                         val list = findList(ctx, q)
                         val songs = list?.ids?.mapNotNull { id -> library.firstOrNull { it.id == id } } ?: emptyList()
                         val shuffled = if (c.shuffle || c.songs?.shuffle == true) songs.shuffled() else songs
-                        steps += if (list == null) JarvisStep(c, problem = if (en) "I don't see a playlist called «$q»." else if (pt) "Não vejo uma playlist chamada «$q»." else "No veo una playlist llamada «$q».")
-                        else if (shuffled.isEmpty()) JarvisStep(c, problem = if (en) "«${list.name}» has no playable songs yet." else if (pt) "«${list.name}» ainda não tem músicas para tocar." else "«${list.name}» aún no tiene canciones para reproducir.")
+                        steps += if (list == null) JarvisStep(c, problem = str(Msg.NO_PLAYLIST_NAMED, q))
+                        else if (shuffled.isEmpty()) JarvisStep(c, problem = str(Msg.PLAYLIST_EMPTY, list.name))
                         else JarvisStep(c, songs = shuffled, label = list.name)
                     }
                     JarvisTool.CREATE_PLAYLIST -> {
@@ -430,15 +437,15 @@ object JarvisBrain {
                         } else if (r.songs.isEmpty()) {
                             val candIds = r.candidates.map { it.id }.toHashSet()
                             val all = r.candidates + rest.filter { it.id !in candIds }
-                            JarvisStep(c, candidates = all, label = name, problem = if (en) "I found no songs to build «$name»." else if (pt) "Não encontrei músicas para montar «$name»." else "No encontré canciones para armar «$name».")
+                            JarvisStep(c, candidates = all, label = name, problem = str(Msg.NO_SONGS_TO_BUILD, name))
                         } else JarvisStep(c, songs = r.songs, extra = rest, label = name)
                     }
                     JarvisTool.ADD_TO_PLAYLIST, JarvisTool.REMOVE_FROM_PLAYLIST -> {
                         val list = findList(ctx, c.playlist ?: c.name)
                         if (list == null || list.editableId == null) {
                             steps += JarvisStep(c, problem = if (list == null)
-                                (if (en) "I don't see a playlist called «${c.playlist ?: c.name}»." else if (pt) "Não vejo uma playlist chamada «${c.playlist ?: c.name}»." else "No veo una playlist llamada «${c.playlist ?: c.name}».")
-                            else (if (en) "«${list.name}» can't be edited by hand." else if (pt) "«${list.name}» não pode ser editada manualmente." else "«${list.name}» no se puede editar a mano."))
+                                str(Msg.NO_PLAYLIST_NAMED, c.playlist ?: c.name)
+                            else str(Msg.PLAYLIST_NOT_EDITABLE, list.name))
                         } else {
                             val r = resolveSongs(c.songs, library, stats, favIds, nowId, list, 10)
                             val songs = if (c.tool == JarvisTool.REMOVE_FROM_PLAYLIST) r.songs.filter { it.id in list.ids } else r.songs
@@ -449,19 +456,19 @@ object JarvisBrain {
                     JarvisTool.RENAME_PLAYLIST -> {
                         val list = findList(ctx, c.playlist)
                         val newName = c.name?.trim()?.take(40)
-                        steps += if (list == null) JarvisStep(c, problem = if (en) "I don't see a playlist called «${c.playlist}»." else if (pt) "Não vejo uma playlist chamada «${c.playlist}»." else "No veo una playlist llamada «${c.playlist}».")
-                        else if (list.editableId == null) JarvisStep(c, problem = if (en) "«${list.name}» can't be renamed." else if (pt) "«${list.name}» não pode ser renomeada." else "«${list.name}» no se puede renombrar.")
-                        else if (newName.isNullOrBlank()) JarvisStep(c, problem = if (en) "What should the new name be?" else if (pt) "Como você quer que se chame?" else "¿Cómo quieres que se llame?")
+                        steps += if (list == null) JarvisStep(c, problem = str(Msg.NO_PLAYLIST_NAMED, c.playlist))
+                        else if (list.editableId == null) JarvisStep(c, problem = str(Msg.PLAYLIST_NOT_RENAMEABLE, list.name))
+                        else if (newName.isNullOrBlank()) JarvisStep(c, problem = str(Msg.ASK_NEW_NAME))
                         else JarvisStep(c, label = newName, playlistId = list.editableId)
                     }
                     JarvisTool.EQ_PRESET -> {
                         val name = com.music.musicflame.audio.EqVoice.findPreset(ctx, c.name)
-                        steps += if (name == null) JarvisStep(c, problem = if (en) "I don't have an equalizer preset called «${c.name}»." else if (pt) "Não tenho um preset de equalizador chamado «${c.name}»." else "No tengo un preset de ecualizador llamado «${c.name}».")
+                        steps += if (name == null) JarvisStep(c, problem = str(Msg.EQ_PRESET_UNKNOWN, c.name))
                         else JarvisStep(c, label = name)
                     }
                     JarvisTool.EQ_BAND -> {
                         val ok = com.music.musicflame.audio.EqVoice.BAND_IDS.contains(c.name?.trim()?.lowercase())
-                        steps += if (ok) JarvisStep(c) else JarvisStep(c, problem = if (en) "Which band: bass, low mids, mids, high mids or treble?" else if (pt) "Qual banda: graves, médios graves, médios, médios agudos ou agudos?" else "¿Qué banda: graves, medios graves, medios, medios agudos o agudos?")
+                        steps += if (ok) JarvisStep(c) else JarvisStep(c, problem = str(Msg.EQ_BAND_ASK))
                     }
                     JarvisTool.SONG_TITLE, JarvisTool.SONG_COVER -> {
                         // La canción objetivo es la que dijo el usuario o, si no dijo ninguna, la que suena.
@@ -469,14 +476,14 @@ object JarvisBrain {
                         val r = resolveSongs(sel, library, stats, favIds, nowId, null, 1)
                         val target = r.songs.firstOrNull()
                         if (target == null) {
-                            steps += JarvisStep(c, problem = if (sel.source == "now_playing") (if (en) "Nothing is playing right now." else if (pt) "Agora não está tocando nada." else "Ahora mismo no suena nada.") else missing(sel.query))
+                            steps += JarvisStep(c, problem = if (sel.source == "now_playing") str(Msg.NOTHING_NOW_PLAYING) else missing(sel.query))
                         } else if (c.tool == JarvisTool.SONG_COVER && c.direction != "reset") {
                             // songs = [canción a cambiar, canción de la que se copia la carátula]
                             val src = c.name?.let { AiLibraryContext.findSong(it, library) }
                             steps += if (src == null) JarvisStep(c, problem = missing(c.name))
                             else JarvisStep(c, songs = listOf(target, src))
                         } else if (c.tool == JarvisTool.SONG_TITLE && c.direction != "reset" && c.name.isNullOrBlank()) {
-                            steps += JarvisStep(c, problem = if (en) "What should the new title be?" else if (pt) "Como você quer que se chame?" else "¿Cómo quieres que se llame?")
+                            steps += JarvisStep(c, problem = str(Msg.ASK_NEW_TITLE))
                         } else steps += JarvisStep(c, songs = listOf(target), label = c.name?.trim()?.take(80))
                     }
                     else -> steps += JarvisStep(c)   // controles del reproductor: no necesitan canciones
@@ -485,194 +492,236 @@ object JarvisBrain {
             steps
         }
 
-    suspend fun execute(
-        ctx: Context, lang: String, steps: List<JarvisStep>,
-        player: MusicPlayerManager?, play: (Song, List<Song>) -> Unit
-    ): JarvisOutcome {
-        val en = lang == "en"
-        val pt = lang == "pt"
+    /** Estado mutable compartido por los ejecutores de cada herramienta durante un execute(). */
+    private class ExecState(
+        val ctx: Context,
+        lang: String,
+        val player: MusicPlayerManager?,
+        val play: (Song, List<Song>) -> Unit
+    ) {
+        /** Textos en el idioma activo: `st.s(Msg.X, args...)`. */
+        private val strings = JarvisStrings(lang)
+        fun s(msg: Msg, vararg args: Any?): String = strings(msg, *args)
+
         val lines = ArrayList<String>()
         val ids = LinkedHashSet<Long>()
         var plChanged = false
 
+        /** Devuelve el reproductor o deja el aviso de error y devuelve null. */
+        fun playerOrNotice(): MusicPlayerManager? {
+            if (player == null) lines += s(Msg.NO_PLAYER)
+            return player
+        }
+    }
+
+    suspend fun execute(
+        ctx: Context, lang: String, steps: List<JarvisStep>,
+        player: MusicPlayerManager?, play: (Song, List<Song>) -> Unit
+    ): JarvisOutcome {
+        val st = ExecState(ctx, lang, player, play)
         for (s in steps) {
             if (s.problem != null) {
-                lines += s.problem; ids += s.candidates.map { it.id }; continue
+                st.lines += s.problem; st.ids += s.candidates.map { it.id }; continue
             }
             try {
-                when (s.call.tool) {
-                    JarvisTool.PLAY_SONG, JarvisTool.PLAY_ARTIST, JarvisTool.PLAY_ALBUM, JarvisTool.PLAY_GENRE,
-                    JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_SELECTION -> {
-                        val first = s.songs.firstOrNull()
-                        if (first == null) { lines += if (en) "Nothing to play." else if (pt) "Não há nada para tocar." else "No hay nada que reproducir."; continue }
-                        withContext(Dispatchers.Main) { play(first, s.songs) }
-                        lines += when (s.call.tool) {
-                            JarvisTool.PLAY_SONG -> if (en) "Playing «${first.title}» by ${first.artist}" else if (pt) "Tocando «${first.title}» de ${first.artist}" else "Reproduciendo «${first.title}» de ${first.artist}"
-                            else -> if (en) "Playing ${s.label ?: "your selection"} (${s.songs.size} songs)" else if (pt) "Tocando ${s.label ?: "sua seleção"} (${s.songs.size} músicas)" else "Reproduciendo ${s.label ?: "tu selección"} (${s.songs.size} canciones)"
-                        }
-                    }
-                    JarvisTool.QUEUE_NEXT, JarvisTool.QUEUE_ADD -> {
-                        val p = player
-                        if (p == null) { lines += if (en) "I couldn't reach the player." else if (pt) "Não consegui acessar o player." else "No pude acceder al reproductor."; continue }
-                        val idle = p.currentSong.value == null
-                        withContext(Dispatchers.Main) {
-                            if (idle) play(s.songs.first(), s.songs)
-                            else if (s.call.tool == JarvisTool.QUEUE_NEXT) p.playNext(s.songs) else p.addToQueue(s.songs)
-                        }
-                        val what = if (s.songs.size == 1) "«${s.songs[0].title}»" else (if (en) "${s.songs.size} songs" else if (pt) "${s.songs.size} músicas" else "${s.songs.size} canciones")
-                        lines += if (idle) (if (en) "Nothing was playing, so I started $what" else if (pt) "Não estava tocando nada, então coloquei $what" else "No sonaba nada, así que puse $what")
-                        else if (s.call.tool == JarvisTool.QUEUE_NEXT) (if (en) "$what will play next" else if (pt) "$what toca em seguida" else "$what sonará después")
-                        else (if (en) "Added $what to the queue" else if (pt) "Adicionei $what à fila" else "Agregué $what a la cola")
-                    }
-                    JarvisTool.FAVORITE, JarvisTool.UNFAVORITE -> withContext(Dispatchers.IO) {
-                        val repo = FavoritesRepository(ctx)
-                        val add = s.call.tool == JarvisTool.FAVORITE
-                        var changed = 0
-                        for (song in s.songs) {
-                            if (repo.isFavorite(song.id) != add) { if (add) repo.addFavorite(song.id) else repo.removeFavorite(song.id); changed++ }
-                        }
-                        val same = s.songs.size - changed
-                        val tail = if (same > 0) (if (en) " ($same already were)" else if (pt) " ($same já estavam assim)" else " ($same ya estaban así)") else ""
-                        lines += if (add) (if (en) "Marked $changed song(s) as favorites$tail" else if (pt) "Marquei $changed música(s) como favorita(s)$tail" else "Marqué $changed canción(es) como favoritas$tail")
-                        else (if (en) "Removed $changed song(s) from favorites$tail" else if (pt) "Removi $changed música(s) dos favoritos$tail" else "Quité $changed canción(es) de favoritos$tail")
-                        if (s.songs.size <= 5) ids += s.songs.map { it.id }
-                        Unit
-                    }
-                    JarvisTool.CREATE_PLAYLIST -> withContext(Dispatchers.IO) {
-                        val created = PlaylistRepository(ctx).createPlaylistWithSongs(s.label ?: "MusicFlame", s.songs.map { it.id })
-                        plChanged = true
-                        lines += if (en) "Created «${created.name}» with ${created.songIds.size} songs" else if (pt) "Criei «${created.name}» com ${created.songIds.size} músicas" else "Creé «${created.name}» con ${created.songIds.size} canciones"
-                        ids += s.songs.take(8).map { it.id }
-                        Unit
-                    }
-                    JarvisTool.ADD_TO_PLAYLIST -> withContext(Dispatchers.IO) {
-                        val repo = PlaylistRepository(ctx)
-                        s.songs.forEach { repo.addSongToPlaylist(s.playlistId!!, it.id) }
-                        plChanged = true
-                        lines += if (en) "Added ${s.songs.size} song(s) to «${s.label}»" else if (pt) "Adicionei ${s.songs.size} música(s) a «${s.label}»" else "Agregué ${s.songs.size} canción(es) a «${s.label}»"
-                        Unit
-                    }
-                    JarvisTool.REMOVE_FROM_PLAYLIST -> withContext(Dispatchers.IO) {
-                        PlaylistRepository(ctx).removeSongsFromPlaylist(s.playlistId!!, s.songs.map { it.id }.toSet())
-                        plChanged = true
-                        lines += if (en) "Removed ${s.songs.size} song(s) from «${s.label}» (the files stay untouched)" else if (pt) "Removi ${s.songs.size} música(s) de «${s.label}» (os arquivos não são mexidos)" else "Quité ${s.songs.size} canción(es) de «${s.label}» (los archivos no se tocan)"
-                        Unit
-                    }
-                    JarvisTool.PAUSE, JarvisTool.RESUME, JarvisTool.NEXT, JarvisTool.PREVIOUS,
-                    JarvisTool.SLEEP_TIMER, JarvisTool.CANCEL_SLEEP_TIMER -> {
-                        val p = player
-                        if (p == null) { lines += if (en) "I couldn't reach the player." else if (pt) "Não consegui acessar o player." else "No pude acceder al reproductor."; continue }
-                        withContext(Dispatchers.Main) {
-                            when (s.call.tool) {
-                                JarvisTool.PAUSE -> { p.pause(); lines += if (en) "Paused" else if (pt) "Em pausa" else "En pausa" }
-                                JarvisTool.RESUME -> {
-                                    if (p.currentSong.value == null) lines += if (en) "Nothing is loaded yet. Tell me what to play." else if (pt) "Ainda não há nada carregado. Diga o que tocar." else "Aún no hay nada cargado. Dime qué reproducir."
-                                    else { if (!p.isPlayingState.value) p.togglePlayPause(); lines += if (en) "Playing" else if (pt) "Tocando" else "Reproduciendo" }
-                                }
-                                JarvisTool.NEXT -> { p.skipNext(); lines += if (en) "Next song" else if (pt) "Próxima música" else "Siguiente canción" }
-                                JarvisTool.PREVIOUS -> { p.skipPrevious(); lines += if (en) "Previous song" else if (pt) "Música anterior" else "Canción anterior" }
-                                JarvisTool.SLEEP_TIMER -> {
-                                    val m = (s.call.value ?: 0).coerceIn(1, 600)
-                                    p.startSleepTimer(m)
-                                    lines += if (en) "I'll stop the music in $m min" else if (pt) "Vou desligar em $m min" else "Me apago en $m min"
-                                }
-                                else -> { p.cancelSleepTimer(); lines += if (en) "Sleep timer cancelled" else if (pt) "Timer cancelado" else "Temporizador cancelado" }
-                            }
-                            Unit
-                        }
-                    }
-                    JarvisTool.RENAME_PLAYLIST -> withContext(Dispatchers.IO) {
-                        PlaylistRepository(ctx).renamePlaylist(s.playlistId!!, s.label!!)
-                        plChanged = true
-                        lines += if (en) "Renamed it to «${s.label}»" else if (pt) "Renomeei para «${s.label}»" else "La renombré a «${s.label}»"
-                        Unit
-                    }
-                    JarvisTool.REPEAT, JarvisTool.SHUFFLE_MODE -> {
-                        val p = player
-                        if (p == null) { lines += if (en) "I couldn't reach the player." else if (pt) "Não consegui acessar o player." else "No pude acceder al reproductor."; continue }
-                        withContext(Dispatchers.Main) {
-                            val cur = p.cycleMode.value
-                            var shuffle = cur == PlaybackCycle.SHUFFLE || cur == PlaybackCycle.SHUFFLE_REPEAT_ALL
-                            var rep = when (cur) {
-                                PlaybackCycle.REPEAT_ALL, PlaybackCycle.SHUFFLE_REPEAT_ALL -> "all"
-                                PlaybackCycle.REPEAT_ONE -> "one"
-                                else -> "off"
-                            }
-                            if (s.call.tool == JarvisTool.SHUFFLE_MODE) shuffle = s.call.direction != "off"
-                            else rep = when (s.call.direction) { "one" -> "one"; "off" -> "off"; else -> "all" }
-                            val target = when {
-                                rep == "one" -> PlaybackCycle.REPEAT_ONE
-                                rep == "all" && shuffle -> PlaybackCycle.SHUFFLE_REPEAT_ALL
-                                rep == "all" -> PlaybackCycle.REPEAT_ALL
-                                shuffle -> PlaybackCycle.SHUFFLE
-                                else -> PlaybackCycle.NORMAL
-                            }
-                            p.setCycleMode(target)
-                            lines += if (s.call.tool == JarvisTool.SHUFFLE_MODE) (if (shuffle) (if (en) "Shuffle on" else if (pt) "Aleatório ativado" else "Mezclar activado") else (if (en) "Shuffle off" else if (pt) "Aleatório desativado" else "Mezclar desactivado"))
-                            else when (rep) {
-                                "one" -> if (en) "Repeating this song" else if (pt) "Repetindo esta música" else "Repitiendo esta canción"
-                                "all" -> if (en) "Repeating the list" else if (pt) "Repetindo a lista" else "Repitiendo la lista"
-                                else -> if (en) "Repeat off" else if (pt) "Repetição desativada" else "Repetir desactivado"
-                            }
-                            Unit
-                        }
-                    }
-                    JarvisTool.EQ_PRESET -> {
-                        com.music.musicflame.audio.EqVoice.applyPreset(ctx, s.label)
-                        lines += if (en) "Equalizer set to ${s.label}" else if (pt) "Equalizador em ${s.label}" else "Ecualizador en ${s.label}"
-                    }
-                    JarvisTool.EQ_BAND -> {
-                        val up = s.call.direction != "down"
-                        com.music.musicflame.audio.EqVoice.nudgeBand(ctx, s.call.name, up)
-                        lines += if (en) "${if (up) "Raised" else "Lowered"} the ${s.call.name?.replace('_', ' ')} band" else if (pt) "${if (up) "Aumentei" else "Diminuí"} a banda ${s.call.name?.replace('_', ' ')}" else "${if (up) "Subí" else "Bajé"} la banda ${s.call.name?.replace('_', ' ')}"
-                    }
-                    JarvisTool.SONG_TITLE -> withContext(Dispatchers.IO) {
-                        val song = s.songs[0]
-                        val repo = SongCustomizationRepository(ctx)
-                        if (s.call.direction == "reset") {
-                            repo.setCustomization(song.id, clearTitle = true)
-                            lines += if (en) "Restored the original title of «${song.title}»" else if (pt) "Restaurei o título original de «${song.title}»" else "Restauré el título original de «${song.title}»"
-                        } else {
-                            repo.setCustomization(song.id, title = s.label)
-                            lines += if (en) "Renamed «${song.title}» to «${s.label}»" else if (pt) "Renomeei «${song.title}» para «${s.label}»" else "Renombré «${song.title}» a «${s.label}»"
-                        }
-                        Unit
-                    }
-                    JarvisTool.SONG_COVER -> withContext(Dispatchers.IO) {
-                        val song = s.songs[0]
-                        val repo = SongCustomizationRepository(ctx)
-                        val srcCover = s.songs.getOrNull(1)?.albumArtUri
-                        if (s.call.direction == "reset") {
-                            repo.setCustomization(song.id, clearCover = true)
-                            lines += if (en) "Restored the original cover of «${song.title}»" else if (pt) "Restaurei a capa original de «${song.title}»" else "Restauré la carátula original de «${song.title}»"
-                        } else if (srcCover.isNullOrBlank()) {
-                            lines += if (en) "«${s.songs[1].title}» has no cover to copy." else if (pt) "«${s.songs[1].title}» não tem capa para copiar." else "«${s.songs[1].title}» no tiene carátula para copiar."
-                        } else {
-                            repo.setCustomization(song.id, coverUri = srcCover)
-                            lines += if (en) "Gave «${song.title}» the cover of «${s.songs[1].title}»" else if (pt) "Coloquei em «${song.title}» a capa de «${s.songs[1].title}»" else "Le puse a «${song.title}» la carátula de «${s.songs[1].title}»"
-                        }
-                        Unit
-                    }
-                    JarvisTool.TOGETHER_CREATE, JarvisTool.TOGETHER_INVITE -> { /* los resuelve la pantalla de voz */ }
-                    JarvisTool.VOLUME -> {
-                        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        val target = when {
-                            s.call.value != null -> (max * s.call.value.coerceIn(0, 100) / 100f).toInt()
-                            s.call.direction == "down" -> cur - (max / 8).coerceAtLeast(1)
-                            else -> cur + (max / 8).coerceAtLeast(1)
-                        }.coerceIn(0, max)
-                        am.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
-                        lines += if (en) "Volume at ${target * 100 / max}%" else if (pt) "Volume em ${target * 100 / max}%" else "Volumen al ${target * 100 / max}%"
-                    }
-                }
+                dispatch(st, s)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                lines += if (en) "Something failed with that action (${e.javaClass.simpleName})." else if (pt) "Algo deu errado com essa ação (${e.javaClass.simpleName})." else "Algo falló con esa acción (${e.javaClass.simpleName})."
+                st.lines += st.s(Msg.ACTION_FAILED, e.javaClass.simpleName)
             }
         }
-        return JarvisOutcome(lines, ids.toList(), plChanged)
+        return JarvisOutcome(st.lines, st.ids.toList(), st.plChanged)
+    }
+
+    private suspend fun dispatch(st: ExecState, s: JarvisStep) {
+        when (s.call.tool) {
+            JarvisTool.PLAY_SONG, JarvisTool.PLAY_ARTIST, JarvisTool.PLAY_ALBUM, JarvisTool.PLAY_GENRE,
+            JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_SELECTION -> executePlay(st, s)
+            JarvisTool.QUEUE_NEXT, JarvisTool.QUEUE_ADD -> executeQueue(st, s)
+            JarvisTool.FAVORITE, JarvisTool.UNFAVORITE -> executeFavorite(st, s)
+            JarvisTool.CREATE_PLAYLIST -> executeCreatePlaylist(st, s)
+            JarvisTool.ADD_TO_PLAYLIST -> executeAddToPlaylist(st, s)
+            JarvisTool.REMOVE_FROM_PLAYLIST -> executeRemoveFromPlaylist(st, s)
+            JarvisTool.RENAME_PLAYLIST -> executeRenamePlaylist(st, s)
+            JarvisTool.PAUSE, JarvisTool.RESUME, JarvisTool.NEXT, JarvisTool.PREVIOUS,
+            JarvisTool.SLEEP_TIMER, JarvisTool.CANCEL_SLEEP_TIMER -> executeTransport(st, s)
+            JarvisTool.REPEAT, JarvisTool.SHUFFLE_MODE -> executeCycleMode(st, s)
+            JarvisTool.EQ_PRESET -> executeEqPreset(st, s)
+            JarvisTool.EQ_BAND -> executeEqBand(st, s)
+            JarvisTool.SONG_TITLE -> executeSongTitle(st, s)
+            JarvisTool.SONG_COVER -> executeSongCover(st, s)
+            JarvisTool.TOGETHER_CREATE, JarvisTool.TOGETHER_INVITE -> { /* los resuelve la pantalla de voz */ }
+            JarvisTool.VOLUME -> executeVolume(st, s)
+        }
+    }
+
+    private suspend fun executePlay(st: ExecState, s: JarvisStep) {
+        val first = s.songs.firstOrNull()
+        if (first == null) { st.lines += st.s(Msg.NOTHING_TO_PLAY); return }
+        withContext(Dispatchers.Main) { st.play(first, s.songs) }
+        st.lines += if (s.call.tool == JarvisTool.PLAY_SONG) st.s(Msg.PLAYING_SONG, first.title, first.artist)
+        else st.s(Msg.PLAYING_SELECTION, s.label ?: st.s(Msg.YOUR_SELECTION), s.songs.size)
+    }
+
+    private suspend fun executeQueue(st: ExecState, s: JarvisStep) {
+        val p = st.playerOrNotice() ?: return
+        val idle = p.currentSong.value == null
+        val isNext = s.call.tool == JarvisTool.QUEUE_NEXT
+        withContext(Dispatchers.Main) {
+            if (idle) st.play(s.songs.first(), s.songs)
+            else if (isNext) p.playNext(s.songs) else p.addToQueue(s.songs)
+        }
+        val what = if (s.songs.size == 1) "«${s.songs[0].title}»" else st.s(Msg.SONGS_COUNT, s.songs.size)
+        st.lines += when {
+            idle -> st.s(Msg.QUEUE_STARTED, what)
+            isNext -> st.s(Msg.QUEUE_NEXT, what)
+            else -> st.s(Msg.QUEUE_ADDED, what)
+        }
+    }
+
+    private suspend fun executeFavorite(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        val repo = FavoritesRepository(st.ctx)
+        val add = s.call.tool == JarvisTool.FAVORITE
+        var changed = 0
+        for (song in s.songs) {
+            if (repo.isFavorite(song.id) != add) { if (add) repo.addFavorite(song.id) else repo.removeFavorite(song.id); changed++ }
+        }
+        val same = s.songs.size - changed
+        val tail = if (same > 0) st.s(Msg.FAV_TAIL, same) else ""
+        st.lines += st.s(if (add) Msg.FAV_ADDED else Msg.FAV_REMOVED, changed, tail)
+        if (s.songs.size <= 5) st.ids += s.songs.map { it.id }
+        Unit
+    }
+
+    private suspend fun executeCreatePlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        val created = PlaylistRepository(st.ctx).createPlaylistWithSongs(s.label ?: "MusicFlame", s.songs.map { it.id })
+        st.plChanged = true
+        st.lines += st.s(Msg.PLAYLIST_CREATED, created.name, created.songIds.size)
+        st.ids += s.songs.take(8).map { it.id }
+    }
+
+    private suspend fun executeAddToPlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        val repo = PlaylistRepository(st.ctx)
+        s.songs.forEach { repo.addSongToPlaylist(s.playlistId!!, it.id) }
+        st.plChanged = true
+        st.lines += st.s(Msg.PLAYLIST_ADDED, s.songs.size, s.label)
+    }
+
+    private suspend fun executeRemoveFromPlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        PlaylistRepository(st.ctx).removeSongsFromPlaylist(s.playlistId!!, s.songs.map { it.id }.toSet())
+        st.plChanged = true
+        st.lines += st.s(Msg.PLAYLIST_REMOVED, s.songs.size, s.label)
+    }
+
+    private suspend fun executeRenamePlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        PlaylistRepository(st.ctx).renamePlaylist(s.playlistId!!, s.label!!)
+        st.plChanged = true
+        st.lines += st.s(Msg.PLAYLIST_RENAMED, s.label)
+    }
+
+    private suspend fun executeTransport(st: ExecState, s: JarvisStep) {
+        val p = st.playerOrNotice() ?: return
+        withContext(Dispatchers.Main) {
+            when (s.call.tool) {
+                JarvisTool.PAUSE -> { p.pause(); st.lines += st.s(Msg.PAUSED) }
+                JarvisTool.RESUME -> {
+                    if (p.currentSong.value == null) st.lines += st.s(Msg.NOTHING_LOADED)
+                    else {
+                        if (!p.isPlayingState.value) p.togglePlayPause()
+                        st.lines += st.s(Msg.PLAYING)
+                    }
+                }
+                JarvisTool.NEXT -> { p.skipNext(); st.lines += st.s(Msg.NEXT_SONG) }
+                JarvisTool.PREVIOUS -> { p.skipPrevious(); st.lines += st.s(Msg.PREV_SONG) }
+                JarvisTool.SLEEP_TIMER -> {
+                    val m = (s.call.value ?: 0).coerceIn(1, 600)
+                    p.startSleepTimer(m)
+                    st.lines += st.s(Msg.SLEEP_SET, m)
+                }
+                else -> { p.cancelSleepTimer(); st.lines += st.s(Msg.SLEEP_CANCELLED) }
+            }
+            Unit
+        }
+    }
+
+    private suspend fun executeCycleMode(st: ExecState, s: JarvisStep) {
+        val p = st.playerOrNotice() ?: return
+        withContext(Dispatchers.Main) {
+            val cur = p.cycleMode.value
+            var shuffle = cur == PlaybackCycle.SHUFFLE || cur == PlaybackCycle.SHUFFLE_REPEAT_ALL
+            var rep = when (cur) {
+                PlaybackCycle.REPEAT_ALL, PlaybackCycle.SHUFFLE_REPEAT_ALL -> "all"
+                PlaybackCycle.REPEAT_ONE -> "one"
+                else -> "off"
+            }
+            if (s.call.tool == JarvisTool.SHUFFLE_MODE) shuffle = s.call.direction != "off"
+            else rep = when (s.call.direction) { "one" -> "one"; "off" -> "off"; else -> "all" }
+            val target = when {
+                rep == "one" -> PlaybackCycle.REPEAT_ONE
+                rep == "all" && shuffle -> PlaybackCycle.SHUFFLE_REPEAT_ALL
+                rep == "all" -> PlaybackCycle.REPEAT_ALL
+                shuffle -> PlaybackCycle.SHUFFLE
+                else -> PlaybackCycle.NORMAL
+            }
+            p.setCycleMode(target)
+            st.lines += st.s(
+                if (s.call.tool == JarvisTool.SHUFFLE_MODE) { if (shuffle) Msg.SHUFFLE_ON else Msg.SHUFFLE_OFF }
+                else when (rep) { "one" -> Msg.REPEAT_ONE; "all" -> Msg.REPEAT_ALL; else -> Msg.REPEAT_OFF }
+            )
+        }
+    }
+
+    private fun executeEqPreset(st: ExecState, s: JarvisStep) {
+        com.music.musicflame.audio.EqVoice.applyPreset(st.ctx, s.label)
+        st.lines += st.s(Msg.EQ_PRESET_SET, s.label)
+    }
+
+    private fun executeEqBand(st: ExecState, s: JarvisStep) {
+        val up = s.call.direction != "down"
+        com.music.musicflame.audio.EqVoice.nudgeBand(st.ctx, s.call.name, up)
+        st.lines += st.s(if (up) Msg.EQ_BAND_UP else Msg.EQ_BAND_DOWN, s.call.name?.replace('_', ' '))
+    }
+
+    private suspend fun executeSongTitle(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        val song = s.songs[0]
+        val repo = SongCustomizationRepository(st.ctx)
+        if (s.call.direction == "reset") {
+            repo.setCustomization(song.id, clearTitle = true)
+            st.lines += st.s(Msg.TITLE_RESTORED, song.title)
+        } else {
+            repo.setCustomization(song.id, title = s.label)
+            st.lines += st.s(Msg.TITLE_RENAMED, song.title, s.label)
+        }
+        Unit
+    }
+
+    private suspend fun executeSongCover(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
+        val song = s.songs[0]
+        val repo = SongCustomizationRepository(st.ctx)
+        val srcCover = s.songs.getOrNull(1)?.albumArtUri
+        if (s.call.direction == "reset") {
+            repo.setCustomization(song.id, clearCover = true)
+            st.lines += st.s(Msg.COVER_RESTORED, song.title)
+        } else if (srcCover.isNullOrBlank()) {
+            st.lines += st.s(Msg.COVER_NONE, s.songs[1].title)
+        } else {
+            repo.setCustomization(song.id, coverUri = srcCover)
+            st.lines += st.s(Msg.COVER_COPIED, song.title, s.songs[1].title)
+        }
+        Unit
+    }
+
+    private fun executeVolume(st: ExecState, s: JarvisStep) {
+        val am = st.ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val target = when {
+            s.call.value != null -> (max * s.call.value.coerceIn(0, 100) / 100f).toInt()
+            s.call.direction == "down" -> cur - (max / 8).coerceAtLeast(1)
+            else -> cur + (max / 8).coerceAtLeast(1)
+        }.coerceIn(0, max)
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+        st.lines += st.s(Msg.VOLUME_AT, target * 100 / max)
     }
 }

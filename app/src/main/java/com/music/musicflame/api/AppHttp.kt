@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * Cliente HTTP único de la app (OkHttp): reutiliza conexiones, tiene timeouts explícitos y una caché en disco
  * de 10 MB (cacheDir/http). Lo usan Retrofit (YouTube), el chequeo de actualizaciones, Ko-fi y la meta de ahorro.
  *
- * Las descargas grandes (modelos de IA / AutoMix / wake) y los streams (Groq) NO pasan por aquí a propósito.
+ * Las descargas grandes (modelos de IA / AutoMix / wake) NO pasan por aquí a propósito; el stream de Groq usa un cliente derivado (newBuilder) sin caché ni tope de llamada.
  */
 object AppHttp {
     private const val CACHE_BYTES = 10L * 1024 * 1024

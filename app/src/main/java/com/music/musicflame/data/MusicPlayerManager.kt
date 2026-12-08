@@ -7,10 +7,6 @@ import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -61,26 +57,30 @@ class MusicPlayerManager(private val context: Context) {
     private var currentPlaylist = listOf<Song>()
     private val playbackHistory = mutableListOf<Int>()
 
+    // Estado observable (Compose) separado de la lógica: ver PlayerUiState.
+    // Se crea aquí por ahora; más adelante puede inyectarlo un ViewModel.
+    private val ui = PlayerUiState()
+
     // --- ESTADOS GLOBALES REACTIVOS ---
     // NUEVO: true mientras suena el modo Highlights (cola de Momentos: cada canción suena solo
     // su fragmento). Mientras esté activo, las posiciones del reproductor son RELATIVAS al
     // fragmento, no al archivo completo (por eso la UI no marca/guarda Momentos en ese modo).
-    private val _highlightsActive = mutableStateOf(false)
-    val highlightsActive: State<Boolean> = _highlightsActive
+    private val _highlightsActive = ui.highlightsActiveMutable
+    val highlightsActive: State<Boolean> = ui.highlightsActive
 
-    private val _currentSong = mutableStateOf<Song?>(null)
-    val currentSong: State<Song?> = _currentSong
+    private val _currentSong = ui.currentSongMutable
+    val currentSong: State<Song?> = ui.currentSong
 
-    private val _isPlayingState = mutableStateOf(false)
-    val isPlayingState: State<Boolean> = _isPlayingState
+    private val _isPlayingState = ui.isPlayingMutable
+    val isPlayingState: State<Boolean> = ui.isPlaying
 
-    private val _cycleMode = mutableIntStateOf(0)
-    val cycleMode: State<Int> = _cycleMode
+    private val _cycleMode = ui.cycleModeMutable
+    val cycleMode: State<Int> = ui.cycleMode
 
     // NUEVO: audioSessionId real de ExoPlayer, para enganchar el Visualizer en la UI.
     // MediaController no expone esta propiedad directo, se pide vía comando personalizado.
-    private val _audioSessionId = mutableIntStateOf(0)
-    val audioSessionId: State<Int> = _audioSessionId
+    private val _audioSessionId = ui.audioSessionIdMutable
+    val audioSessionId: State<Int> = ui.audioSessionId
 
     // --- COLA (QUEUE) REACTIVA ---
     // _queue siempre refleja el ORDEN REAL DE REPRODUCCIÓN (respeta el shuffle de
@@ -89,12 +89,12 @@ class MusicPlayerManager(private val context: Context) {
     // queueWindowIndices guarda, en paralelo, el índice real (window index) de
     // cada canción dentro del MediaController, que es el que necesita moveMediaItem
     // para reordenar de verdad (independiente de si están mezcladas o no).
-    private val _queue: SnapshotStateList<Song> = mutableStateListOf()
-    val queue: List<Song> get() = _queue
+    private val _queue: SnapshotStateList<Song> = ui.queueMutable
+    val queue: List<Song> get() = ui.queue
     private var queueWindowIndices: List<Int> = emptyList()
 
-    private val _shuffleEnabledState = mutableStateOf(false)
-    val shuffleEnabledState: State<Boolean> = _shuffleEnabledState
+    private val _shuffleEnabledState = ui.shuffleEnabledMutable
+    val shuffleEnabledState: State<Boolean> = ui.shuffleEnabled
 
     // --- SLEEP TIMER ---
     private val managerScope = CoroutineScope(Dispatchers.Main)
@@ -109,14 +109,14 @@ class MusicPlayerManager(private val context: Context) {
             CrossfadeSignal.suppressedBySleepTimer = value
         }
 
-    private val _sleepTimerActive = mutableStateOf(false)
-    val sleepTimerActive: State<Boolean> = _sleepTimerActive
+    private val _sleepTimerActive = ui.sleepTimerActiveMutable
+    val sleepTimerActive: State<Boolean> = ui.sleepTimerActive
 
-    private val _sleepTimerRemainingMs = mutableLongStateOf(0L)
-    val sleepTimerRemainingMs: State<Long> = _sleepTimerRemainingMs
+    private val _sleepTimerRemainingMs = ui.sleepTimerRemainingMsMutable
+    val sleepTimerRemainingMs: State<Long> = ui.sleepTimerRemainingMs
 
-    private val _sleepTimerEndOfSongState = mutableStateOf(false)
-    val sleepTimerEndOfSongActive: State<Boolean> = _sleepTimerEndOfSongState
+    private val _sleepTimerEndOfSongState = ui.sleepTimerEndOfSongMutable
+    val sleepTimerEndOfSongActive: State<Boolean> = ui.sleepTimerEndOfSongActive
 
     /** Arranca el temporizador de apagado con una duración fija en minutos. */
     fun startSleepTimer(minutes: Int) {

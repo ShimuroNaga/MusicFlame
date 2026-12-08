@@ -198,50 +198,45 @@ internal fun loadGenreMapPerGenre(context: Context): Map<Long, String> {
     return result
 }
 
-/** Consulta a MediaStore el título ORIGINAL de una canción (ignorando cualquier personalización). */
-fun getOriginalSongTitle(context: Context, songId: Long): String {
-    val projection = arrayOf(MediaStore.Audio.Media.TITLE)
+/** Metadatos ORIGINALES de una canción en MediaStore (ignorando cualquier personalización). */
+data class OriginalSongMeta(val title: String, val artist: String, val album: String)
+
+/**
+ * Consulta a MediaStore título, artista y álbum ORIGINALES de una canción en un solo cursor
+ * (un único round-trip al ContentResolver en vez de tres).
+ */
+fun getOriginalSongMeta(context: Context, songId: Long): OriginalSongMeta {
+    val unknown = context.getString(R.string.common_unknown)
+    val unknownArtist = context.getString(R.string.common_unknown_artist)
+    val projection = arrayOf(
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.ARTIST,
+        MediaStore.Audio.Media.ALBUM
+    )
     val selection = "${MediaStore.Audio.Media._ID} = ?"
     context.contentResolver.query(
         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
         projection, selection, arrayOf(songId.toString()), null
     )?.use { c ->
         if (c.moveToFirst()) {
-            return c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)) ?: context.getString(R.string.common_unknown)
+            return OriginalSongMeta(
+                title = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)) ?: unknown,
+                artist = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)) ?: unknownArtist,
+                album = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)) ?: unknown
+            )
         }
     }
-    return context.getString(R.string.common_unknown)
+    return OriginalSongMeta(unknown, unknownArtist, unknown)
 }
 
-/** Consulta a MediaStore el artista ORIGINAL de una canción (ignorando cualquier personalización). */
-fun getOriginalSongArtist(context: Context, songId: Long): String {
-    val projection = arrayOf(MediaStore.Audio.Media.ARTIST)
-    val selection = "${MediaStore.Audio.Media._ID} = ?"
-    context.contentResolver.query(
-        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-        projection, selection, arrayOf(songId.toString()), null
-    )?.use { c ->
-        if (c.moveToFirst()) {
-            return c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)) ?: context.getString(R.string.common_unknown_artist)
-        }
-    }
-    return context.getString(R.string.common_unknown_artist)
-}
+/** Título ORIGINAL de una canción. Atajo sobre [getOriginalSongMeta]. */
+fun getOriginalSongTitle(context: Context, songId: Long): String = getOriginalSongMeta(context, songId).title
 
-/** Consulta a MediaStore el álbum ORIGINAL de una canción (ignorando cualquier personalización). */
-fun getOriginalSongAlbum(context: Context, songId: Long): String {
-    val projection = arrayOf(MediaStore.Audio.Media.ALBUM)
-    val selection = "${MediaStore.Audio.Media._ID} = ?"
-    context.contentResolver.query(
-        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-        projection, selection, arrayOf(songId.toString()), null
-    )?.use { c ->
-        if (c.moveToFirst()) {
-            return c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)) ?: context.getString(R.string.common_unknown)
-        }
-    }
-    return context.getString(R.string.common_unknown)
-}
+/** Artista ORIGINAL de una canción. Atajo sobre [getOriginalSongMeta]. */
+fun getOriginalSongArtist(context: Context, songId: Long): String = getOriginalSongMeta(context, songId).artist
+
+/** Álbum ORIGINAL de una canción. Atajo sobre [getOriginalSongMeta]. */
+fun getOriginalSongAlbum(context: Context, songId: Long): String = getOriginalSongMeta(context, songId).album
 
 /**
  * Escanea MediaStore y devuelve el set de extensiones de audio (canónicas,

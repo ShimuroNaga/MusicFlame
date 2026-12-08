@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.music.musicflame.data.getDefaultAlbumArtUri
+import com.music.musicflame.data.getOriginalSongMeta
 import com.music.musicflame.data.getOriginalSongTitle
 import com.music.musicflame.data.getOriginalSongArtist
 import com.music.musicflame.data.getOriginalSongAlbum
@@ -309,9 +310,11 @@ fun EditSongDialog(
                     // sigue en Main porque usa Toast y el estado de Compose.
                     val sid = song?.id
                     val batchIds = selectedSongs.map { it.id }
-                    val origTitle = if (resetTitle && sid != null) withContext(Dispatchers.IO) { getOriginalSongTitle(context, sid) } else null
-                    val origArtist = if (resetArtist && sid != null) withContext(Dispatchers.IO) { getOriginalSongArtist(context, sid) } else null
-                    val origAlbum = if (resetAlbum && sid != null) withContext(Dispatchers.IO) { getOriginalSongAlbum(context, sid) } else null
+                    // Un solo cursor a MediaStore para título, artista y álbum originales
+                    val origMeta = if ((resetTitle || resetArtist || resetAlbum) && sid != null) withContext(Dispatchers.IO) { getOriginalSongMeta(context, sid) } else null
+                    val origTitle = if (resetTitle) origMeta?.title else null
+                    val origArtist = if (resetArtist) origMeta?.artist else null
+                    val origAlbum = if (resetAlbum) origMeta?.album else null
                     val defaultCovers: Map<Long, String?> = if (resetCover) {
                         withContext(Dispatchers.IO) {
                             (listOfNotNull(sid) + batchIds).distinct().associateWith { getDefaultAlbumArtUri(context, it) }

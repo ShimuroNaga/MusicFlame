@@ -69,6 +69,10 @@ object AutomixAnalyzer {
      * extrapolarlo, y detecta cambios de tempo a mitad de canción).
      */
     const val PREF_ANALYSIS_SECONDS = "automix_analysis_seconds"
+
+    /** Interruptor de AutoMix en Ajustes (misma clave que lee el servicio). */
+    const val PREF_ENABLED = "automix_enabled"
+    private const val ENABLED_CHECK_INTERVAL_MS = 500L
     const val DEFAULT_ANALYSIS_SECONDS = 60
     const val MIN_ANALYSIS_BUDGET_SECONDS = 40
     const val MAX_ANALYSIS_BUDGET_SECONDS = 240
@@ -135,7 +139,18 @@ object AutomixAnalyzer {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             try {
                 val job = currentCoroutineContext()[Job]
-                val cancel: () -> Unit = { job?.ensureActive() }
+                val store = SettingsStore.get(context.applicationContext)
+                var lastEnabledCheck = 0L
+                // Se llama en cada vuelta del bucle de decodificación y entre etapas: además de la cancelación
+                // normal del Job, corta el análisis si el usuario apaga AutoMix a mitad (se comprueba cada 500 ms).
+                val cancel: () -> Unit = {
+                    job?.ensureActive()
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastEnabledCheck >= ENABLED_CHECK_INTERVAL_MS) {
+                        lastEnabledCheck = now
+                        if (!store.getBoolean(PREF_ENABLED, false)) throw CancellationException("AutoMix desactivado")
+                    }
+                }
                 val name = File(filePath).name
                 val budgetSec = SettingsStore.get(context.applicationContext)
                     .getInt(PREF_ANALYSIS_SECONDS, DEFAULT_ANALYSIS_SECONDS)

@@ -38,6 +38,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.music.musicflame.R
 import com.music.musicflame.audio.AutomixAnalyzer
+import com.music.musicflame.audio.AutomixLibraryAnalysis
 import com.music.musicflame.audio.AutomixLibraryScheduler
 import com.music.musicflame.audio.AutomixModelManager
 import com.music.musicflame.audio.CrossfadeFilterAudioProcessor
@@ -465,6 +466,7 @@ class MusicPlaybackService : MediaSessionService() {
             scheduleAutomixAnalysis()
         } else {
             automixJob?.cancel()
+            AutomixLibraryAnalysis.cancel() // el botón "Analizar biblioteca completa" también se detiene
             AutomixLibraryScheduler.update(applicationContext, false)
         }
     }

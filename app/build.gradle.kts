@@ -200,6 +200,8 @@ dependencies {
     // Retrofit
     // Cliente HTTP único (AppHttp): caché en disco, timeouts, reutiliza conexiones. 4.12.0 es la que ya trae Coil.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // EventSource (SSE) para el streaming de Groq; misma versión que okhttp
+    implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     // YouTube Player

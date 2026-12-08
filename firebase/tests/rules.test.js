@@ -98,6 +98,21 @@ test('no se puede escribir un miembro nuevo sin slot', async () => {
   await env.fails(env.as('x1').set(R('members/x1'), { name: 'X', online: true, joinedAt: T }));
 });
 
+test('no se puede entrar a members/ declarando un slot sin reclamarlo en slots/', async () => {
+  await env.seed(room(guests(8)));
+  // Sala llena: el atacante escribe solo su miembro con un slot cualquiera, sin tocar slots/.
+  await env.fails(env.as('x1').set(R('members/x1'), { name: 'X', online: true, joinedAt: T, slot: '0' }));
+  await env.fails(env.as('x1').update(R(), { 'members/x1/name': 'X', 'members/x1/online': true, 'members/x1/joinedAt': T, 'members/x1/slot': '3' }));
+  // Y con un slot libre pero sin reclamarlo.
+  await env.seed(room(guests(3)));
+  await env.fails(env.as('x1').set(R('members/x1'), { name: 'X', online: true, joinedAt: T, slot: '5' }));
+});
+
+test('el slot declarado debe cumplir ^[0-7]$ exacto (no "0abc")', async () => {
+  await env.seed(room(guests(2)));
+  await env.fails(env.as('x1').update(R(), { 'slots/0': 'x1', 'members/x1/name': 'X', 'members/x1/online': true, 'members/x1/joinedAt': T, 'members/x1/slot': '0abc' }));
+});
+
 test('no se puede reclamar el slot de alguien en línea ni a nombre de otro', async () => {
   await env.seed(room(guests(3)));
   await env.fails(env.as('x1').set(R('slots/1'), 'x1'));            // slot 1 ocupado y en línea

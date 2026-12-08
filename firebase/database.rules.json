@@ -57,12 +57,10 @@
           // Cada quien escribe lo suyo, salvo que el anfitrión lo haya expulsado de esta sala.
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && !root.child('rooms/' + $code + '/banned/' + $uid).exists()",
-            // NOTA: no se valida de forma cruzada que slots/$n apunte a $uid porque en RTDB
-            // root dentro de .validate también ve el estado ANTERIOR (no el resultado del
-            // updateChildren en curso). La integridad se garantiza por las reglas .write de
-            // slots/$n (solo el uid puede reclamar su propio slot) y members/$uid (solo el uid
-            // puede escribir su nodo). El campo slot en members es solo informativo.
-            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]/)",
+            // El slot declarado debe quedar a nombre de $uid DESPUÉS de la escritura: newData.parent().parent()
+            // es la sala tal como quedará (incluido slots/$n reclamado en la misma actualización atómica),
+            // a diferencia de root, que ve el estado ANTERIOR. Así no se puede entrar a members/ sin ocupar un cupo.
+            ".validate": "newData.hasChildren(['name', 'online', 'joinedAt', 'slot']) && newData.child('slot').isString() && newData.child('slot').val().matches(/^[0-7]$/) && newData.parent().parent().child('slots/' + newData.child('slot').val()).val() === $uid",
             "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "online": { ".validate": "newData.isBoolean()" },
             "joinedAt": { ".validate": "newData.isNumber()" },

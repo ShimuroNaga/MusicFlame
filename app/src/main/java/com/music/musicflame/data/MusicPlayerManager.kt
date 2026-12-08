@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.compose.runtime.State
@@ -22,15 +23,26 @@ import com.music.musicflame.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
-class MusicPlayerManager(private val context: Context) {
+class MusicPlayerManager(context: Context) {
+
+    // applicationContext: el manager (y su scope) puede sobrevivir a la Activity que lo creó; si
+    // guardara la Activity la mantendría viva en memoria.
+    private val context: Context = context.applicationContext
 
     private var mediaController: MediaController? = null
-    private val statsRepo = StatsRepository(context)
+    private val statsRepo = StatsRepository(this.context)
+
+    private companion object {
+        // No retiene ninguna Activity (statsRepo usa applicationContext).
+        val flushScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
 
     // SEGURO: evita que onDisconnected() dispare una reconexión después de que
     // release() ya cerró todo a propósito (p.ej. MainActivity.onDestroy()).
@@ -97,17 +109,11 @@ class MusicPlayerManager(private val context: Context) {
     val shuffleEnabledState: State<Boolean> = ui.shuffleEnabled
 
     // --- SLEEP TIMER ---
-    private val managerScope = CoroutineScope(Dispatchers.Main)
-    private var sleepTimerJob: Job? = null
-
-    // Modo "fin de canción actual": no hay cuenta regresiva, se pausa en el próximo
-    // onMediaItemTransition disparado por avance automático (fin de la canción).
-    private var sleepTimerEndOfSong = false
-        // En ese modo el crossfade se desactiva (la pausa debe caer justo al terminar la canción).
-        set(value) {
-            field = value
-            CrossfadeSignal.suppressedBySleepTimer = value
-        }
+    // El temporizador vive en MusicPlaybackService (sigue corriendo con la app cerrada). Aquí solo se
+    // envían comandos y se refleja el estado que devuelve el servicio.
+    // SupervisorJob + cancel() en release(): sin esto el scope (y los bucles que lanza) vivían para siempre.
+    private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var sleepDisplayJob: Job? = null
 
     private val _sleepTimerActive = ui.sleepTimerActiveMutable
     val sleepTimerActive: State<Boolean> = ui.sleepTimerActive
@@ -119,50 +125,71 @@ class MusicPlayerManager(private val context: Context) {
     val sleepTimerEndOfSongActive: State<Boolean> = ui.sleepTimerEndOfSongActive
 
     /** Arranca el temporizador de apagado con una duración fija en minutos. */
-    fun startSleepTimer(minutes: Int) {
-        cancelSleepTimer()
-        sleepTimerEndOfSong = false
-        _sleepTimerEndOfSongState.value = false
-        _sleepTimerActive.value = true
-        _sleepTimerRemainingMs.longValue = minutes * 60_000L
+    fun startSleepTimer(minutes: Int) =
+        sendSleepCommand(MusicPlaybackService.SLEEP_ACTION_START, minutes)
 
-        sleepTimerJob = managerScope.launch {
-            while (isActive && _sleepTimerRemainingMs.longValue > 0) {
-                delay(1000L)
-                _sleepTimerRemainingMs.longValue = (_sleepTimerRemainingMs.longValue - 1000L).coerceAtLeast(0L)
-            }
-            if (isActive) {
-                pause()
-                _sleepTimerActive.value = false
-            }
+    /** Arranca el temporizador en modo "pausar al terminar la canción actual". */
+    fun startSleepTimerEndOfSong() =
+        sendSleepCommand(MusicPlaybackService.SLEEP_ACTION_END_OF_SONG)
+
+    fun cancelSleepTimer() =
+        sendSleepCommand(MusicPlaybackService.SLEEP_ACTION_CANCEL)
+
+    private fun sendSleepCommand(action: String, minutes: Int = 0) {
+        whenReady {
+            mediaController?.let { requestSleepState(it, action, minutes) }
         }
     }
 
-    /** Arranca el temporizador en modo "pausar al terminar la canción actual". */
-    fun startSleepTimerEndOfSong() {
-        cancelSleepTimer()
-        sleepTimerEndOfSong = true
-        _sleepTimerEndOfSongState.value = true
-        _sleepTimerActive.value = true
-        _sleepTimerRemainingMs.longValue = 0L
+    // Manda la acción al servicio (o solo pide el estado con SLEEP_ACTION_GET) y aplica la respuesta.
+    private fun requestSleepState(
+        controller: MediaController,
+        action: String = MusicPlaybackService.SLEEP_ACTION_GET,
+        minutes: Int = 0
+    ) {
+        val args = Bundle().apply {
+            putString(MusicPlaybackService.KEY_SLEEP_ACTION, action)
+            putInt(MusicPlaybackService.KEY_SLEEP_MINUTES, minutes)
+        }
+        val future = controller.sendCustomCommand(
+            SessionCommand(MusicPlaybackService.CUSTOM_COMMAND_SLEEP_TIMER, Bundle.EMPTY),
+            args
+        )
+        future.addListener({
+            try {
+                applySleepState(future.get().extras)
+            } catch (e: Exception) {
+                Log.w("MusicPlayerManager", "No se pudo leer el estado del temporizador", e)
+            }
+        }, MoreExecutors.directExecutor())
     }
 
-    fun cancelSleepTimer() {
-        sleepTimerJob?.cancel()
-        sleepTimerJob = null
-        sleepTimerEndOfSong = false
-        _sleepTimerEndOfSongState.value = false
-        _sleepTimerActive.value = false
-        _sleepTimerRemainingMs.longValue = 0L
-    }
+    // Refleja en la UI el estado del servicio y mueve la cuenta regresiva visible a partir del
+    // instante absoluto en que el servicio pausará (la cuenta real la lleva el servicio).
+    private fun applySleepState(state: Bundle) {
+        if (isReleased) return
+        val active = state.getBoolean(MusicPlaybackService.KEY_SLEEP_ACTIVE, false)
+        val endOfSong = state.getBoolean(MusicPlaybackService.KEY_SLEEP_END_OF_SONG, false)
+        val deadline = state.getLong(MusicPlaybackService.KEY_SLEEP_DEADLINE, 0L)
 
-    // Se llama desde el listener de onMediaItemTransition ya existente cuando la canción
-    // cambia por avance automático (o sea, terminó sola). Si el modo "fin de canción" está
-    // activo, pausamos y apagamos el temporizador.
-    private fun handleSongEndedForSleepTimer() {
-        if (sleepTimerEndOfSong) {
-            pause()
-            cancelSleepTimer()
+        sleepDisplayJob?.cancel()
+        sleepDisplayJob = null
+        _sleepTimerActive.value = active
+        _sleepTimerEndOfSongState.value = endOfSong
+        if (deadline <= 0L) {
+            _sleepTimerRemainingMs.longValue = 0L
+            return
+        }
+        _sleepTimerRemainingMs.longValue = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        sleepDisplayJob = managerScope.launch {
+            while (isActive && deadline - SystemClock.elapsedRealtime() > 0L) {
+                delay(1000L)
+                _sleepTimerRemainingMs.longValue = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            }
+            // El servicio ya pausó y limpió su estado: se vuelve a leer para apagar el indicador
+            // aunque la música ya estuviera en pausa (en ese caso no llega ningún evento de player).
+            delay(500L)
+            mediaController?.let { requestSleepState(it) }
         }
     }
 
@@ -188,7 +215,9 @@ class MusicPlayerManager(private val context: Context) {
         if (songId != null && deltaMs > 0L) {
             // Igual que el conteo de reproducciones: la carga inicial del store no debe bloquear
             // el callback que procesa el cambio de canción.
-            managerScope.launch(Dispatchers.IO) {
+            // flushScope (de proceso) y no managerScope: release() cancela managerScope justo
+            // después de llamar aquí y cortaría este último guardado.
+            flushScope.launch {
                 statsRepo.addListenedTime(songId, deltaMs)
             }
         }
@@ -301,6 +330,8 @@ class MusicPlayerManager(private val context: Context) {
             _isPlayingState.value = controller.isPlaying
             _shuffleEnabledState.value = controller.shuffleModeEnabled
             requestAudioSessionId(controller)
+            // El temporizador pudo quedar corriendo en el servicio con la pantalla cerrada.
+            requestSleepState(controller)
             refreshQueue(controller)
 
             // Disparamos cualquier acción que haya quedado esperando la conexión
@@ -341,7 +372,6 @@ class MusicPlayerManager(private val context: Context) {
                     // actual", pausamos aquí; si no, el modo repetir-una la dejaba sonar
                     // para siempre sin que el timer se enterara.
                     if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT || byCrossfade) {
-                        handleSongEndedForSleepTimer()
                         onTrackEnded?.invoke()
                     }
                     // El avance automático normal se cuenta en onPositionDiscontinuity; el del
@@ -372,6 +402,8 @@ class MusicPlayerManager(private val context: Context) {
                     // nada "flotando" en memoria que dependa de un tick futuro.
                     if (!isPlaying) {
                         flushListenedTime()
+                        // Si el temporizador acaba de pausar la música, apaga el indicador.
+                        if (_sleepTimerActive.value) requestSleepState(controller)
                     }
                 }
 
@@ -419,7 +451,6 @@ class MusicPlayerManager(private val context: Context) {
                     reason: Int
                 ) {
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                        handleSongEndedForSleepTimer()
                         incrementPlayCountForCurrent(controller)
                     }
                 }
@@ -842,8 +873,8 @@ class MusicPlayerManager(private val context: Context) {
     }
     fun release() {
         isReleased = true
-        cancelSleepTimer()
-        flushListenedTime()
+        flushListenedTime()          // primero, mientras statsRepo y el estado siguen vigentes
+        managerScope.cancel()        // detiene el ticker de estadísticas y la cuenta visible del temporizador
         mediaController?.release()
         mediaController = null
     }

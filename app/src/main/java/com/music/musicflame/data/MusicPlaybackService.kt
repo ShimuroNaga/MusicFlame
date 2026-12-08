@@ -13,6 +13,7 @@ import android.media.audiofx.PresetReverb
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -55,6 +56,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,6 +68,20 @@ class MusicPlaybackService : MediaSessionService() {
         // Públicas para que MusicPlayerManager pueda pedir el audioSessionId sin duplicar strings
         const val CUSTOM_COMMAND_GET_AUDIO_SESSION_ID = "com.music.musicflame.GET_AUDIO_SESSION_ID"
         const val KEY_AUDIO_SESSION_ID = "audio_session_id"
+
+        // TEMPORIZADOR DE APAGADO: vive en el servicio (la pantalla puede morir sin cancelarlo).
+        // La pantalla manda una acción y el servicio responde con el estado (ver sleepStateBundle()).
+        const val CUSTOM_COMMAND_SLEEP_TIMER = "com.music.musicflame.SLEEP_TIMER"
+        const val KEY_SLEEP_ACTION = "sleep_action"
+        const val KEY_SLEEP_MINUTES = "sleep_minutes"
+        const val SLEEP_ACTION_START = "start"
+        const val SLEEP_ACTION_END_OF_SONG = "end_of_song"
+        const val SLEEP_ACTION_CANCEL = "cancel"
+        const val SLEEP_ACTION_GET = "get"
+        const val KEY_SLEEP_ACTIVE = "sleep_active"
+        const val KEY_SLEEP_END_OF_SONG = "sleep_end_of_song"
+        // SystemClock.elapsedRealtime() en el que se pausa; 0 = sin cuenta regresiva.
+        const val KEY_SLEEP_DEADLINE = "sleep_deadline"
 
         // Cada cuánto se revisa si la línea de letra activa cambió mientras suena
         // la canción. No hace falta más precisión que esto para que el widget se
@@ -164,6 +181,62 @@ class MusicPlaybackService : MediaSessionService() {
     // NOTIFICACIÓN Y ACCIONES CUSTOM
     private val CUSTOM_COMMAND_FAVORITE = "com.music.musicflame.FAVORITE"
     private val CUSTOM_COMMAND_CYCLE_MODE = "com.music.musicflame.CYCLE_MODE" // NUEVO: ÚNICO BOTÓN CÍCLICO
+
+    // --- TEMPORIZADOR DE APAGADO ---
+    private var sleepTimerJob: Job? = null
+    private var sleepEndOfSong = false
+    private var sleepDeadline = 0L
+
+    private fun sleepStateBundle() = Bundle().apply {
+        putBoolean(KEY_SLEEP_ACTIVE, sleepEndOfSong || sleepDeadline > 0L)
+        putBoolean(KEY_SLEEP_END_OF_SONG, sleepEndOfSong)
+        putLong(KEY_SLEEP_DEADLINE, sleepDeadline)
+    }
+
+    private fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        sleepEndOfSong = false
+        sleepDeadline = 0L
+        // En modo "fin de canción" el crossfade se desactiva; al terminar el modo vuelve.
+        CrossfadeSignal.suppressedBySleepTimer = false
+    }
+
+    private fun startSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        val deadline = SystemClock.elapsedRealtime() + minutes.coerceIn(1, 600) * 60_000L
+        sleepDeadline = deadline
+        sleepTimerJob = serviceScope.launch {
+            // Se compara contra elapsedRealtime (cuenta también en suspensión) en vez de confiar en
+            // un único delay largo.
+            while (isActive) {
+                val left = deadline - SystemClock.elapsedRealtime()
+                if (left <= 0L) break
+                delay(minOf(left, 1000L))
+            }
+            if (isActive) {
+                // Primero se limpia el estado y luego se pausa, para que la pantalla que reciba el
+                // cambio de reproducción lea ya el temporizador apagado.
+                sleepTimerJob = null
+                sleepDeadline = 0L
+                player.pause()
+            }
+        }
+    }
+
+    private fun startSleepTimerEndOfSong() {
+        cancelSleepTimer()
+        sleepEndOfSong = true
+        CrossfadeSignal.suppressedBySleepTimer = true
+    }
+
+    // Se llama cuando una canción termina sola (avance automático o repetir-una).
+    private fun handleSongEndedForSleepTimer() {
+        if (sleepEndOfSong) {
+            cancelSleepTimer()
+            player.pause()
+        }
+    }
 
     private var isCurrentSongFavorite = false
     private val favoritesRepo by lazy { FavoritesRepository(applicationContext) }
@@ -656,6 +729,10 @@ class MusicPlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 super.onMediaItemTransition(mediaItem, reason)
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                    handleSongEndedForSleepTimer()
+                }
                 checkIfCurrentSongIsFavorite()
                 syncWidgetState()
                 loadLyricsForCurrentSong()
@@ -696,6 +773,8 @@ class MusicPlaybackService : MediaSessionService() {
                 newPosition: Player.PositionInfo,
                 reason: Int
             ) {
+                // Respaldo para "repetir una", donde onMediaItemTransition no siempre llega.
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) handleSongEndedForSleepTimer()
                 updateLyricLinesIfNeeded(player.currentMediaItem?.mediaId, force = true)
             }
 
@@ -900,6 +979,7 @@ class MusicPlaybackService : MediaSessionService() {
                 .add(SessionCommand(CUSTOM_COMMAND_FAVORITE, Bundle.EMPTY))
                 .add(SessionCommand(CUSTOM_COMMAND_CYCLE_MODE, Bundle.EMPTY))
                 .add(SessionCommand(CUSTOM_COMMAND_GET_AUDIO_SESSION_ID, Bundle.EMPTY))
+                .add(SessionCommand(CUSTOM_COMMAND_SLEEP_TIMER, Bundle.EMPTY))
                 .build()
 
             return MediaSession.ConnectionResult.accept(
@@ -930,6 +1010,16 @@ class MusicPlaybackService : MediaSessionService() {
                     putInt(KEY_AUDIO_SESSION_ID, player.audioSessionId)
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, resultBundle))
+            }
+
+            if (customCommand.customAction == CUSTOM_COMMAND_SLEEP_TIMER) {
+                when (args.getString(KEY_SLEEP_ACTION)) {
+                    SLEEP_ACTION_START -> startSleepTimer(args.getInt(KEY_SLEEP_MINUTES, 0))
+                    SLEEP_ACTION_END_OF_SONG -> startSleepTimerEndOfSong()
+                    SLEEP_ACTION_CANCEL -> cancelSleepTimer()
+                    // SLEEP_ACTION_GET: solo devuelve el estado actual.
+                }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, sleepStateBundle()))
             }
 
             var layoutNeedsUpdate = false
@@ -1226,6 +1316,7 @@ class MusicPlaybackService : MediaSessionService() {
         // ETAPA 2: cancela cualquier análisis de normalización de volumen que siga corriendo
         // en segundo plano — si no, quedaría una coroutine viva intentando decodificar un
         // archivo aunque el servicio (y el player) ya no existan.
+        cancelSleepTimer()
         serviceScope.cancel()
         AutomixAnalyzer.release()
         // Antes de liberar el player: el controlador toca su volumen y libera su reproductor "cola".

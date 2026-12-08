@@ -1,6 +1,7 @@
 package com.music.musicflame.data
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -148,7 +149,7 @@ object ConfigExportRepository {
         editor.apply()
         root.optJSONArray("orbita")?.let { arr ->
             try { runBlocking(Dispatchers.IO) { OrbitaRepository(context).restoreOwnFromBackup(arr) } }
-            catch (_: Exception) { }
+            catch (e: Exception) { Log.w("ConfigExport", "No se pudo restaurar el respaldo de Órbita", e) }
         }
         return applied
     }

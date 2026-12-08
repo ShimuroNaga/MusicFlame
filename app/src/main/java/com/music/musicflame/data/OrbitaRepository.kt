@@ -1,5 +1,6 @@
 package com.music.musicflame.data
 
+import android.util.Log
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -303,7 +304,8 @@ class OrbitaRepository(context: Context) {
                     canciones = songs
                 )
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("OrbitaRepository", "Archivo de Órbita no válido", e)
             OrbitaReadResult.Invalid
         }
     }

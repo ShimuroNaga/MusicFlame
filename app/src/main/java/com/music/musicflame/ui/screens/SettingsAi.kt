@@ -413,6 +413,9 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
     // ---------- Escuchar siempre ("oye <nombre>") ----------
     settingsWakeSection(style)
 
+    // ---------- Control de pantalla (Accesibilidad) + panel de frases (lista blanca / negra) ----------
+    settingsJarvisControlSection(style)
+
     // ---------- Motor de IA + modelo local (solo UNO descargado a la vez) ----------
     item {
         val context = LocalContext.current

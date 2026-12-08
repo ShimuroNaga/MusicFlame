@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import com.music.musicflame.audio.EqVoice
 import com.music.musicflame.data.FavoritesRepository
+import com.music.musicflame.data.JarvisPhone
 import com.music.musicflame.data.JarvisStep
 import com.music.musicflame.data.JarvisTool
 import com.music.musicflame.data.MusicPlayerManager
@@ -80,6 +81,11 @@ class VoiceUndo(private val ops: List<suspend (MusicPlayerManager?) -> Unit>) {
                     JarvisTool.REPEAT, JarvisTool.SHUFFLE_MODE -> {
                         val before = player?.let { p -> withContext(Dispatchers.Main) { p.cycleMode.value } }
                         if (before != null) ops += { pl -> pl?.let { p -> withContext(Dispatchers.Main) { p.setCycleMode(before) } } ; Unit }
+                    }
+                    // Teléfono: brillo, tiempo de pantalla y No molestar (null si falta el permiso: entonces no cambiará nada).
+                    JarvisTool.BRIGHTNESS, JarvisTool.SCREEN_TIMEOUT, JarvisTool.DND -> {
+                        val restore = JarvisPhone.captureUndo(ctx, s.call.tool)
+                        if (restore != null) ops += { _ -> withContext(Dispatchers.IO) { restore() } }
                     }
                     else -> {}
                 }

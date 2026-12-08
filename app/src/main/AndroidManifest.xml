@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <!-- Android 12L (API 32) y menos; en 13+ se usa READ_MEDIA_AUDIO -->
@@ -21,6 +22,13 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Jarvis controla el teléfono: cada permiso se usa solo cuando el usuario pide esa acción -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Respaldo de voz: reconocimiento de Android (Android 11+ exige declarar que se consulta) -->
     <queries>
         <intent>
@@ -28,6 +36,11 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- Jarvis "abre <app>": ver qué apps con ícono hay instaladas (sin QUERY_ALL_PACKAGES) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
@@ -311,6 +324,20 @@
         <service
             android:name=".voice.VoiceAssistStubRecognizer"
             android:exported="false" />
+
+        <!-- Control de pantalla de Jarvis (Accesibilidad): nace apagado; se enciende desde Ajustes > IA y luego en Ajustes > Accesibilidad -->
+        <service
+            android:name=".voice.JarvisAccessibilityService"
+            android:exported="true"
+            android:label="@string/jarvis_a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/jarvis_accessibility_config" />
+        </service>
 
         <!-- Quick Settings Tile: Mezclar Playlist -->
         <service

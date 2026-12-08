@@ -49,6 +49,18 @@ class VoiceSettings(context: Context) {
     fun getWakeSensitivity(): WakeSensitivity = WakeSensitivity.fromId(prefs.getString(KEY_WAKE_SENS, null))
     fun setWakeSensitivity(v: WakeSensitivity) = prefs.edit().putString(KEY_WAKE_SENS, v.id).apply()
 
+    /** Interruptor propio del control de pantalla de Jarvis (Servicio de Accesibilidad). Apagado por defecto. */
+    fun isA11yEnabled(): Boolean = prefs.getBoolean(KEY_A11Y, false)
+    fun setA11yEnabled(v: Boolean) = prefs.edit().putBoolean(KEY_A11Y, v).apply()
+
+    /** Panel de frases (Ajustes > IA). Se valida al leer: lo corrupto o fuera de la lista blanca de herramientas se descarta. */
+    fun getPhraseRules(): PhraseRules = PhraseRules(
+        PhraseMatcher.parseWhitelist(prefs.getString(KEY_PHRASES_WHITE, null)),
+        PhraseMatcher.parseBlacklist(prefs.getString(KEY_PHRASES_BLACK, null))
+    )
+    fun setWhitelist(v: List<PhraseEntry>) = prefs.edit().putString(KEY_PHRASES_WHITE, PhraseMatcher.whitelistToJson(v.take(PhraseMatcher.MAX_WHITE))).apply()
+    fun setBlacklist(v: List<String>) = prefs.edit().putString(KEY_PHRASES_BLACK, PhraseMatcher.blacklistToJson(v.take(PhraseMatcher.MAX_BLACK))).apply()
+
     /** Nombre que el usuario puso en el asistente de primer uso (vacío = ninguno). */
     fun defaultName(): String = prefs.getString("user_display_name", "")?.trim().orEmpty()
 
@@ -64,6 +76,9 @@ class VoiceSettings(context: Context) {
     }
 
     companion object {
+        const val KEY_A11Y = "voice_a11y_enabled"
+        const val KEY_PHRASES_WHITE = "voice_phrases_white"
+        const val KEY_PHRASES_BLACK = "voice_phrases_black"
         const val KEY_WAKE_ENABLED = "voice_wake_enabled"
         const val KEY_WAKE_RUNNING = "voice_wake_running"
         const val KEY_WAKE_SENS = "voice_wake_sens"

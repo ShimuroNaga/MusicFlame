@@ -57,6 +57,8 @@ import com.music.musicflame.R
 import com.music.musicflame.data.AiChatSettings
 import com.music.musicflame.data.FavoritesRepository
 import com.music.musicflame.data.JarvisBrain
+import com.music.musicflame.data.JarvisPhone
+import com.music.musicflame.data.JarvisPhoneSpec
 import com.music.musicflame.data.JarvisStep
 import com.music.musicflame.data.JarvisTool
 import com.music.musicflame.data.AiLibraryContext
@@ -138,6 +140,21 @@ class VoiceAssistantActivity : ComponentActivity() {
         if (ok) startSession() else finishWith(getString(R.string.voice_no_mic_permission))
     }
 
+    /** Permisos de runtime de las herramientas de teléfono (contactos, llamar, SMS): solo se piden cuando se usan. */
+    private var permWait: CompletableDeferred<Boolean>? = null
+    private val phonePerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        permWait?.complete(r.isNotEmpty() && r.values.all { it })
+    }
+
+    private suspend fun ensurePermissions(perms: List<String>): Boolean {
+        val missing = perms.distinct().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) return true
+        val w = CompletableDeferred<Boolean>()
+        permWait = w
+        phonePerms.launch(missing.toTypedArray())
+        return try { w.await() } finally { permWait = null }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = VoiceSettings(this)
@@ -204,6 +221,8 @@ class VoiceAssistantActivity : ComponentActivity() {
             val dialog = ArrayList<Pair<Boolean, String>>()
             var turns = 0
             var nameOnlyUsed = false
+            var ignored = 0
+            val rules = settings.getPhraseRules()   // panel de frases de Ajustes > IA (ya validado al leer)
 
             try {
                 while (turns < 8) {
@@ -218,6 +237,13 @@ class VoiceAssistantActivity : ComponentActivity() {
                         reply = getString(R.string.wake_say_command)
                         continue
                     }
+                    // Panel de frases: la lista negra (prioridad) y luego la blanca se evalúan ANTES de llamar al modelo.
+                    val phrase = PhraseMatcher.evaluate(said, rules)
+                    if (phrase is PhraseMatch.Ignore) {
+                        ignored++
+                        if (first || ignored >= 3) break   // sin responder ni ejecutar nada
+                        continue
+                    }
                     turns++
                     heard = said
                     dialog += true to said
@@ -229,7 +255,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                         pm.currentSong.value?.let { "«${it.title}» — ${it.artist}" }, playlists,
                         settings.getMode(), settings.getCustomPrompt(), memD.await()
                     )
-                    val action = think(key, vc, dialog, said)
+                    val action = (phrase as? PhraseMatch.Run)?.let { VoiceAction.Act(it.entry.calls, "", false) } ?: think(key, vc, dialog, said)
                     android.util.Log.w("JarvisDraft", "said='$said' action=${action::class.simpleName}")
                     dialog += false to action.say
                     launch(Dispatchers.IO) { VoiceMemory.remember(appCtx, said, action.say) }
@@ -367,7 +393,18 @@ class VoiceAssistantActivity : ComponentActivity() {
     private suspend fun runAct(key: String?, pm: MusicPlayerManager, a: VoiceAction.Act): ActResult {
         val ctx = applicationContext
         SongLibraryHolder.ensureLoaded(ctx)
-        val steps = JarvisBrain.prepare(ctx, lang, a.calls, pm.currentSong.value?.id)
+        // Contactos: el permiso se pide solo si una llamada o SMS nombra a un contacto. Si se niega, prepare lo dice claro.
+        if (a.calls.any { JarvisPhone.needsContactsPermission(it) }) ensurePermissions(listOf(Manifest.permission.READ_CONTACTS))
+        val prepared = JarvisBrain.prepare(ctx, lang, a.calls, pm.currentSong.value?.id)
+        // Varias coincidencias (apps, contactos): se pregunta cuál; sin respuesta clara no se ejecuta.
+        val steps = ArrayList<JarvisStep>()
+        for (st in prepared) {
+            if (st.ask != null && st.choices.isNotEmpty() && st.target == null) {
+                val picked = askChoice(key, st)
+                steps += if (picked != null) JarvisPhone.withChoice(st, picked)
+                    else JarvisStep(st.call, problem = getString(R.string.voice_no_answer))
+            } else steps += st
+        }
         android.util.Log.w("JarvisDraft", "library=${com.music.musicflame.data.SongLibraryHolder.songs.size} steps=" + steps.joinToString { "songs=${it.songs.size} problem=${it.problem}" })
         val creates = steps.filter { it.call.tool == JarvisTool.CREATE_PLAYLIST }
         val timers = steps.filter { it.call.tool == JarvisTool.SLEEP_TIMER || it.call.tool == JarvisTool.CANCEL_SLEEP_TIMER }
@@ -381,6 +418,13 @@ class VoiceAssistantActivity : ComponentActivity() {
             val ans = askYesNo(key, q)
             go = ans == true
             if (!go) { val m = getString(if (ans == null) R.string.voice_no_answer else R.string.voice_cancelled); speak(m); return ActResult(m, false) }
+        }
+
+        if (go) {   // permisos de llamar / SMS: solo ahora que el usuario ya confirmó
+            val perms = others.filter { it.problem == null && it.target != null }.flatMap { JarvisPhone.runtimePermissions(it) }
+            if (perms.isNotEmpty()) ensurePermissions(perms)
+            // Gestos y capturas actúan sobre la app de debajo: la pantalla de voz se aparta antes (el audio sigue).
+            if (others.any { it.problem == null && JarvisPhone.needsScreenFree(it.call.tool) }) { moveTaskToBack(true); delay(450) }
         }
 
         if (go && (others.isNotEmpty() || timers.isNotEmpty())) {
@@ -403,7 +447,8 @@ class VoiceAssistantActivity : ComponentActivity() {
             if (plays) delay(300)
             // Si el modelo dijo una frase, esa es la voz; se añaden solo los avisos de lo que no se pudo hacer.
             val problems = others.mapNotNull { it.problem }
-            val text = if (a.say.isNotBlank()) (listOf(a.say) + problems).joinToString(" ") else lines.joinToString(". ")
+            // Si algo falló, no se usa la frase del modelo (podría decir "listo"): solo lo que de verdad pasó.
+            val text = if (a.say.isNotBlank() && res.failed.isEmpty()) (listOf(a.say) + problems).joinToString(" ") else lines.joinToString(". ")
             if (!spokenFirst && text.isNotBlank()) speak(text)
             out += if (spokenFirst) a.say else text
         }
@@ -494,6 +539,26 @@ class VoiceAssistantActivity : ComponentActivity() {
     }
 
     /** Dice la pregunta y escucha un sí/no. null = no quedó claro (se trata como "no cambies nada"). */
+    /** Pregunta cuál de varias opciones (apps, contactos) y la empareja con lo que dijo el usuario. null = no quedó claro. */
+    private suspend fun askChoice(key: String?, step: JarvisStep): Pair<String, String>? {
+        speak(step.ask ?: return null)
+        for (i in 0 until 2) {
+            val said = listen(key, silentIfNoSpeech = false)
+            if (said.isNullOrBlank()) return null
+            heard = said
+            val f = JarvisBrain.fold(said)
+            if (VoiceBrain.yesNo(said) == false) return null
+            val hits = step.choices.filter { (label, _) -> JarvisBrain.fold(label).let { l -> l.isNotEmpty() && (f.contains(l) || l.contains(f)) } }
+            if (hits.size == 1) return hits[0]
+            // "el primero", "la segunda"...
+            val ords = listOf(listOf("primer", "first", "primeir"), listOf("segund", "second"), listOf("tercer", "third", "terceir"),
+                listOf("cuart", "fourth", "quart"), listOf("quint", "fifth"))
+            val ord = ords.indexOfFirst { group -> group.any { f.contains(it) } }
+            if (ord in step.choices.indices) return step.choices[ord]
+        }
+        return null
+    }
+
     private suspend fun askYesNo(key: String?, question: String): Boolean? {
         buttonAnswer = null
         speak(question)

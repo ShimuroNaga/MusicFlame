@@ -30,7 +30,15 @@ enum class JarvisTool(val id: String) {
     REPEAT("repeat"), SHUFFLE_MODE("shuffle_mode"), RENAME_PLAYLIST("rename_playlist"),
     EQ_PRESET("eq_preset"), EQ_BAND("eq_band"), SONG_TITLE("song_title"), SONG_COVER("song_cover"),
     /** Sala de Juntos: las ejecuta la pantalla de voz (necesitan la Activity para abrir el menú de invitar). */
-    TOGETHER_CREATE("together_create"), TOGETHER_INVITE("together_invite");
+    TOGETHER_CREATE("together_create"), TOGETHER_INVITE("together_invite"),
+    /** Teléfono, nivel 1 (sin permisos especiales). Ver [JarvisPhoneSpec] y [JarvisPhone]. */
+    OPEN_APP("open_app"), FLASHLIGHT("flashlight"), SET_ALARM("set_alarm"), SET_TIMER("set_timer"),
+    CALL("call"), SEND_SMS("send_sms"), OPEN_SETTINGS("open_settings"),
+    /** Teléfono, nivel 2 (permisos que concede el usuario). */
+    BRIGHTNESS("brightness"), SCREEN_TIMEOUT("screen_timeout"), DND("dnd"),
+    /** Teléfono, nivel 3 (Servicio de Accesibilidad propio, apagado por defecto). */
+    BACK("back"), HOME("home"), RECENTS("recents"), NOTIFICATIONS("notifications"), QUICK_SETTINGS("quick_settings"),
+    SCROLL("scroll"), TAP("tap"), SCREENSHOT("screenshot");
 
     companion object {
         fun fromId(id: String?): JarvisTool? {
@@ -62,7 +70,9 @@ class JarvisCall(
     val playlist: String? = null,   // playlist objetivo (agregar/quitar)
     val value: Int? = null,         // minutos (temporizador) o % (volumen)
     val direction: String? = null,  // up | down (volumen)
-    val shuffle: Boolean = false
+    val shuffle: Boolean = false,
+    /** Parámetros de las herramientas de teléfono (ya limpios por [JarvisPhoneSpec]): state, hour, minute, seconds, label, contact, number, text, page, x, y. */
+    val args: Map<String, String> = emptyMap()
 )
 
 class JarvisPlan(val say: String?, val calls: List<JarvisCall>)
@@ -77,10 +87,16 @@ class JarvisStep(
     val label: String? = null,
     val playlistId: String? = null,
     /** Si no se pudo resolver, el texto ya listo para decírselo al usuario. */
-    val problem: String? = null
+    val problem: String? = null,
+    /** Herramientas de teléfono: lo ya resuelto (paquete de la app, número de teléfono). */
+    val target: String? = null,
+    /** Varias coincidencias (apps, contactos): pares etiqueta → valor. Con [ask] la pantalla de voz pregunta cuál. */
+    val choices: List<Pair<String, String>> = emptyList(),
+    val ask: String? = null
 )
 
-class JarvisOutcome(val lines: List<String>, val songIds: List<Long>, val playlistsChanged: Boolean)
+/** [failed]: líneas de lo que NO se pudo hacer (para no decir nunca que se hizo algo que no se hizo). */
+class JarvisOutcome(val lines: List<String>, val songIds: List<Long>, val playlistsChanged: Boolean, val failed: List<String> = emptyList())
 
 object JarvisBrain {
     private const val MAX_CALLS = 6
@@ -259,24 +275,54 @@ object JarvisBrain {
         if (arr != null) {
             for (i in 0 until minOf(arr.length(), MAX_CALLS)) {
                 val o = arr.optJSONObject(i) ?: continue
-                val tool = JarvisTool.fromId(o.str("tool")) ?: continue   // fuera de la lista blanca → se ignora
-                val selObj = o.optJSONObject("songs")
-                    ?: if (listOf("query", "source", "theme", "genre", "artist").any { o.has(it) }) o else null
-                calls += JarvisCall(
-                    tool = tool, songs = selObj?.let { parseSelector(it) }, name = o.str("name"), playlist = o.str("playlist"),
-                    value = o.intOrNull("value"), direction = o.str("direction")?.lowercase(), shuffle = o.flag("shuffle")
-                )
+                calls += parseCall(o) ?: continue   // fuera de la lista blanca → se ignora
             }
         }
         return JarvisPlan(say, calls)
+    }
+
+    /** Una acción del JSON → [JarvisCall], o null si la herramienta no está en la lista blanca. Lo usa también la lista de frases. */
+    fun parseCall(o: JSONObject): JarvisCall? {
+        val tool = JarvisTool.fromId(o.str("tool")) ?: return null
+        val selObj = o.optJSONObject("songs")
+            ?: if (listOf("query", "source", "theme", "genre", "artist").any { o.has(it) }) o else null
+        return JarvisCall(
+            tool = tool, songs = selObj?.let { parseSelector(it) }, name = o.str("name"), playlist = o.str("playlist"),
+            value = o.intOrNull("value"), direction = o.str("direction")?.lowercase(), shuffle = o.flag("shuffle"),
+            args = JarvisPhoneSpec.parseArgs(tool) { k -> o.str(k) ?: o.intOrNull(k)?.toString() }
+        )
+    }
+
+    /** Inverso de [parseCall] para lo que la lista de frases puede guardar (sin selectores de canciones). */
+    fun callToJson(c: JarvisCall): JSONObject = JSONObject().apply {
+        put("tool", c.tool.id)
+        c.name?.let { put("name", it) }
+        c.playlist?.let { put("playlist", it) }
+        c.value?.let { put("value", it) }
+        c.direction?.let { put("direction", it) }
+        if (c.shuffle) put("shuffle", true)
+        c.args.forEach { (k, v) -> put(k, v) }
     }
 
     // ---------- Confirmaciones ----------
     fun confirmQuestion(steps: List<JarvisStep>, lang: String): String? {
         val str = JarvisStrings(lang)
         val parts = ArrayList<String>()
+        val phone = ArrayList<String>()
+        val en = lang == "en"
+        val pt = lang == "pt"
         for (s in steps) {
-            if (s.problem != null) continue
+            if (s.problem != null || s.ask != null) continue
+            if (JarvisPhoneSpec.needsConfirmation(s.call)) {
+                val who = s.label ?: s.call.args["contact"] ?: s.call.args["number"] ?: "?"
+                phone += when (s.call.tool) {
+                    JarvisTool.CALL -> if (en) "call $who" else if (pt) "ligar para $who" else "llamar a $who"
+                    JarvisTool.SEND_SMS -> { val t = s.call.args["text"].orEmpty().take(120)
+                        if (en) "text $who: «$t»" else if (pt) "mandar um SMS para $who: «$t»" else "mandar un SMS a $who: «$t»" }
+                    else -> if (en) "tap the screen at (${s.call.args["x"]}, ${s.call.args["y"]})" else if (pt) "tocar na tela em (${s.call.args["x"]}, ${s.call.args["y"]})" else "tocar la pantalla en (${s.call.args["x"]}, ${s.call.args["y"]})"
+                }
+                continue
+            }
             val n = s.songs.size
             when (s.call.tool) {
                 JarvisTool.UNFAVORITE -> if (n >= 3) parts += str(Msg.CONFIRM_UNFAV, n)
@@ -286,8 +332,12 @@ object JarvisBrain {
                 else -> {}
             }
         }
-        if (parts.isEmpty()) return null
-        val list = parts.joinToString(", ")
+        if (parts.isEmpty() && phone.isEmpty()) return null
+        if (parts.isEmpty()) {
+            val l = phone.joinToString(", ")
+            return if (en) "I'm about to $l. Shall I go ahead?" else if (pt) "Vou $l. Posso fazer?" else "Voy a $l. ¿Lo hago?"
+        }
+        val list = (parts + phone).joinToString(", ")
         return str(Msg.CONFIRM_WRAP, list)
     }
 
@@ -486,6 +536,10 @@ object JarvisBrain {
                             steps += JarvisStep(c, problem = str(Msg.ASK_NEW_TITLE))
                         } else steps += JarvisStep(c, songs = listOf(target), label = c.name?.trim()?.take(80))
                     }
+                    JarvisTool.OPEN_APP, JarvisTool.FLASHLIGHT, JarvisTool.SET_ALARM, JarvisTool.SET_TIMER, JarvisTool.CALL, JarvisTool.SEND_SMS,
+                    JarvisTool.OPEN_SETTINGS, JarvisTool.BRIGHTNESS, JarvisTool.SCREEN_TIMEOUT, JarvisTool.DND,
+                    JarvisTool.BACK, JarvisTool.HOME, JarvisTool.RECENTS, JarvisTool.NOTIFICATIONS, JarvisTool.QUICK_SETTINGS,
+                    JarvisTool.SCROLL, JarvisTool.TAP, JarvisTool.SCREENSHOT -> steps += JarvisPhone.prepare(ctx, lang, c)
                     else -> steps += JarvisStep(c)   // controles del reproductor: no necesitan canciones
                 }
             }
@@ -495,7 +549,7 @@ object JarvisBrain {
     /** Estado mutable compartido por los ejecutores de cada herramienta durante un execute(). */
     private class ExecState(
         val ctx: Context,
-        lang: String,
+        val lang: String,
         val player: MusicPlayerManager?,
         val play: (Song, List<Song>) -> Unit
     ) {
@@ -504,6 +558,7 @@ object JarvisBrain {
         fun s(msg: Msg, vararg args: Any?): String = strings(msg, *args)
 
         val lines = ArrayList<String>()
+        val failed = ArrayList<String>()
         val ids = LinkedHashSet<Long>()
         var plChanged = false
 
@@ -521,7 +576,12 @@ object JarvisBrain {
         val st = ExecState(ctx, lang, player, play)
         for (s in steps) {
             if (s.problem != null) {
-                st.lines += s.problem; st.ids += s.candidates.map { it.id }; continue
+                st.lines += s.problem; st.ids += s.candidates.map { it.id }
+                if (JarvisPhoneSpec.PHONE_TOOLS.contains(s.call.tool)) st.failed += s.problem
+                continue
+            }
+            if (s.ask != null && s.target == null && JarvisPhoneSpec.PHONE_TOOLS.contains(s.call.tool)) {
+                st.lines += s.ask; st.failed += s.ask; continue   // sin elegir cuál, no se ejecuta
             }
             try {
                 dispatch(st, s)
@@ -531,7 +591,7 @@ object JarvisBrain {
                 st.lines += st.s(Msg.ACTION_FAILED, e.javaClass.simpleName)
             }
         }
-        return JarvisOutcome(st.lines, st.ids.toList(), st.plChanged)
+        return JarvisOutcome(st.lines, st.ids.toList(), st.plChanged, st.failed)
     }
 
     private suspend fun dispatch(st: ExecState, s: JarvisStep) {
@@ -553,7 +613,18 @@ object JarvisBrain {
             JarvisTool.SONG_COVER -> executeSongCover(st, s)
             JarvisTool.TOGETHER_CREATE, JarvisTool.TOGETHER_INVITE -> { /* los resuelve la pantalla de voz */ }
             JarvisTool.VOLUME -> executeVolume(st, s)
+            JarvisTool.OPEN_APP, JarvisTool.FLASHLIGHT, JarvisTool.SET_ALARM, JarvisTool.SET_TIMER, JarvisTool.CALL, JarvisTool.SEND_SMS,
+            JarvisTool.OPEN_SETTINGS, JarvisTool.BRIGHTNESS, JarvisTool.SCREEN_TIMEOUT, JarvisTool.DND,
+            JarvisTool.BACK, JarvisTool.HOME, JarvisTool.RECENTS, JarvisTool.NOTIFICATIONS, JarvisTool.QUICK_SETTINGS,
+            JarvisTool.SCROLL, JarvisTool.TAP, JarvisTool.SCREENSHOT -> executePhone(st, s)
         }
+    }
+
+    /** Herramientas de teléfono: el código vive en [JarvisPhone]; lo que falle va a [JarvisOutcome.failed]. */
+    private suspend fun executePhone(st: ExecState, s: JarvisStep) {
+        val r = JarvisPhone.execute(st.ctx, st.lang, s)
+        st.lines += r.line
+        if (!r.ok) st.failed += r.line
     }
 
     private suspend fun executePlay(st: ExecState, s: JarvisStep) {

@@ -32,7 +32,8 @@ object JarvisPhoneSpec {
         JarvisTool.TAP to listOf("x", "y", "text")
     )
 
-    private val CONTROL_CHARS = Regex("[\\p{Cntrl}&&[^\\n]]")
+    /** Cualquier carácter de control (incluido el salto de línea) pasa a espacio. Sin regex: la sintaxis de Java no vale en Android (ICU). */
+    private fun noControl(raw: String): String = raw.map { if (it.isISOControl()) ' ' else it }.joinToString("").trim()
 
     /** Lee de [get] solo las claves permitidas para [tool] y las limpia. Lo inválido se omite. */
     fun parseArgs(tool: JarvisTool, get: (String) -> String?): Map<String, String> {
@@ -57,9 +58,9 @@ object JarvisPhoneSpec {
         "minute" -> intIn(raw, 0, 59, clamp = false)
         "seconds" -> if (tool == JarvisTool.SCREEN_TIMEOUT) intIn(raw, 15, 1800, clamp = true) else intIn(raw, 1, 86_400, clamp = true)
         "x", "y" -> intIn(raw, 0, 20_000, clamp = false)
-        "label" -> CONTROL_CHARS.replace(raw, " ").replace('\n', ' ').trim().take(60).ifEmpty { null }
-        "contact" -> CONTROL_CHARS.replace(raw, " ").replace('\n', ' ').trim().take(60).ifEmpty { null }
-        "text" -> CONTROL_CHARS.replace(raw, " ").replace('\n', ' ').trim().take(320).ifEmpty { null }
+        "label" -> noControl(raw).take(60).ifEmpty { null }
+        "contact" -> noControl(raw).take(60).ifEmpty { null }
+        "text" -> noControl(raw).take(320).ifEmpty { null }
         "number" -> cleanNumber(raw)
         else -> null
     }

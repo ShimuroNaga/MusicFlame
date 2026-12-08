@@ -43,7 +43,7 @@ class JarvisStrings(lang: String) {
     }
 
     companion object {
-        internal val RE_SLOT = Regex("\\{(\\d)}")
+        internal val RE_SLOT = Regex("\\{(\\d)\\}")
 
         internal val ES: Map<Msg, String> = mapOf(
             Msg.NOTHING_TO_PLAY to "No hay nada que reproducir.",

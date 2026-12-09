@@ -221,6 +221,7 @@ class VoiceAssistantActivity : ComponentActivity() {
             val dialog = ArrayList<Pair<Boolean, String>>()
             var turns = 0
             var nameOnlyUsed = false
+            var awaitingEq = false   // Jarvis acaba de ofrecer los presets del ecualizador: la siguiente frase es el preset
             var ignored = 0
             val rules = settings.getPhraseRules()   // panel de frases de Ajustes > IA (ya validado al leer)
 
@@ -255,7 +256,21 @@ class VoiceAssistantActivity : ComponentActivity() {
                         pm.currentSong.value?.let { "«${it.title}» — ${it.artist}" }, playlists,
                         settings.getMode(), settings.getCustomPrompt(), memD.await()
                     )
-                    val action = (phrase as? PhraseMatch.Run)?.let { VoiceAction.Act(it.entry.calls, "", false) } ?: think(key, vc, dialog, said)
+                    // Frase "Ecualizador" sin preset: Jarvis ofrece los que existen en la app y escucha cuál quiere.
+                    val eqChosen = if (awaitingEq) com.music.musicflame.audio.EqVoice.findPreset(appCtx, said) else null
+                    awaitingEq = false
+                    val eqOffer = (phrase as? PhraseMatch.Run)?.entry?.calls?.any { it.tool == JarvisTool.EQ_PRESET && it.name.isNullOrBlank() } == true
+                    val action = when {
+                        eqChosen != null -> VoiceAction.Act(listOf(com.music.musicflame.data.JarvisCall(JarvisTool.EQ_PRESET, name = eqChosen)), "", false)
+                        eqOffer -> {
+                            awaitingEq = true
+                            val names = com.music.musicflame.audio.EqVoice.presetNames(appCtx)
+                            val shown = names.take(10).joinToString(", ") + if (names.size > 10) "…" else ""
+                            android.util.Log.d("JarvisEQ", "frase ecualizador sin preset: ofrezco ${names.size} presets")
+                            VoiceAction.Chat(com.music.musicflame.data.JarvisStrings(lang)(com.music.musicflame.data.Msg.EQ_PRESET_ASK, shown), true)
+                        }
+                        else -> (phrase as? PhraseMatch.Run)?.let { VoiceAction.Act(it.entry.calls, "", false) } ?: think(key, vc, dialog, said)
+                    }
                     android.util.Log.w("JarvisDraft", "said='$said' action=${action::class.simpleName}")
                     dialog += false to action.say
                     launch(Dispatchers.IO) { VoiceMemory.remember(appCtx, said, action.say) }

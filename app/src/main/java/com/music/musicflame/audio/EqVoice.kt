@@ -81,6 +81,9 @@ object EqVoice {
     private fun customNames(ctx: Context): List<String> =
         (SettingsStore.get(ctx).getString("custom_preset_names", "") ?: "").split(",").filter { it.isNotBlank() }
 
+    /** Presets que Jarvis ofrece (los de la app y los que guardó el usuario), para elegirlos en vez de escribir el nombre. */
+    fun presetNames(ctx: Context): List<String> = (BASE.keys.toList() + customNames(ctx)).distinct()
+
     /** Empareja lo que dijo el usuario con un preset real (exacto y luego contenido). null = no existe. */
     fun findPreset(ctx: Context, query: String?): String? {
         val raw = fold(query ?: return null)

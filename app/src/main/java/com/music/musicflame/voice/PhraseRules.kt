@@ -46,7 +46,7 @@ object PhraseCatalog {
         PhraseTool(JarvisTool.SHUFFLE_MODE, listOf(pick("direction", "on", "off"))),
         PhraseTool(JarvisTool.REPEAT, listOf(pick("direction", "off", "all", "one"))),
         PhraseTool(JarvisTool.SLEEP_TIMER, listOf(num("value", 1, 600))),
-        PhraseTool(JarvisTool.EQ_PRESET, listOf(text("name"))),
+        PhraseTool(JarvisTool.EQ_PRESET),   // sin campos: al ejecutarla, Jarvis ofrece los presets que existen
         PhraseTool(JarvisTool.OPEN_APP, listOf(text("name"))),
         PhraseTool(JarvisTool.FLASHLIGHT, listOf(pick("state", "on", "off", "toggle"))),
         PhraseTool(JarvisTool.SET_ALARM, listOf(num("hour", 0, 23), num("minute", 0, 59), text("label"))),
@@ -87,7 +87,8 @@ object PhraseCatalog {
 
     /** ¿La llamada trae lo necesario? Amplía [JarvisPhoneSpec.isComplete] con las herramientas de música. */
     fun isComplete(c: JarvisCall): Boolean = isAllowed(c.tool) && when (c.tool) {
-        JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_ARTIST, JarvisTool.PLAY_SONG, JarvisTool.EQ_PRESET, JarvisTool.OPEN_APP -> !c.name.isNullOrBlank()
+        JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_ARTIST, JarvisTool.PLAY_SONG, JarvisTool.OPEN_APP -> !c.name.isNullOrBlank()
+        JarvisTool.EQ_PRESET -> true   // el preset se elige al hablar (frases viejas con nombre siguen valiendo)
         JarvisTool.VOLUME -> c.value != null || c.direction == "up" || c.direction == "down"
         JarvisTool.SLEEP_TIMER -> c.value != null
         JarvisTool.SHUFFLE_MODE -> c.direction == "on" || c.direction == "off"

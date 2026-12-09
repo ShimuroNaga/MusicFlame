@@ -328,14 +328,16 @@ private fun WhitePhraseDialog(initial: PhraseEntry?, taken: Set<String>, onDismi
                                 }
                                 PhraseCatalog.find(d.tool)?.fields?.forEach { f ->
                                     Spacer(Modifier.height(6.dp))
-                                    when (f.kind) {
+                                    // Ecualizador: Jarvis ofrece los presets que existen; no se escribe el nombre a mano.
+                                    val eqPick = d.tool == JarvisTool.EQ_PRESET && f.key == "name"
+                                    when (if (eqPick) FieldKind.CHOICE else f.kind) {
                                         FieldKind.CHOICE -> {
                                             Text(fieldLabel(context, f.key), fontSize = 12.sp)
                                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                f.choices.forEach { ch ->
+                                                (if (eqPick) com.music.musicflame.audio.EqVoice.presetNames(context) else f.choices).forEach { ch ->
                                                     val sel = d.values[f.key] == ch
                                                     FilterChip(selected = sel, onClick = { if (sel) d.values.remove(f.key) else d.values[f.key] = ch; error = null },
-                                                        label = { Text(choiceLabel(context, ch)) })
+                                                        label = { Text(if (eqPick) eqPresetLabel(ch) else choiceLabel(context, ch)) })
                                                 }
                                             }
                                         }

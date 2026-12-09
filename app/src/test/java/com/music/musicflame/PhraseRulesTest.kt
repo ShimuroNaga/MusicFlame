@@ -129,6 +129,14 @@ class PhraseRulesTest {
         assertEquals(listOf(JarvisTool.PAUSE), out[0].calls.map { it.tool })   // del resto se quita solo el tap
     }
 
+    @Test fun ecualizador_en_frases_no_tiene_campos_y_es_valido_sin_preset() {
+        assertTrue(PhraseCatalog.find(JarvisTool.EQ_PRESET)!!.fields.isEmpty())
+        val c = PhraseCatalog.buildCall(JarvisTool.EQ_PRESET, emptyMap())!!
+        assertTrue(PhraseCatalog.isComplete(c))
+        val json = """[{"id":"e","phrase":"ecualizador","actions":[{"tool":"eq_preset"}]}]"""
+        assertEquals(1, PhraseMatcher.parseWhitelist(json).size)
+    }
+
     @Test fun fold_es_el_de_JarvisBrain() {
         assertEquals(JarvisBrain.fold("Módo Ciné!"), PhraseMatcher.fold("Módo Ciné!"))
     }

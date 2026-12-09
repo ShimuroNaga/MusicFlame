@@ -39,6 +39,5 @@
     <string name="ob2_name_label">Name or nickname</string>
     <string name="ob2_done_named">All set, %1$s!</string>
     <string name="mascot_9">Tell me what to call you. It\'s optional!</string>
-    <string name="settings_ai_user_name_label">Your name for the AI (empty = none)</string>
     <string name="ai_tagline_named">Hi, %1$s · Ask me about music</string>
 </resources>

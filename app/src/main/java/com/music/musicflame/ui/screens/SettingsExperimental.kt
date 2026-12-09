@@ -69,29 +69,3 @@ internal fun ExperimentalSectionHeader(text: String) {
         )
     }
 }
-
-/** Cuadro pequeño: qué puede y qué no puede hacer (todavía) el asistente de voz. */
-@Composable
-internal fun VoiceCapabilitiesCard(style: SettingsStyle) {
-    Card(
-        Modifier.fillMaxWidth().border(BorderStroke(1.dp, ExperimentalYellow.copy(alpha = 0.45f)), RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.voice_exp_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = style.highEmphasis)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.voice_exp_intro), fontSize = 12.sp, color = style.mediumEmphasis)
-
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.voice_exp_can_title), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-            Text("• " + stringResource(R.string.voice_exp_can1), fontSize = 12.sp, color = style.highEmphasis)
-            Text("• " + stringResource(R.string.voice_exp_can2), fontSize = 12.sp, color = style.highEmphasis)
-            Text("• " + stringResource(R.string.voice_exp_can3), fontSize = 12.sp, color = style.highEmphasis)
-
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.voice_exp_why), fontSize = 12.sp, color = style.mediumEmphasis)
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-}

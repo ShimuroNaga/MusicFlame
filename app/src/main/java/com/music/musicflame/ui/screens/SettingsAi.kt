@@ -235,7 +235,6 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
 
         ExperimentalSectionHeader(stringResource(R.string.settings_voice_title))
         Column(Modifier.padding(horizontal = 16.dp)) {
-            VoiceCapabilitiesCard(style)
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.settings_voice_card_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = style.highEmphasis)
@@ -287,7 +286,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                     OutlinedTextField(
                         value = voicePrompt,
                         onValueChange = { voicePrompt = it.take(VoiceSettings.MAX_PROMPT); voice.setCustomPrompt(voicePrompt) },
-                        modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
                         label = { Text(stringResource(R.string.settings_voice_prompt_label)) },
                         supportingText = { Text("${voicePrompt.length}/${VoiceSettings.MAX_PROMPT}") }
                     )
@@ -501,14 +500,6 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                 value = name, onValueChange = { name = it.take(24); ai.saveName(name) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.settings_ai_name_label)) }
-            )
-            // Cómo te llama la IA (por defecto, el nombre del asistente de primer uso).
-            var userName by remember { mutableStateOf(ai.getUserName()) }
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = userName, onValueChange = { userName = it.take(24); ai.saveUserName(userName) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.settings_ai_user_name_label)) }
             )
         }
     }

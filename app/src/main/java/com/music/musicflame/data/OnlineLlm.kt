@@ -76,7 +76,7 @@ object OnlineLlm {
         val key = store.getApiKey() ?: throw OnlineAiException(OnlineErrorKind.NO_KEY, "sin API key")
         val model = AiChatSettings(ctx).getOnlineModel()
 
-        val system = LocalLlm.buildSystem(aiName, lang, AiChatSettings(ctx).getUserName())
+        val system = LocalLlm.buildSystem(aiName, lang, AiChatSettings(ctx).getUserName(), com.music.musicflame.voice.VoiceSettings(ctx).getCustomPrompt())
         // Datos del momento (qué suena, resumen de biblioteca, selección calculada): pegados al ÚLTIMO mensaje, igual que en offline.
         val context = LocalLlm.buildUserContext(nowPlaying, librarySummary, libraryBlock, lang)
         val turns = LocalLlm.buildTurns(history, if (libraryBlock.isNullOrBlank()) HISTORY_CHAR_BUDGET else HISTORY_CHAR_BUDGET_WITH_DATA)

@@ -71,10 +71,9 @@ class AiChatSettings(context: Context) {
     fun saveName(name: String) = prefs.edit().putString("ai_name", name.trim().take(24)).apply()
 
     // ---------- Nombre del usuario (cómo te llama la IA) ----------
-    /** Nombre propio de la IA para ti. Por defecto, el que pusiste en el asistente de primer uso (vacío = ninguno). */
+    /** Mismo nombre que usa Jarvis (Ajustes > IA > Asistente de voz > ¿Cómo te llamo?); vacío = el del asistente de primer uso. */
     fun getUserName(): String =
-        (prefs.getString("ai_user_name", null) ?: prefs.getString("user_display_name", "") ?: "").trim()
-    fun saveUserName(name: String) = prefs.edit().putString("ai_user_name", name.trim().take(24)).apply()
+        (prefs.getString("voice_user_name", "")?.trim().orEmpty()).ifEmpty { (prefs.getString("user_display_name", "") ?: "").trim() }
 
     // ---------- Burbujas ----------
     fun getBubbleMode(): String = prefs.getString("ai_bubble_mode", MODE_ADAPTIVE) ?: MODE_ADAPTIVE

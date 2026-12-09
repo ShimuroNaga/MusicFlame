@@ -68,6 +68,7 @@
     <string name="jarvis_tool_notifications">Notifications</string>
     <string name="jarvis_tool_quick_settings">Quick settings</string>
     <string name="jarvis_tool_scroll">Scroll</string>
+    <string name="jarvis_tool_play_any">Play any song</string>
     <string name="jarvis_tool_screenshot">Screenshot</string>
     <string name="jarvis_field_name">Name</string>
     <string name="jarvis_field_value">Value (number)</string>

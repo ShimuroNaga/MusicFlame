@@ -16,7 +16,7 @@ class VoiceSettings(context: Context) {
     fun speaksReplies(): Boolean = prefs.getBoolean(KEY_SPEAK, true)
     fun setSpeaksReplies(v: Boolean) = prefs.edit().putBoolean(KEY_SPEAK, v).apply()
 
-    /** Nombre con el que el asistente te llama. Vacío = primer nombre de tu cuenta de Google (si hay sesión). */
+    /** Nombre con el que Jarvis y el chat te llaman. Vacío = tu nombre de MusicFlame (primer uso) o, en la voz, el de tu cuenta de Google. */
     fun getCustomName(): String = prefs.getString(KEY_NAME, "")?.trim().orEmpty()
     fun setCustomName(v: String) = prefs.edit().putString(KEY_NAME, v.trim().take(24)).apply()
 
@@ -24,7 +24,7 @@ class VoiceSettings(context: Context) {
     fun getMode(): VoiceMode = VoiceMode.fromId(prefs.getString(KEY_MODE, null))
     fun setMode(m: VoiceMode) = prefs.edit().putString(KEY_MODE, m.id).apply()
 
-    /** Prompt personalizado del usuario: SOLO afecta a la voz y solo a personalidad y estilo. */
+    /** Prompt personalizado del usuario (hasta [MAX_PROMPT] caracteres): lo leen Jarvis y el chat; solo afecta a personalidad y estilo. */
     fun getCustomPrompt(): String = prefs.getString(KEY_PROMPT, "")?.trim().orEmpty().take(MAX_PROMPT)
     fun setCustomPrompt(v: String) = prefs.edit().putString(KEY_PROMPT, v.take(MAX_PROMPT)).apply()
 
@@ -64,7 +64,7 @@ class VoiceSettings(context: Context) {
     /** Nombre que el usuario puso en el asistente de primer uso (vacío = ninguno). */
     fun defaultName(): String = prefs.getString("user_display_name", "")?.trim().orEmpty()
 
-    /** Nombre final para saludar (llamar desde un hilo de fondo si puede tocar la cuenta de Google). */
+    /** Nombre final para saludar (llamar desde un hilo de fondo si puede tocar la cuenta de Google). El chat usa el mismo nombre (sin consultar Google). */
     fun resolveUserName(ctx: Context): String {
         getCustomName().takeIf { it.isNotEmpty() }?.let { return it }
         // Nombre del asistente de primer uso (si lo puso)
@@ -87,7 +87,7 @@ class VoiceSettings(context: Context) {
         const val KEY_SPEAK = "voice_assistant_speak"
         const val KEY_MODE = "voice_mode"
         const val KEY_PROMPT = "voice_custom_prompt"
-        const val MAX_PROMPT = 250
+        const val MAX_PROMPT = 500
         const val KEY_TTS_VOICE = "voice_tts_voice"
         const val KEY_TTS_RATE = "voice_tts_rate"
         const val KEY_TTS_PITCH = "voice_tts_pitch"

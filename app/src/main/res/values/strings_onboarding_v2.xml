@@ -39,6 +39,5 @@
     <string name="ob2_name_label">Nombre o apodo</string>
     <string name="ob2_done_named">¡Todo listo, %1$s!</string>
     <string name="mascot_9">Dime cómo quieres que te llame. ¡Es opcional!</string>
-    <string name="settings_ai_user_name_label">Tu nombre para la IA (vacío = ninguno)</string>
     <string name="ai_tagline_named">Hola, %1$s · Pregúntame sobre música</string>
 </resources>

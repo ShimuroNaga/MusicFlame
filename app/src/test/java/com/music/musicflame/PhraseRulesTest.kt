@@ -137,6 +137,15 @@ class PhraseRulesTest {
         assertEquals(1, PhraseMatcher.parseWhitelist(json).size)
     }
 
+    @Test fun reproducir_cualquier_cancion_es_el_ultimo_comando_y_no_tiene_campos() {
+        assertEquals(JarvisTool.PLAY_ANY, PhraseCatalog.tools.last().tool)
+        assertTrue(PhraseCatalog.find(JarvisTool.PLAY_ANY)!!.fields.isEmpty())
+        val c = PhraseCatalog.buildCall(JarvisTool.PLAY_ANY, emptyMap())!!
+        assertTrue(PhraseCatalog.isComplete(c))
+        val json = """[{"id":"a","phrase":"ponme algo","actions":[{"tool":"play_any"}]}]"""
+        assertEquals(1, PhraseMatcher.parseWhitelist(json).size)
+    }
+
     @Test fun fold_es_el_de_JarvisBrain() {
         assertEquals(JarvisBrain.fold("Módo Ciné!"), PhraseMatcher.fold("Módo Ciné!"))
     }

@@ -59,8 +59,8 @@
     <string name="voice_mode_hype_desc">Lots of energy and enthusiasm; talks faster and higher.</string>
     <string name="voice_mode_zen_desc">Calm and unhurried; talks slower and deeper.</string>
     <string name="voice_mode_sarcastic_desc">Teases with affection, never too far.</string>
-    <string name="settings_voice_prompt_label">Custom prompt (voice only)</string>
-    <string name="settings_voice_prompt_hint">Tell it how you want it to talk. It only changes personality and style, never its action rules. It does not affect the written chat.</string>
+    <string name="settings_voice_prompt_label">Custom prompt (voice and chat, max. 500 characters)</string>
+    <string name="settings_voice_prompt_hint">Tell it how you want it to talk. Both Jarvis and the chat use it; it only changes personality and style, never its action rules.</string>
     <string name="voice_prompt_ex1_label">Direct</string>
     <string name="voice_prompt_ex1">Be brief and direct. No detours or unnecessary questions.</string>
     <string name="voice_prompt_ex2_label">Funny</string>

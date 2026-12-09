@@ -22,6 +22,8 @@ import java.text.Normalizer
 enum class JarvisTool(val id: String) {
     PLAY_SONG("play_song"), PLAY_ARTIST("play_artist"), PLAY_ALBUM("play_album"),
     PLAY_GENRE("play_genre"), PLAY_PLAYLIST("play_playlist"), PLAY_SELECTION("play_selection"),
+    /** Solo la lista blanca: una canción cualquiera entre las más escuchadas según las estadísticas. */
+    PLAY_ANY("play_any"),
     QUEUE_NEXT("queue_next"), QUEUE_ADD("queue_add"),
     FAVORITE("favorite"), UNFAVORITE("unfavorite"),
     CREATE_PLAYLIST("create_playlist"), ADD_TO_PLAYLIST("add_to_playlist"), REMOVE_FROM_PLAYLIST("remove_from_playlist"),
@@ -469,6 +471,16 @@ object JarvisBrain {
                             .let { if (c.shuffle || c.songs?.shuffle == true) it.shuffled() else it }
                         steps += if (songs.isEmpty()) JarvisStep(c, problem = missing(q)) else JarvisStep(c, songs = songs, label = q)
                     }
+                    JarvisTool.PLAY_ANY -> {
+                        // Entre las 10 más escuchadas (según las estadísticas) se elige una al azar: no siempre suena la misma.
+                        // Sin estadísticas todavía, cualquier canción de la biblioteca. Después siguen las otras más escuchadas.
+                        val byId = library.associateBy { it.id }
+                        val top = stats.entries.filter { it.value.playCount > 0 }.sortedByDescending { it.value.playCount }
+                            .mapNotNull { byId[it.key] }.take(10)
+                        val pick = (if (top.isNotEmpty()) top else library).randomOrNull()
+                        steps += if (pick == null) JarvisStep(c, problem = str(Msg.NOTHING_TO_PLAY))
+                        else JarvisStep(c, songs = listOf(pick) + top.filter { it.id != pick.id }.shuffled())
+                    }
                     JarvisTool.PLAY_PLAYLIST -> {
                         val q = c.name ?: c.playlist
                         val list = findList(ctx, q)
@@ -602,7 +614,7 @@ object JarvisBrain {
     private suspend fun dispatch(st: ExecState, s: JarvisStep) {
         when (s.call.tool) {
             JarvisTool.PLAY_SONG, JarvisTool.PLAY_ARTIST, JarvisTool.PLAY_ALBUM, JarvisTool.PLAY_GENRE,
-            JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_SELECTION -> executePlay(st, s)
+            JarvisTool.PLAY_PLAYLIST, JarvisTool.PLAY_SELECTION, JarvisTool.PLAY_ANY -> executePlay(st, s)
             JarvisTool.QUEUE_NEXT, JarvisTool.QUEUE_ADD -> executeQueue(st, s)
             JarvisTool.FAVORITE, JarvisTool.UNFAVORITE -> executeFavorite(st, s)
             JarvisTool.CREATE_PLAYLIST -> executeCreatePlaylist(st, s)
@@ -636,7 +648,7 @@ object JarvisBrain {
         val first = s.songs.firstOrNull()
         if (first == null) { st.lines += st.s(Msg.NOTHING_TO_PLAY); return }
         withContext(Dispatchers.Main) { st.play(first, s.songs) }
-        st.lines += if (s.call.tool == JarvisTool.PLAY_SONG) st.s(Msg.PLAYING_SONG, first.title, first.artist)
+        st.lines += if (s.call.tool == JarvisTool.PLAY_SONG || s.call.tool == JarvisTool.PLAY_ANY) st.s(Msg.PLAYING_SONG, first.title, first.artist)
         else st.s(Msg.PLAYING_SELECTION, s.label ?: st.s(Msg.YOUR_SELECTION), s.songs.size)
     }
 

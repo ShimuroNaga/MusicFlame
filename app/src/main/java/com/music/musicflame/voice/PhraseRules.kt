@@ -60,7 +60,8 @@ object PhraseCatalog {
         PhraseTool(JarvisTool.BACK), PhraseTool(JarvisTool.HOME), PhraseTool(JarvisTool.RECENTS),
         PhraseTool(JarvisTool.NOTIFICATIONS), PhraseTool(JarvisTool.QUICK_SETTINGS),
         PhraseTool(JarvisTool.SCROLL, listOf(pick("direction", "up", "down"))),
-        PhraseTool(JarvisTool.SCREENSHOT)
+        PhraseTool(JarvisTool.SCREENSHOT),
+        PhraseTool(JarvisTool.PLAY_ANY)   // sin campos: una de las más escuchadas, al azar
     )
 
     private val byTool = tools.associateBy { it.tool }

@@ -68,6 +68,7 @@
     <string name="jarvis_tool_notifications">Notificaciones</string>
     <string name="jarvis_tool_quick_settings">Ajustes rápidos</string>
     <string name="jarvis_tool_scroll">Desplazar</string>
+    <string name="jarvis_tool_play_any">Reproducir cualquier canción</string>
     <string name="jarvis_tool_screenshot">Captura de pantalla</string>
     <string name="jarvis_field_name">Nombre</string>
     <string name="jarvis_field_value">Valor (número)</string>

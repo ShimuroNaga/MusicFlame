@@ -187,6 +187,7 @@ private fun toolRes(key: String): Int? = when (key) {
     "play_playlist" -> R.string.jarvis_tool_play_playlist
     "play_artist" -> R.string.jarvis_tool_play_artist
     "play_song" -> R.string.jarvis_tool_play_song
+    "play_any" -> R.string.jarvis_tool_play_any
     "shuffle_mode" -> R.string.jarvis_tool_shuffle_mode
     "repeat" -> R.string.jarvis_tool_repeat
     "sleep_timer" -> R.string.jarvis_tool_sleep_timer

@@ -12,7 +12,7 @@ enum class Msg {
     PAUSED, NOTHING_LOADED, PLAYING, NEXT_SONG, PREV_SONG, SLEEP_SET, SLEEP_CANCELLED,
     SHUFFLE_ON, SHUFFLE_OFF, REPEAT_ONE, REPEAT_ALL, REPEAT_OFF,
     // Ecualizador, título/carátula y volumen
-    EQ_PRESET_SET, EQ_BAND_UP, EQ_BAND_DOWN,
+    EQ_PRESET_SET, EQ_PRESET_SET_PRO, EQ_BAND_UP, EQ_BAND_DOWN,
     TITLE_RESTORED, TITLE_RENAMED, COVER_RESTORED, COVER_NONE, COVER_COPIED, VOLUME_AT,
     ACTION_FAILED,
     // Problemas al resolver el pedido
@@ -75,6 +75,7 @@ class JarvisStrings(lang: String) {
             Msg.REPEAT_ALL to "Repitiendo la lista",
             Msg.REPEAT_OFF to "Repetir desactivado",
             Msg.EQ_PRESET_SET to "Ecualizador en {0}",
+            Msg.EQ_PRESET_SET_PRO to "Ecualizador PRO en {0}",
             Msg.EQ_BAND_UP to "Subí la banda {0}",
             Msg.EQ_BAND_DOWN to "Bajé la banda {0}",
             Msg.TITLE_RESTORED to "Restauré el título original de «{0}»",
@@ -135,6 +136,7 @@ class JarvisStrings(lang: String) {
             Msg.REPEAT_ALL to "Repeating the list",
             Msg.REPEAT_OFF to "Repeat off",
             Msg.EQ_PRESET_SET to "Equalizer set to {0}",
+            Msg.EQ_PRESET_SET_PRO to "PRO equalizer set to {0}",
             Msg.EQ_BAND_UP to "Raised the {0} band",
             Msg.EQ_BAND_DOWN to "Lowered the {0} band",
             Msg.TITLE_RESTORED to "Restored the original title of «{0}»",
@@ -195,6 +197,7 @@ class JarvisStrings(lang: String) {
             Msg.REPEAT_ALL to "Repetindo a lista",
             Msg.REPEAT_OFF to "Repetição desativada",
             Msg.EQ_PRESET_SET to "Equalizador em {0}",
+            Msg.EQ_PRESET_SET_PRO to "Equalizador PRO em {0}",
             Msg.EQ_BAND_UP to "Aumentei a banda {0}",
             Msg.EQ_BAND_DOWN to "Diminuí a banda {0}",
             Msg.TITLE_RESTORED to "Restaurei o título original de «{0}»",

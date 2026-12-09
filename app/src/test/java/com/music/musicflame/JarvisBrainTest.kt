@@ -19,6 +19,16 @@ class JarvisBrainTest {
 
     private fun song(id: Long) = Song(id = id, title = "t$id", artist = "a", duration = 1000L, path = "/x/$id.mp3")
 
+    @Test fun quickPlan_ecualizador_extrae_el_preset() {
+        fun eq(t: String) = JarvisBrain.quickPlan(t)?.calls?.singleOrNull()
+        assertEquals(JarvisTool.EQ_PRESET, eq("ecualizador pop")!!.tool)
+        assertEquals("pop", eq("Ecualizador Pop")!!.name)
+        assertEquals("rock", eq("oye Jarvis, pon el ecualizador en rock por favor")!!.name)
+        assertEquals("jazz", eq("ecualizador estilo jazz")!!.name)
+        assertEquals("pop", eq("equalizer to pop")!!.name)
+        assertNull(eq("ecualizador"))   // sin preset no hay acción
+    }
+
     @Test fun quickPlan_controles_basicos() {
         assertEquals(JarvisTool.PAUSE, JarvisBrain.quickPlan("Pausa")!!.calls[0].tool)
         assertEquals(JarvisTool.NEXT, JarvisBrain.quickPlan("siguiente")!!.calls[0].tool)

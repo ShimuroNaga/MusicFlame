@@ -60,7 +60,6 @@ object PhraseCatalog {
         PhraseTool(JarvisTool.BACK), PhraseTool(JarvisTool.HOME), PhraseTool(JarvisTool.RECENTS),
         PhraseTool(JarvisTool.NOTIFICATIONS), PhraseTool(JarvisTool.QUICK_SETTINGS),
         PhraseTool(JarvisTool.SCROLL, listOf(pick("direction", "up", "down"))),
-        PhraseTool(JarvisTool.TAP, listOf(text("text"), num("x", 0, 20_000), num("y", 0, 20_000))),
         PhraseTool(JarvisTool.SCREENSHOT)
     )
 

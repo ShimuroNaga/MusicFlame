@@ -215,10 +215,14 @@ object JarvisBrain {
     /** Quita wake word inicial y cortesías finales de un texto ya normalizado con [fold]. */
     fun stripFiller(f: String): String = RE_TAIL.replace(RE_LEAD.replace(f, ""), "").trim()
 
+    // "ecualizador pop", "pon el ecualizador en rock", "ecualizador estilo jazz", "equalizer to pop"...
+    private val RE_EQ = Regex("^(?:(?:pon|pone|ponme|poner|activa|activar|usa|usar|cambia|cambiar|ajusta|ajustar|coloca|set|put|use|switch|change)\\s+)?(?:(?:el|o|the)\\s+)?(?:ecualizador|equalizador|equalizer|eq)(?:\\s+(?:en|a|de|con|para|to|on|in|em|no))?(?:\\s+(?:estilo|preset|modo|mode|style|perfil))?(?:\\s+(?:de|en))?\\s+(.{2,30})$")
+
     fun quickPlan(text: String): JarvisPlan? {
         val f = stripFiller(fold(text))
         if (f.isEmpty() || f.length > 60) return null
         val call: JarvisCall? = when {
+            RE_EQ.matches(f) -> RE_EQ.find(f)?.groupValues?.getOrNull(1)?.trim()?.let { JarvisCall(JarvisTool.EQ_PRESET, name = it) }
             RE_PAUSE.matches(f) -> JarvisCall(JarvisTool.PAUSE)
             RE_RESUME.matches(f) -> JarvisCall(JarvisTool.RESUME)
             RE_NEXT.matches(f) -> JarvisCall(JarvisTool.NEXT)
@@ -512,6 +516,7 @@ object JarvisBrain {
                         else JarvisStep(c, label = newName, playlistId = list.editableId)
                     }
                     JarvisTool.EQ_PRESET -> {
+                        android.util.Log.d("JarvisEQ", "intención eq_preset detectada, preset pedido=\"${c.name}\"")
                         val name = com.music.musicflame.audio.EqVoice.findPreset(ctx, c.name)
                         steps += if (name == null) JarvisStep(c, problem = str(Msg.EQ_PRESET_UNKNOWN, c.name))
                         else JarvisStep(c, label = name)
@@ -744,13 +749,24 @@ object JarvisBrain {
     }
 
     private fun executeEqPreset(st: ExecState, s: JarvisStep) {
-        com.music.musicflame.audio.EqVoice.applyPreset(st.ctx, s.label)
-        st.lines += st.s(Msg.EQ_PRESET_SET, s.label)
+        val r = com.music.musicflame.audio.EqVoice.applyPreset(st.ctx, s.label)
+        android.util.Log.d("JarvisEQ", "executeEqPreset: preset=\"${s.label}\" resultado=${r?.let { "OK ${it.name} (${if (it.pro) "EQ PRO 10 bandas" else "Studio Pro EQ 5 bandas"})" } ?: "FALLÓ"}")
+        if (r == null) {   // nunca en silencio: se dice el motivo
+            val line = st.s(Msg.EQ_PRESET_UNKNOWN, s.label)
+            st.lines += line; st.failed += line
+            return
+        }
+        st.lines += st.s(if (r.pro) Msg.EQ_PRESET_SET_PRO else Msg.EQ_PRESET_SET, r.name)
     }
 
     private fun executeEqBand(st: ExecState, s: JarvisStep) {
         val up = s.call.direction != "down"
-        com.music.musicflame.audio.EqVoice.nudgeBand(st.ctx, s.call.name, up)
+        val idx = com.music.musicflame.audio.EqVoice.nudgeBand(st.ctx, s.call.name, up)
+        if (idx == null) {
+            val line = st.s(Msg.EQ_BAND_ASK)
+            st.lines += line; st.failed += line
+            return
+        }
         st.lines += st.s(if (up) Msg.EQ_BAND_UP else Msg.EQ_BAND_DOWN, s.call.name?.replace('_', ' '))
     }
 

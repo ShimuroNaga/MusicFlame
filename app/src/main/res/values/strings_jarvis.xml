@@ -68,7 +68,6 @@
     <string name="jarvis_tool_notifications">Notificaciones</string>
     <string name="jarvis_tool_quick_settings">Ajustes rápidos</string>
     <string name="jarvis_tool_scroll">Desplazar</string>
-    <string name="jarvis_tool_tap">Tocar la pantalla</string>
     <string name="jarvis_tool_screenshot">Captura de pantalla</string>
     <string name="jarvis_field_name">Nombre</string>
     <string name="jarvis_field_value">Valor (número)</string>
@@ -82,8 +81,6 @@
     <string name="jarvis_field_number">Número</string>
     <string name="jarvis_field_text">Texto</string>
     <string name="jarvis_field_page">Pantalla de ajustes</string>
-    <string name="jarvis_field_x">X (píxeles)</string>
-    <string name="jarvis_field_y">Y (píxeles)</string>
     <string name="jarvis_choice_on">Activar</string>
     <string name="jarvis_choice_off">Desactivar</string>
     <string name="jarvis_choice_toggle">Alternar</string>

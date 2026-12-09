@@ -207,7 +207,6 @@ private fun toolRes(key: String): Int? = when (key) {
     "notifications" -> R.string.jarvis_tool_notifications
     "quick_settings" -> R.string.jarvis_tool_quick_settings
     "scroll" -> R.string.jarvis_tool_scroll
-    "tap" -> R.string.jarvis_tool_tap
     "screenshot" -> R.string.jarvis_tool_screenshot
     else -> null
 }
@@ -225,8 +224,6 @@ private fun fieldRes(key: String): Int? = when (key) {
     "number" -> R.string.jarvis_field_number
     "text" -> R.string.jarvis_field_text
     "page" -> R.string.jarvis_field_page
-    "x" -> R.string.jarvis_field_x
-    "y" -> R.string.jarvis_field_y
     else -> null
 }
 

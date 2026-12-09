@@ -198,8 +198,8 @@ object VoiceBrain {
         val name = if (vc.userName.isNotBlank()) ", ${vc.userName}" else ""
         if (has("deshaz", "deshacer", "revierte", "undo that", "take that back", "desfaz", "desfazer", "reverte")) return VoiceAction.Undo("")
         if (has("que suena", "que esta sonando", "whats playing", "what is playing", "whats this song", "o que esta tocando", "o que ta tocando", "que musica e essa", "qual musica e essa")) return VoiceAction.Stats("now_playing", "")
-        // Atajos sin IA que también funcionan sin internet: volumen y temporizador de sueño.
-        JarvisBrain.quickPlan(text)?.takeIf { p -> p.calls.all { it.tool == JarvisTool.VOLUME || it.tool == JarvisTool.SLEEP_TIMER || it.tool == JarvisTool.CANCEL_SLEEP_TIMER } }
+        // Atajos sin IA que también funcionan sin internet: volumen, temporizador de sueño y ecualizador.
+        JarvisBrain.quickPlan(text)?.takeIf { p -> p.calls.all { it.tool == JarvisTool.VOLUME || it.tool == JarvisTool.SLEEP_TIMER || it.tool == JarvisTool.CANCEL_SLEEP_TIMER || it.tool == JarvisTool.EQ_PRESET } }
             ?.let { return VoiceAction.Act(it.calls, "") }
         return when {
             !songRequest && has("gracias", "adios", "hasta luego", "thanks", "bye", "thats all", "obrigado", "obrigada", "valeu", "tchau", "ate logo", "so isso") -> VoiceAction.End(if (en) "Anytime$name." else if (pt) "Para isso estou aqui$name." else "Para eso estoy$name.")

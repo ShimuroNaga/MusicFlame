@@ -115,7 +115,18 @@ class PhraseRulesTest {
         assertFalse(PhraseCatalog.isComplete(c))
         assertFalse(PhraseCatalog.isComplete(PhraseCatalog.buildCall(JarvisTool.SEND_SMS, mapOf("contact" to "Mamá"))!!))   // falta el texto
         assertTrue(PhraseCatalog.isComplete(PhraseCatalog.buildCall(JarvisTool.SEND_SMS, mapOf("contact" to "Mamá", "text" to "hola"))!!))
-        assertNotNull(PhraseCatalog.find(JarvisTool.TAP))
+        assertNull(PhraseCatalog.find(JarvisTool.TAP))   // "tocar la pantalla" ya no se ofrece en las frases personalizadas
+    }
+
+    @Test fun frases_guardadas_con_tap_no_crashean_y_se_ignoran() {
+        val json = """[
+            {"id":"a","phrase":"solo toco","actions":[{"tool":"tap","x":10,"y":20}]},
+            {"id":"b","phrase":"toco y pausa","actions":[{"tool":"tap","text":"Aceptar"},{"tool":"pause"}]}
+        ]"""
+        val out = PhraseMatcher.parseWhitelist(json)
+        assertEquals(1, out.size)                       // la que solo tenía tap se descarta
+        assertEquals("toco y pausa", out[0].phrase)
+        assertEquals(listOf(JarvisTool.PAUSE), out[0].calls.map { it.tool })   // del resto se quita solo el tap
     }
 
     @Test fun fold_es_el_de_JarvisBrain() {

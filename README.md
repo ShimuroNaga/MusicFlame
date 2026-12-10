@@ -146,7 +146,15 @@ El código es visible solo para consulta; no es software de código abierto. La 
 
 Política de privacidad: [PRIVACY.md](PRIVACY.md). Notas de seguridad para Android: [docs/seguridad-android.md](docs/seguridad-android.md).
 
-> ###  Aviso de propiedad
-> El código de MusicFlame es visible **solo en este repositorio**. Está prohibido resubirlo a otras tiendas o webs sin permiso previo por escrito (contáctame por correo o Discord). El rehosting no autorizado será denunciado por DMCA.
+> ###  Aviso de uso y redistribución
+> El código de MusicFlame es visible **solo en este repositorio**. Antes de redistribuir, republicar o promocionar la app en otra tienda, canal, página o red social deben respetarse estas condiciones (detalle en [LICENSE](LICENSE)):
+>
+> * **Contacto previo obligatorio:** se requiere autorización previa del desarrollador.
+> * **Reparto de ingresos:** si genera ingresos de cualquier tipo (anuncios, donaciones, suscripciones, etc.), el 50 % se entrega al desarrollador original, previo acuerdo.
+> * **Créditos intactos:** no se puede eliminar, ocultar ni modificar el nombre del desarrollador, la identidad de la app ni su firma digital.
+> * **Sin venta no autorizada:** no puede venderse ni ofrecerse como producto de pago sin consentimiento explícito y por escrito.
+> * **Incumplimiento:** toda redistribución no autorizada será reportada (incluso por DMCA) y removida, y el responsable quedará vetado de futuras versiones, actualizaciones y soporte.
+>
+> Para solicitar autorización o coordinar una colaboración, escribe por correo, Discord o GitHub.
 
 <sub>Última actualización del README: 10 de diciembre de 2026 (versión 3.25).</sub>

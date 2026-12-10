@@ -8,7 +8,7 @@ escucha en compañía, asistente de voz e IA.**
 ![Versión](https://img.shields.io/badge/versión-3.25-orange?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Estado](https://img.shields.io/badge/estado-desarrollo_activo-brightgreen?style=for-the-badge)
+![Estado](https://img.shields.io/badge/estado-descanso_navide%C3%B1o-2e8b57?style=for-the-badge)
 ![Licencia](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-red?style=for-the-badge)
 
  Español · English · Português (Brasil) — selector dentro de la app
@@ -57,7 +57,8 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 ##  IA y voz
 
 * **Chat de IA local** con Gemma 4 E2B (funciona sin internet) o **IA online** con tu propia clave de Groq: MusicFlame no tiene servidor en medio ni recibe tus conversaciones.
-* **Asistente de voz** con acciones sobre tu biblioteca, nombre elegido por ti y activación opcional con **"oye ‹nombre›"** (detección local; no se envía audio hasta detectarlo).
+* **Asistente de voz** con acciones sobre tu biblioteca, nombre elegido por ti y activación opcional con **"oye ‹nombre›"** (detección local; no se envía audio hasta detectarlo). Con tu clave de Groq transcribe con Whisper y responde con IA; sin clave usa el reconocimiento de voz de Android.
+* **Acciones del teléfono por voz** (llamar, SMS, alarmas y ajustes), solo cuando tú las pides; cada permiso se concede por separado.
 
 ##  Personalización
 
@@ -102,6 +103,12 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ---
 
+##  Estado del proyecto
+
+**Descanso navideño.** El desarrollo está en pausa por las fiestas: no habrá versiones nuevas durante este periodo. La versión 3.25 es la actual y puede descargarse en [Releases](../../releases). Los reportes y sugerencias que lleguen por correo, Discord o *issues* se atienden al volver.
+
+---
+
 ##  Instalación
 
 1. Abre [Releases](../../releases) y descarga el `.apk` más reciente desde **Assets**.
@@ -137,7 +144,9 @@ Gracias a **naofresita18** por su ayuda con las pruebas y el reporte de errores.
 Copyright © 2026 ShimuroNaga. **Todos los derechos reservados.**
 El código es visible solo para consulta; no es software de código abierto. La licencia cubre el código, los binarios oficiales, los recursos gráficos, la marca y los componentes de terceros. Ver [LICENSE](LICENSE).
 
-Política de privacidad: [PRIVACY.md](PRIVACY.md).
+Política de privacidad: [PRIVACY.md](PRIVACY.md). Notas de seguridad para Android: [docs/seguridad-android.md](docs/seguridad-android.md).
 
 > ###  Aviso de propiedad
 > El código de MusicFlame es visible **solo en este repositorio**. Está prohibido resubirlo a otras tiendas o webs sin permiso previo por escrito (contáctame por correo o Discord). El rehosting no autorizado será denunciado por DMCA.
+
+<sub>Última actualización del README: 10 de diciembre de 2026 (versión 3.25).</sub>

@@ -127,16 +127,6 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ---
 
-##  Instalación
-
-1. Abre [Releases](../../releases) y descarga el `.apk` más reciente desde **Assets**.
-2. Ábrelo en tu Android (puede pedir permiso para instalar de orígenes desconocidos).
-3. Concede el permiso de audio y listo.
-
-**Requisitos:** Android 12 (API 31) o superior.
-
----
-
 ##  Tecnología
 
 Kotlin · Jetpack Compose · Material 3 · Media3 (ExoPlayer) · Room · DataStore · WorkManager · Coil · OkHttp / Retrofit · Firebase (Realtime Database, Auth) · Google Sign-In · ONNX Runtime · LiteRT-LM · JAudioTagger · ZXing.

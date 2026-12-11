@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wr_top20_title">Tu Top 20</string>
+    <string name="wr_top20_sub">Podio del año</string>
+    <string name="wr_top5_title">Tu Top 5</string>
+    <string name="wr_top5_sub">Tus canciones más escuchadas</string>
+    <string name="wr_artists_title">Tus artistas</string>
+    <string name="wr_artists_sub">Los que más sonaron</string>
+    <string name="wr_empty">Aún no hay reproducciones este año</string>
+    <string name="wr_plays">%1$d plays</string>
+    <string name="wr_artist_meta">%1$d min · %2$d álbumes</string>
+    <string name="wr_top_genres">Géneros más escuchados</string>
+    <string name="wr_greeting">Mira tu Wrapped, %1$s 🔥</string>
+    <string name="wr_default_name">tú</string>
+    <string name="wr_lifetime">totales históricos</string>
+    <string name="wr_stat_minutes">Minutos</string>
+    <string name="wr_stat_unique_songs">Canciones únicas</string>
+    <string name="wr_stat_artists">Artistas</string>
+    <string name="wr_stat_plays">Reproducciones</string>
+    <string name="wr_now_playing">Sonando ahora</string>
+    <string name="wr_enable_visualizer">Activar visualizador</string>
+    <string name="wr_swipe_hint">Desliza</string>
+    <string name="wr_save">Guardar</string>
+    <string name="wr_saved">Guardada en Galería</string>
+    <string name="wr_save_failed">No se pudo guardar</string>
+    <string name="wr_cp_quarter">1/4</string>
+    <string name="wr_cp_half">Mitad</string>
+    <string name="wr_cp_three_quarters">3/4</string>
+    <string name="wr_cp_year_end">Fin de año</string>
+</resources>

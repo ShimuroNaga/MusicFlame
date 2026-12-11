@@ -17,7 +17,7 @@
     <string name="settings_phrases_title">Jarvis phrases</string>
     <string name="settings_phrases_desc">Your own phrases: whitelist phrases run directly, without going through the AI; blacklist phrases are ignored. The blacklist wins if a phrase is on both.</string>
     <string name="settings_phrases_white_title">Phrases Jarvis must run</string>
-    <string name="settings_phrases_white_empty">No phrases yet. Example: \"movie mode\" = brightness 20% + Do Not Disturb on.</string>
+    <string name="settings_phrases_white_empty">No phrases yet. Example: \"movie mode\" = brightness 20%% + Do Not Disturb on.</string>
     <string name="settings_phrases_black_title">Phrases Jarvis will ignore</string>
     <string name="settings_phrases_black_empty">No phrases yet. Example: \"ok google\" or the name of a TV show that wakes it by accident.</string>
     <string name="settings_phrases_add">Add</string>

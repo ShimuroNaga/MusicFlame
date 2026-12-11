@@ -17,7 +17,7 @@
     <string name="settings_phrases_title">Frases do Jarvis</string>
     <string name="settings_phrases_desc">Frases suas: as da lista branca são executadas direto, sem passar pela IA; as da lista negra são ignoradas. A lista negra vence se uma frase estiver nas duas.</string>
     <string name="settings_phrases_white_title">Frases que o Jarvis deve executar</string>
-    <string name="settings_phrases_white_empty">Ainda não há frases. Exemplo: «modo cinema» = brilho 20% + Não perturbe ativado.</string>
+    <string name="settings_phrases_white_empty">Ainda não há frases. Exemplo: «modo cinema» = brilho 20%% + Não perturbe ativado.</string>
     <string name="settings_phrases_black_title">Frases que o Jarvis vai ignorar</string>
     <string name="settings_phrases_black_empty">Ainda não há frases. Exemplo: «ok google» ou o nome de um programa de TV que o acorda sem querer.</string>
     <string name="settings_phrases_add">Adicionar</string>

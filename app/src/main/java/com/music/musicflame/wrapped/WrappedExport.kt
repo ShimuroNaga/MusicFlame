@@ -1,5 +1,7 @@
 package com.music.musicflame.wrapped
 
+import com.music.musicflame.R
+import androidx.compose.ui.res.stringResource
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -42,6 +44,8 @@ fun ExportablePage(fileName: String, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
+    val savedMsg = stringResource(R.string.wr_saved)
+    val failedMsg = stringResource(R.string.wr_save_failed)
 
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -57,13 +61,13 @@ fun ExportablePage(fileName: String, content: @Composable () -> Unit) {
                     scope.launch {
                         val bmp = layer.toImageBitmap().asAndroidBitmap()
                         val ok = saveToGallery(context, bmp, fileName)
-                        Toast.makeText(context, if (ok) "Guardada en Galería" else "No se pudo guardar", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
                     }
                 },
             shape = RoundedCornerShape(50), color = wText.copy(alpha = 0.14f)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("Guardar", color = wText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                Text(stringResource(R.string.wr_save), color = wText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
     }

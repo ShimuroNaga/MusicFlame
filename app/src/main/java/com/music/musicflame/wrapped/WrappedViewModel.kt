@@ -1,5 +1,7 @@
 package com.music.musicflame.wrapped
 
+import com.music.musicflame.R
+import androidx.annotation.StringRes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,8 +19,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Checkpoint del año: 1/4 (1 abr), mitad (1 jul), 3/4 (1 oct), fin de año (1 dic). */
-enum class WrappedCheckpoint(val month: Int, val label: String) {
-    QUARTER(4, "1/4"), HALF(7, "Mitad"), THREE_QUARTERS(10, "3/4"), YEAR_END(12, "Fin de año")
+enum class WrappedCheckpoint(val month: Int, @StringRes val labelRes: Int) {
+    QUARTER(4, R.string.wr_cp_quarter), HALF(7, R.string.wr_cp_half),
+    THREE_QUARTERS(10, R.string.wr_cp_three_quarters), YEAR_END(12, R.string.wr_cp_year_end)
 }
 
 data class WrappedSong(val song: Song, val plays: Int, val minutes: Long, val hours: Double)

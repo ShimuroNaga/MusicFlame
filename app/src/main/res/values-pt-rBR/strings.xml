@@ -55,7 +55,7 @@
     <string name="option_white">Branco</string>
     <string name="section_account">Conta</string>
     <string name="section_appearance">Aparência</string>
-    <string name="section_backup">Backup</string>
+    <string name="section_backup">Cópia de segurança</string>
     <string name="section_payments">Pagamentos (opcional)</string>
     <string name="section_shimuro_home">Lar do Shimuro</string>
     <string name="section_songs">Músicas</string>
@@ -303,7 +303,7 @@
     <string name="settings_ver_formatos">Ver formatos</string>
     <string name="settings_version">Versão</string>
     <string name="settings_version_comunidad">Versão, comunidade</string>
-    <string name="settings_vincula_tu_cuenta_para_respaldar_t">Vincule sua conta para fazer backup das suas playlists e configurações</string>
+    <string name="settings_vincula_tu_cuenta_para_respaldar_t">Vincule sua conta para fazer a cópia de segurança das suas playlists e configurações</string>
     <string name="settings_vincular_google_drive">Vincular Google Drive</string>
     <string name="settings_vinilo">Vinil</string>
     <string name="settings_virtual_3d">Virtual 3D</string>
@@ -408,4 +408,9 @@
     <string name="tg_deeplink_leave">Você vai sair da sua sala atual; se for o anfitrião, ela será encerrada.</string>
     <string name="tg_deeplink_join">Entrar</string>
     <string name="tg_deeplink_cancel">Cancelar</string>
+    <string name="settings_banner_hint">Toque para escolher seu banner</string>
+    <string name="settings_banner_remove">Remover banner</string>
+    <string name="settings_banner_desc">Banner do perfil</string>
+    <string name="banner_crop_hint">Arraste os cantos ou as bordas para escolher a área</string>
+    <string name="banner_crop_reset">Redefinir</string>
 </resources>

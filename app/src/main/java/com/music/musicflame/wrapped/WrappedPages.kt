@@ -1,5 +1,7 @@
 package com.music.musicflame.wrapped
 
+import com.music.musicflame.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,10 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -40,12 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Permite scroll vertical dentro del HorizontalPager sin bloquear gestos horizontales.
-private val ConsumeVerticalOnlyConnection = object : NestedScrollConnection {
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-        Offset(0f, available.y)
-}
-
 private val Flame: Color @Composable get() = wAccent
 private val Gold = Color(0xFFFFD54F)
 private val Silver = Color(0xFFCFD8DC)
@@ -72,7 +64,7 @@ private fun PageFrame(title: String, subtitle: String, year: Int, content: @Comp
 @Composable
 private fun EmptyNote() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Aún no hay reproducciones este año", color = wText.copy(alpha = 0.7f))
+        Text(stringResource(R.string.wr_empty), color = wText.copy(alpha = 0.7f))
     }
 }
 
@@ -80,7 +72,7 @@ private fun EmptyNote() {
 @Composable
 fun WrappedTop5Page(data: WrappedData) {
     WrappedBlobBackground(wrappedPalette(1)) {
-        PageFrame("Tu Top 5", "Tus canciones más escuchadas", data.year) { mod ->
+        PageFrame(stringResource(R.string.wr_top5_title), stringResource(R.string.wr_top5_sub), data.year) { mod ->
             if (data.top5.isEmpty()) { EmptyNote(); return@PageFrame }
             val max = data.top5.first().plays.coerceAtLeast(1)
             Column(mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,7 +85,7 @@ fun WrappedTop5Page(data: WrappedData) {
                                     Text(s.song.title, color = wText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(s.song.artist, color = wText.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text("${s.plays} plays", color = wText, fontSize = 13.sp)
+                                Text(stringResource(R.string.wr_plays, s.plays), color = wText, fontSize = 13.sp)
                             }
                             Spacer(Modifier.height(10.dp))
                             // Barra relativa al #1
@@ -112,7 +104,7 @@ fun WrappedTop5Page(data: WrappedData) {
 @Composable
 fun WrappedTop20Page(data: WrappedData) {
     WrappedBlobBackground(wrappedPalette(2)) {
-        PageFrame("Tu Top 20", "Podio del año", data.year) { mod ->
+        PageFrame(stringResource(R.string.wr_top20_title), stringResource(R.string.wr_top20_sub), data.year) { mod ->
             if (data.top20.isEmpty()) { EmptyNote(); return@PageFrame }
             Column(mod) {
                 // Podio: orden visual 2 - 1 - 3
@@ -126,13 +118,15 @@ fun WrappedTop20Page(data: WrappedData) {
                                 Text("${idx + 1}", color = color, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                                 if (s != null) {
                                     Text(s.song.title, color = wText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text("${s.plays} plays", color = wText.copy(alpha = 0.7f), fontSize = 11.sp)
+                                    Text(stringResource(R.string.wr_plays, s.plays), color = wText.copy(alpha = 0.7f), fontSize = 11.sp)
                                 }
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                // El HorizontalPager solo reacciona a gestos horizontales, así que verticalScroll funciona
+                // directo (antes un nestedScroll que consumía todo el eje Y se lo robaba y la lista no se movía).
                 // 4-20: filas de alto compacto y fijo (entre minRow y maxRow). Antes, si cabían, cada fila
                 // se estiraba con weight(1f) hasta repartirse TODO el alto: con pocas canciones (p. ej. 5)
                 // quedaban separadísimas. Ahora el alto nunca pasa de maxRow; si aun así no caben, scroll.
@@ -142,7 +136,7 @@ fun WrappedTop20Page(data: WrappedData) {
                     val maxRow = 34.dp
                     val rowHeight = (maxHeight / rows.size.coerceAtLeast(1)).coerceIn(minRow, maxRow)
                     val scroll = rowHeight * rows.size > maxHeight
-                    Column(if (scroll) Modifier.fillMaxWidth().nestedScroll(ConsumeVerticalOnlyConnection).verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
+                    Column(if (scroll) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
                         rows.forEachIndexed { i, s ->
                             Row(
                                 Modifier.height(rowHeight).fillMaxWidth(),
@@ -165,7 +159,7 @@ fun WrappedTop20Page(data: WrappedData) {
 @Composable
 fun WrappedArtistsPage(data: WrappedData) {
     WrappedBlobBackground(wrappedPalette(3)) {
-        PageFrame("Tus artistas", "Los que más sonaron", data.year) { mod ->
+        PageFrame(stringResource(R.string.wr_artists_title), stringResource(R.string.wr_artists_sub), data.year) { mod ->
             if (data.topArtists.isEmpty()) { EmptyNote(); return@PageFrame }
             Column(mod, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 data.topArtists.forEachIndexed { i, a ->
@@ -174,15 +168,15 @@ fun WrappedArtistsPage(data: WrappedData) {
                             Text("${i + 1}", color = Flame, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(32.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(a.name, color = wText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${a.minutes} min · ${a.albums} álbumes", color = wText.copy(alpha = 0.6f), fontSize = 12.sp)
+                                Text(stringResource(R.string.wr_artist_meta, a.minutes, a.albums), color = wText.copy(alpha = 0.6f), fontSize = 12.sp)
                             }
-                            Text("${a.plays} plays", color = wText, fontSize = 13.sp)
+                            Text(stringResource(R.string.wr_plays, a.plays), color = wText, fontSize = 13.sp)
                         }
                     }
                 }
                 if (data.topGenres.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Géneros más escuchados", color = wText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.wr_top_genres), color = wText, fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         data.topGenres.forEach { g ->
                             Surface(shape = RoundedCornerShape(50), color = Flame.copy(alpha = 0.2f), border = BorderStroke(1.dp, Flame)) {

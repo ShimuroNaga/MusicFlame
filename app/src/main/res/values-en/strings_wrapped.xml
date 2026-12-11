@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wr_top20_title">Your Top 20</string>
+    <string name="wr_top20_sub">Podium of the year</string>
+    <string name="wr_top5_title">Your Top 5</string>
+    <string name="wr_top5_sub">Your most played songs</string>
+    <string name="wr_artists_title">Your artists</string>
+    <string name="wr_artists_sub">The ones you played most</string>
+    <string name="wr_empty">No plays yet this year</string>
+    <string name="wr_plays">%1$d plays</string>
+    <string name="wr_artist_meta">%1$d min · %2$d albums</string>
+    <string name="wr_top_genres">Most played genres</string>
+    <string name="wr_greeting">Check out your Wrapped, %1$s 🔥</string>
+    <string name="wr_default_name">you</string>
+    <string name="wr_lifetime">all-time totals</string>
+    <string name="wr_stat_minutes">Minutes</string>
+    <string name="wr_stat_unique_songs">Unique songs</string>
+    <string name="wr_stat_artists">Artists</string>
+    <string name="wr_stat_plays">Plays</string>
+    <string name="wr_now_playing">Now playing</string>
+    <string name="wr_enable_visualizer">Enable visualizer</string>
+    <string name="wr_swipe_hint">Swipe</string>
+    <string name="wr_save">Save</string>
+    <string name="wr_saved">Saved to Gallery</string>
+    <string name="wr_save_failed">Could not save</string>
+    <string name="wr_cp_quarter">1/4</string>
+    <string name="wr_cp_half">Halfway</string>
+    <string name="wr_cp_three_quarters">3/4</string>
+    <string name="wr_cp_year_end">End of year</string>
+</resources>

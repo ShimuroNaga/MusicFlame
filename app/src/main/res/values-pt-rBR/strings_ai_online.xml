@@ -57,7 +57,7 @@
     <string name="ai_online_terms_sent_t">O que sai do seu celular</string>
     <string name="ai_online_terms_sent_b">Sua mensagem, as últimas mensagens do chat, o nome da música que está tocando e um resumo curto de músicas da sua biblioteca relacionadas ao que você pergunta (título, artista, gênero…). Não são enviados seus arquivos de áudio, sua conta do Google nem outros dados do app. O MusicFlame não tem servidor próprio nem recebe as suas conversas: elas vão direto do seu celular para o Groq. O que o Groq faz com elas é regulado pelos termos e pela política de privacidade dele (links abaixo). Não escreva dados sensíveis.</string>
     <string name="ai_online_terms_key_t">Sua API key</string>
-    <string name="ai_online_terms_key_b">É salva criptografada neste celular. Não entra nos backups nem em «Exportar configurações». É pessoal: não a compartilhe nem a publique.</string>
+    <string name="ai_online_terms_key_b">É salva criptografada neste celular. Não entra nas cópias de segurança nem em «Exportar configurações». É pessoal: não a compartilhe nem a publique.</string>
     <string name="ai_online_terms_limits_t">Limites e erros</string>
     <string name="ai_online_terms_limits_b">O plano gratuito do Groq tem limites por minuto e por dia. A barra de uso é uma estimativa do contador do app; o que vale é o do Groq. Se acabarem, ou se não houver internet, o MusicFlame pode trocar para a IA offline caso você já a tenha baixado. Como toda IA, pode errar ou inventar dados.</string>
     <string name="ai_online_terms_license_t">Modelo e licença</string>

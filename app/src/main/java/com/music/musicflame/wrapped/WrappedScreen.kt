@@ -1,5 +1,7 @@
 package com.music.musicflame.wrapped
 
+import com.music.musicflame.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -141,9 +143,12 @@ fun WrappedScreen(
 @Composable
 private fun WrappedSummaryPage(data: WrappedData, playerManager: MusicPlayerManager) {
     val context = LocalContext.current
-    val name = remember { OrbitaRepository.currentAuthorName(context)
+    val defaultName = stringResource(R.string.wr_default_name)
+    val checkpointLabel = data.checkpoint?.let { stringResource(it.labelRes) }
+    val lifetimeLabel = stringResource(R.string.wr_lifetime)
+    val name = remember(defaultName) { OrbitaRepository.currentAuthorName(context)
         .ifBlank { com.music.musicflame.together.TogetherManager.currentName(context) }
-        .ifBlank { "tú" } }
+        .ifBlank { defaultName } }
     val initials = remember(name) {
         name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "M" }
     }
@@ -158,10 +163,10 @@ private fun WrappedSummaryPage(data: WrappedData, playerManager: MusicPlayerMana
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 WrappedAvatar(initials)
                 Column {
-                    Text("Mira tu Wrapped, $name 🔥", color = wText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.wr_greeting, name), color = wText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        (data.checkpoint?.label?.let { "$it · " } ?: "") + data.year +
-                                if (data.isLifetimeFallback) " · totales históricos" else "",
+                        (checkpointLabel?.let { "$it · " } ?: "") + data.year +
+                                if (data.isLifetimeFallback) " · $lifetimeLabel" else "",
                         color = wText.copy(alpha = 0.6f), fontSize = 12.sp
                     )
                 }
@@ -172,12 +177,12 @@ private fun WrappedSummaryPage(data: WrappedData, playerManager: MusicPlayerMana
             // Stats
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard("Minutos", fmt.format(data.totalMinutes), Modifier.weight(1f))
-                    StatCard("Canciones únicas", fmt.format(data.uniqueSongs), Modifier.weight(1f))
+                    StatCard(stringResource(R.string.wr_stat_minutes), fmt.format(data.totalMinutes), Modifier.weight(1f))
+                    StatCard(stringResource(R.string.wr_stat_unique_songs), fmt.format(data.uniqueSongs), Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard("Artistas", fmt.format(data.uniqueArtists), Modifier.weight(1f))
-                    StatCard("Reproducciones", fmt.format(data.totalPlays), Modifier.weight(1f))
+                    StatCard(stringResource(R.string.wr_stat_artists), fmt.format(data.uniqueArtists), Modifier.weight(1f))
+                    StatCard(stringResource(R.string.wr_stat_plays), fmt.format(data.totalPlays), Modifier.weight(1f))
                 }
             }
 
@@ -223,7 +228,7 @@ private fun NowPlayingExpandableCard(playerManager: MusicPlayerManager) {
         shape = RoundedCornerShape(20.dp), color = CardBg, border = CardBorder
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Sonando ahora", color = Flame, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.wr_now_playing), color = Flame, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(song?.title ?: "—", color = wText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(song?.artist ?: "", color = wText.copy(alpha = 0.65f), fontSize = 13.sp, maxLines = 1)
             if (expanded) {
@@ -240,7 +245,7 @@ private fun NowPlayingExpandableCard(playerManager: MusicPlayerManager) {
                     )
                 } else {
                     TextButton(onClick = { launcher.launch(Manifest.permission.RECORD_AUDIO) }) {
-                        Text("Activar visualizador", color = Flame)
+                        Text(stringResource(R.string.wr_enable_visualizer), color = Flame)
                     }
                 }
             }
@@ -302,7 +307,7 @@ private fun WrappedSwipeHint(page: Int, lastPage: Int, modifier: Modifier = Modi
         modifier.padding(end = 6.dp).graphicsLayer { translationX = nudge * density },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (page == 0) Text("Desliza", color = wText.copy(alpha = 0.7f), fontSize = 11.sp)
+        if (page == 0) Text(stringResource(R.string.wr_swipe_hint), color = wText.copy(alpha = 0.7f), fontSize = 11.sp)
         Text("›", color = wText.copy(alpha = 0.8f), fontSize = 40.sp)
     }
 }

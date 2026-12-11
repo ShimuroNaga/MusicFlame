@@ -29,6 +29,23 @@ escucha en compañía, asistente de voz e IA.**
 | Mix diario y Mezcla de Momentos | Crossfade y automix | Enlace https y código QR de la sala | Acciones sobre tu biblioteca por voz |
 
 ---
+## Instalación
+
+> ### ⚠️ Si ya tenías MusicFlame instalada
+> Cambié la **firma digital** de la app. Android no permite actualizar una app firmada con una llave distinta, así que **no podrás instalar esta versión encima de la anterior**. Para pasarte a la nueva:
+>
+> 1. **Haz una copia de seguridad antes de desinstalar:** en **Ajustes → Copia de seguridad** guarda tu configuración (`.json`) y, si quieres, respalda tu música en Google Drive. Guarda el archivo fuera de la app (por ejemplo en Descargas o en Drive).
+> 2. **Desinstala** la versión anterior. Se borran sus datos locales.
+> 3. **Instala** el `.apk` nuevo desde [Releases](../../releases).
+> 4. **Restaura** tu copia desde la app. Si compraste packs en Ko-fi, usa **Restaurar compras** con el correo que usaste.
+>
+> Es un cambio de una sola vez: las siguientes versiones se actualizarán normalmente.
+
+1. Abre [Releases](../../releases) y descarga el `.apk` más reciente desde **Assets**.
+2. Ábrelo en tu Android (puede pedir permiso para instalar de orígenes desconocidos).
+3. Concede el permiso de audio y listo.
+
+---
 
 ##  Reproducción y biblioteca
 

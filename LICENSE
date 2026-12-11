@@ -51,6 +51,30 @@ Without the prior written permission of the copyright holder, you may not:
   i) present a modified or unofficial build as MusicFlame or as made,
      endorsed or supported by the copyright holder.
 
+  Authorized redistribution. The copyright holder may, at his sole
+  discretion and in writing, authorize a specific redistribution,
+  republication or promotion of the official application (for example,
+  on another store, website, channel or social network). Any such
+  authorization is subject to these conditions, which are also shown in
+  the app under Settings > Usage and Redistribution Notice:
+  1) Prior contact is mandatory. Any redistribution or promotion
+     (uploading to other stores, websites, channels or social networks)
+     requires the prior authorization of the copyright holder.
+  2) Revenue share. If the authorized redistribution generates income of
+     any kind (ads, donations, subscriptions, etc.), 50% of it must be
+     delivered to the original developer, under a prior agreement.
+  3) Credits intact. It is not allowed to remove, hide or modify the
+     developer's name, the identity of the app or its digital signature.
+  4) No unauthorized sale. MusicFlame may not be sold or offered as a paid
+     product without explicit written consent.
+  5) Breach. Any unauthorized redistribution will be reported and removed
+     from the corresponding platform, and the person responsible will be
+     barred from future versions, updates and support.
+  To request authorization or arrange a collaboration, contact the
+  copyright holder through the GitHub repository or the community Discord
+  server (see README.md). Without such written authorization, restrictions
+  a) to i) apply in full.
+
 5. NAME, LOGO AND BRANDING
 "MusicFlame", its logo, app icons and the Shimuro mascot identify the
 official application. No right to use them is granted, other than to
@@ -93,7 +117,8 @@ does not access other people's data, degrade the service or break the law
 will not be pursued under this license.
 
 10. ENFORCEMENT AND TERMINATION
-Any use outside this license terminates the permissions granted in
+Any use outside this license, including any redistribution that breaches
+the conditions of section 4, terminates the permissions granted in
 sections 2 and 3 automatically. The copyright holder may file takedown
 notices (including under the DMCA) and pursue any other available remedy.
 The failure to enforce any provision is not a waiver of it. If a provision
@@ -109,7 +134,8 @@ WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK, INCLUDING DATA LOSS,
 DEVICE DAMAGE OR THE UNAVAILABILITY OF ONLINE FEATURES.
 
 12. CONTACT
-Permissions and licensing requests: see the contact details in README.md.
+Permissions, redistribution authorizations and licensing requests: see the
+contact details in README.md (email, GitHub repository or Discord).
 
 ======================================================================
 ESPAÑOL (versión de cortesía)
@@ -168,6 +194,32 @@ Sin el permiso previo y por escrito del titular de los derechos, no puedes:
   i) presentar una versión modificada o no oficial como MusicFlame o como
      hecha, respaldada o soportada por el titular de los derechos.
 
+  Redistribución autorizada. El titular de los derechos puede, a su sola
+  discreción y por escrito, autorizar una redistribución, republicación o
+  promoción concreta de la aplicación oficial (por ejemplo, en otra
+  tienda, página, canal o red social). Toda autorización queda sujeta a
+  estas condiciones, que también se muestran en la app en Ajustes > Aviso
+  de Uso y Redistribución:
+  1) Contacto previo obligatorio. Cualquier redistribución o promoción
+     (subida a otras tiendas, sitios web, canales o redes sociales)
+     requiere autorización previa del titular de los derechos.
+  2) Reparto de ingresos. Si la redistribución autorizada genera ingresos
+     de cualquier tipo (anuncios, donaciones, suscripciones, etc.), el 50%
+     de los mismos deberá entregarse al desarrollador original, previo
+     acuerdo.
+  3) Créditos intactos. No está permitido eliminar, ocultar ni modificar
+     el nombre del desarrollador, la identidad de la app ni su firma
+     digital.
+  4) Sin venta no autorizada. MusicFlame no puede venderse ni ofrecerse
+     como producto de pago sin consentimiento explícito y por escrito.
+  5) Incumplimiento. Toda redistribución no autorizada será reportada y
+     removida de la plataforma correspondiente, y el responsable quedará
+     vetado de futuras versiones, actualizaciones y soporte.
+  Para solicitar autorización o coordinar una colaboración, contacta al
+  titular de los derechos a través del repositorio de GitHub o del servidor
+  de Discord de la comunidad (ver README.md). Sin esa autorización por
+  escrito, las restricciones a) a i) aplican por completo.
+
 5. NOMBRE, LOGOTIPO Y MARCA
 "MusicFlame", su logotipo, los íconos de la app y la mascota Shimuro
 identifican la aplicación oficial. No se concede derecho a usarlos, salvo
@@ -211,8 +263,9 @@ buena fe que no acceda a datos de otras personas, no degrade el servicio y
 no infrinja la ley no será perseguida bajo esta licencia.
 
 10. CUMPLIMIENTO Y TERMINACIÓN
-Cualquier uso fuera de esta licencia termina automáticamente los permisos
-de las secciones 2 y 3. El titular de los derechos puede presentar avisos de
+Cualquier uso fuera de esta licencia, incluida toda redistribución que
+incumpla las condiciones de la sección 4, termina automáticamente los
+permisos de las secciones 2 y 3. El titular de los derechos puede presentar avisos de
 retirada (incluso bajo la DMCA) y ejercer cualquier otro recurso disponible.
 No ejercer una disposición no implica renunciar a ella. Si una disposición
 resulta inaplicable, el resto sigue vigente.
@@ -227,6 +280,7 @@ DE LA OBRA O DE SU USO, INCLUIDA LA PÉRDIDA DE DATOS, EL DAÑO AL DISPOSITIVO
 O LA NO DISPONIBILIDAD DE LAS FUNCIONES EN LÍNEA.
 
 12. CONTACTO
-Solicitudes de permisos y licencias: ver los datos de contacto en README.md.
+Solicitudes de permisos, autorizaciones de redistribución y licencias: ver
+los datos de contacto en README.md (correo, repositorio de GitHub o Discord).
 
 En caso de diferencia entre ambas versiones, prevalece la versión en inglés.

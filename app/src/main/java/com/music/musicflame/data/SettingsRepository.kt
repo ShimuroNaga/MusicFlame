@@ -102,6 +102,12 @@ class SettingsRepository(context: Context) {
     fun saveNavBarStyle(style: com.music.musicflame.ui.components.NavBarStyle) =
         prefs.edit().putString("nav_bar_style", style.name).apply()
 
+    // Estilo del mini reproductor (CLASSIC / CAPSULE / COVER_LINE / COVER_BACKGROUND / COMPACT / VINYL). Por defecto: clásico.
+    fun getMiniPlayerStyle(): com.music.musicflame.ui.screens.MiniPlayerStyle =
+        com.music.musicflame.ui.screens.MiniPlayerStyle.fromName(prefs.getString("mini_player_style", null))
+    fun saveMiniPlayerStyle(style: com.music.musicflame.ui.screens.MiniPlayerStyle) =
+        prefs.edit().putString("mini_player_style", style.name).apply()
+
     // Modo de fondo del reproductor expandido (CLASSIC / BLUR). Por defecto: clásico.
     fun getPlayerBackgroundMode(): com.music.musicflame.ui.components.PlayerBackgroundMode =
         com.music.musicflame.ui.components.PlayerBackgroundMode.fromName(prefs.getString("player_background_mode", null))
@@ -144,6 +150,13 @@ class SettingsRepository(context: Context) {
         }
     }
     fun saveAlbumArtShape(shape: com.music.musicflame.AlbumArtShapeType) = prefs.edit().putString("album_art_shape", shape.name).apply()
+
+    // Cuadro flotante de música sobre otras apps (opcional, apagado por defecto) y su posición en pantalla.
+    fun isFloatingPlayerEnabled(): Boolean = prefs.getBoolean("floating_player_enabled", false)
+    fun setFloatingPlayerEnabled(enabled: Boolean) = prefs.edit().putBoolean("floating_player_enabled", enabled).apply()
+    fun getFloatingPlayerX(): Int = prefs.getInt("floating_player_x", -1)
+    fun getFloatingPlayerY(): Int = prefs.getInt("floating_player_y", -1)
+    fun saveFloatingPlayerPosition(x: Int, y: Int) = prefs.edit().putInt("floating_player_x", x).putInt("floating_player_y", y).apply()
 
     // --- DISEÑOS DE CARÁTULA PERSONALIZADOS (Ajustes > Apariencia > Forma de la carátula > "+ Crear diseño") ---
     // Se guardan como un JSON en el mismo archivo de prefs "settings", así que

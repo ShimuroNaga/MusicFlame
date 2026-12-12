@@ -390,6 +390,13 @@
     <string name="settings_nav_bar_sliding_pill">Píldora deslizante</string>
     <string name="settings_nav_bar_liquid_bulge">Bulto líquido</string>
     <string name="settings_nav_bar_icon_fill">Ícono relleno</string>
+    <string name="settings_mini_player_style">Estilo del mini reproductor</string>
+    <string name="settings_mini_player_classic">Clásico</string>
+    <string name="settings_mini_player_capsule">Cápsula</string>
+    <string name="settings_mini_player_cover_line">Carátula y línea</string>
+    <string name="settings_mini_player_cover_background">Fondo de carátula</string>
+    <string name="settings_mini_player_compact">Compacto</string>
+    <string name="settings_mini_player_vinyl">Vinilo</string>
     <string name="settings_player_bg_mode">Fondo del reproductor expandido</string>
     <string name="settings_player_bg_mode_classic">Clásico</string>
     <string name="settings_player_bg_mode_blur">Blur</string>
@@ -413,4 +420,18 @@
     <string name="tg_deeplink_leave">Saldrás de tu sala actual; si eres el anfitrión, se cerrará.</string>
     <string name="tg_deeplink_join">Unirme</string>
     <string name="tg_deeplink_cancel">Cancelar</string>
+    <string name="floating_title">Cuadro flotante</string>
+    <string name="floating_desc">Un cuadro con la carátula y el ecualizador que se muestra encima de otras apps mientras MusicFlame está en segundo plano.</string>
+    <string name="floating_enable">Mostrar cuadro flotante</string>
+    <string name="floating_enable_sub">Tocar pausa o reanuda, mantener pulsado abre MusicFlame y se puede arrastrar.</string>
+    <string name="floating_perm_title">Permiso necesario</string>
+    <string name="floating_perm_body">Para dibujar el cuadro encima de otras apps, Android pide el permiso \"Mostrar sobre otras apps\". Actívalo para MusicFlame y vuelve.</string>
+    <string name="floating_perm_open">Abrir ajustes</string>
+    <string name="floating_perm_cancel">Cancelar</string>
+    <string name="floating_mic_hint">Sin el permiso de micrófono las barras son una animación y no reaccionan al audio.</string>
+    <string name="floating_start_failed">No se pudo iniciar el cuadro flotante ahora. Intenta de nuevo con la app abierta.</string>
+    <string name="floating_notif_channel">Cuadro flotante</string>
+    <string name="floating_notif_title">Cuadro flotante activo</string>
+    <string name="floating_notif_text">Se muestra cuando MusicFlame está en segundo plano.</string>
+    <string name="floating_notif_close">Apagar</string>
 </resources>

@@ -52,6 +52,8 @@ import com.music.musicflame.ui.theme.LocalAppTextColor
 fun ArtistDetailScreen(
     artist: Artist,
     onSongClick: (Song, List<Song>) -> Unit,
+    // NUEVO: Reproducir / Mezclar (por defecto igual que tocar una fila).
+    onPlayAllClick: (Song, List<Song>) -> Unit = onSongClick,
     hasBackgroundImage: Boolean = false,
     selectedSongs: List<Song> = emptyList(),
     onToggleSelection: (Song) -> Unit = {},
@@ -137,7 +139,7 @@ fun ArtistDetailScreen(
             ) {
                 Button(
                     onClick = {
-                        if (displaySongs.isNotEmpty()) onSongClick(displaySongs.first(), displaySongs)
+                        if (displaySongs.isNotEmpty()) onPlayAllClick(displaySongs.first(), displaySongs)
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
                     enabled = displaySongs.isNotEmpty(),
@@ -159,7 +161,7 @@ fun ArtistDetailScreen(
                         val shuffled = artist.songs.shuffled()
                         displaySongs.clear()
                         displaySongs.addAll(shuffled)
-                        if (shuffled.isNotEmpty()) onSongClick(shuffled.first(), shuffled)
+                        if (shuffled.isNotEmpty()) onPlayAllClick(shuffled.first(), shuffled)
                     },
                     hasBackgroundImage = hasBackgroundImage,
                     radius = buttonRadius

@@ -221,6 +221,7 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                         onGenreClick = { selectedGenre = it },
                         // Álbum/Artista/Género: son "listas" -> habilitan Repetir todo y Mezclar y repetir todo.
                         onPlaySong = { song, list -> songList = list; playerManager.playSong(song, list, fromListContext = true) },
+                        together = togetherManager,
                         selectedSongs = selectedSongs,
                         onToggleSelection = onToggleSong,
                         selectionModeActive = manualSongSelectionMode,

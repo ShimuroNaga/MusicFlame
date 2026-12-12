@@ -705,7 +705,7 @@ class TogetherManager(
     private var currentTrackKey: String? = null
 
     /** Soy el controlador: esta canción es MÍA y la publico para todos. */
-    private fun playAsController(song: Song) {
+    internal fun playAsController(song: Song) {
         val key = songKey(song.title, song.artist)
         val prevKey = currentTrackKey
         if (prevKey != null && prevKey != key) scope.launch { cleanupUpload(prevKey) }
@@ -722,16 +722,16 @@ class TogetherManager(
     }
 
     /** Añade mi canción a la lista de espera (queda al final). */
-    private suspend fun enqueue(song: Song) {
-        val code = roomCode ?: return
-        val me = myUid() ?: return
+    internal suspend fun enqueue(song: Song, silent: Boolean = false): Boolean {
+        val code = roomCode ?: return false
+        val me = myUid() ?: return false
         if (queue.size >= TogetherQueueLogic.MAX_QUEUE) {
-            toast(appContext.getString(R.string.tgq_queue_full, TogetherQueueLogic.MAX_QUEUE)); return
+            toast(appContext.getString(R.string.tgq_queue_full, TogetherQueueLogic.MAX_QUEUE)); return false
         }
         try {
             val pos = TogetherQueueLogic.positionBetween(queue.maxOfOrNull { it.pos }, null)
             val ref = db.getReference("rooms/$code/queue").push()
-            val id = ref.key ?: return
+            val id = ref.key ?: return false
             myQueuedSongs[id] = song
             ref.setValue(
                 mapOf(
@@ -744,9 +744,11 @@ class TogetherManager(
                     "addedAt" to ServerValue.TIMESTAMP
                 )
             ).await()
-            toast(appContext.getString(R.string.tgq_added_to_queue, song.title))
+            if (!silent) toast(appContext.getString(R.string.tgq_added_to_queue, song.title))
+            return true
         } catch (t: Throwable) {
             fail(t)
+            return false
         }
     }
 

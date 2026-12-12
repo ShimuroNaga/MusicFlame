@@ -413,4 +413,25 @@
     <string name="settings_banner_desc">Banner do perfil</string>
     <string name="banner_crop_hint">Arraste os cantos ou as bordas para escolher a área</string>
     <string name="banner_crop_reset">Redefinir</string>
+    <string name="settings_mini_player_style">Estilo do mini player</string>
+    <string name="settings_mini_player_classic">Clássico</string>
+    <string name="settings_mini_player_capsule">Cápsula</string>
+    <string name="settings_mini_player_cover_line">Capa e linha</string>
+    <string name="settings_mini_player_cover_background">Fundo da capa</string>
+    <string name="settings_mini_player_compact">Compacto</string>
+    <string name="settings_mini_player_vinyl">Vinil</string>
+    <string name="floating_title">Caixa flutuante</string>
+    <string name="floating_desc">Uma caixa com a capa e o equalizador exibida sobre outros apps enquanto o MusicFlame está em segundo plano.</string>
+    <string name="floating_enable">Mostrar caixa flutuante</string>
+    <string name="floating_enable_sub">Tocar pausa ou retoma, manter pressionado abre o MusicFlame e dá para arrastar.</string>
+    <string name="floating_perm_title">Permissão necessária</string>
+    <string name="floating_perm_body">Para desenhar a caixa sobre outros apps, o Android pede a permissão \"Exibir sobre outros apps\". Ative-a para o MusicFlame e volte.</string>
+    <string name="floating_perm_open">Abrir configurações</string>
+    <string name="floating_perm_cancel">Cancelar</string>
+    <string name="floating_mic_hint">Sem a permissão do microfone, as barras são uma animação e não reagem ao áudio.</string>
+    <string name="floating_start_failed">Não foi possível iniciar a caixa flutuante agora. Tente de novo com o app aberto.</string>
+    <string name="floating_notif_channel">Caixa flutuante</string>
+    <string name="floating_notif_title">Caixa flutuante ativa</string>
+    <string name="floating_notif_text">Exibida enquanto o MusicFlame está em segundo plano.</string>
+    <string name="floating_notif_close">Desligar</string>
 </resources>

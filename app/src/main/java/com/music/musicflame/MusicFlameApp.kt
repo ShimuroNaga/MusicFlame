@@ -18,6 +18,11 @@ class MusicFlameApp : Application() {
         com.music.musicflame.api.AppHttp.init(this)
         SettingsStore.preload(this)
         ProStatusHolder.preload(this)
+        // Cuadro flotante opcional: saber si la app está al frente y reactivarlo si estaba encendido.
+        com.music.musicflame.overlay.FloatingPlayerVisibility.register(this)
+        if (com.music.musicflame.data.SettingsRepository(this).isFloatingPlayerEnabled()) {
+            com.music.musicflame.overlay.FloatingPlayerService.start(this)
+        }
         // Una sola vez y fuera del hilo principal (lee ajustes de disco y puede tocar el PackageManager).
         kotlin.concurrent.thread(name = "icon-migration") {
             com.music.musicflame.data.AppIconManager.migrateRemovedIcon(this)

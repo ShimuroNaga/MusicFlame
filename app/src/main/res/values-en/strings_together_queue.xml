@@ -38,4 +38,16 @@
     <string name="tg_qr_title">Join with QR</string>
     <string name="tg_qr_hint">Ask them to scan it with their phone camera: it opens the link and takes them to the room.</string>
     <string name="tg_qr_error">Couldn\'t create the QR</string>
+    <string name="tgq_batch_or">or</string>
+    <string name="tgq_batch_one">Play just this song</string>
+    <string name="tgq_batch_pick">Select songs</string>
+    <string name="tgq_batch_pick_hint">Pick any you like; together they must add up to 25 MB or less</string>
+    <string name="tgq_batch_pick_title">Pick your songs</string>
+    <string name="tgq_batch_used">%1$s of %2$d MB</string>
+    <string name="tgq_batch_search">Search songs</string>
+    <string name="tgq_batch_size">%1$s MB</string>
+    <string name="tgq_batch_size_nofit">%1$s MB · doesn\'t fit</string>
+    <string name="tgq_batch_cant_share">Can\'t be shared</string>
+    <string name="tgq_batch_send">Send to the room (%1$d)</string>
+    <string name="tgq_batch_done">%1$d songs ready in the room</string>
 </resources>

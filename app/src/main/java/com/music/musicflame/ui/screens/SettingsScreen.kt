@@ -951,6 +951,9 @@ fun SettingsScreen(
                             isGifPresent = isGifPresent
                         )
                     }
+                    if (activeSection.value == "Apariencia") {
+                        settingsFloatingPlayerSection(style = settingsStyle, settingsRepo = settingsRepo)
+                    }
                     if (activeSection.value == "Canciones") {
                         settingsSongsSection(
                             style = settingsStyle,

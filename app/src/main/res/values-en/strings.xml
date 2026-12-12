@@ -390,6 +390,13 @@
     <string name="settings_nav_bar_sliding_pill">Sliding pill</string>
     <string name="settings_nav_bar_liquid_bulge">Liquid bulge</string>
     <string name="settings_nav_bar_icon_fill">Icon fill</string>
+    <string name="settings_mini_player_style">Mini player style</string>
+    <string name="settings_mini_player_classic">Classic</string>
+    <string name="settings_mini_player_capsule">Capsule</string>
+    <string name="settings_mini_player_cover_line">Cover and line</string>
+    <string name="settings_mini_player_cover_background">Cover background</string>
+    <string name="settings_mini_player_compact">Compact</string>
+    <string name="settings_mini_player_vinyl">Vinyl</string>
     <string name="settings_player_bg_mode">Expanded player background</string>
     <string name="settings_player_bg_mode_classic">Classic</string>
     <string name="settings_player_bg_mode_blur">Blur</string>
@@ -413,4 +420,18 @@
     <string name="tg_deeplink_leave">You will leave your current room; if you are the host, it will be closed.</string>
     <string name="tg_deeplink_join">Join</string>
     <string name="tg_deeplink_cancel">Cancel</string>
+    <string name="floating_title">Floating box</string>
+    <string name="floating_desc">A box with the cover art and equalizer shown on top of other apps while MusicFlame is in the background.</string>
+    <string name="floating_enable">Show floating box</string>
+    <string name="floating_enable_sub">Tap to pause or resume, long-press to open MusicFlame, and drag to move it.</string>
+    <string name="floating_perm_title">Permission required</string>
+    <string name="floating_perm_body">To draw the box over other apps, Android asks for the \"Display over other apps\" permission. Turn it on for MusicFlame and come back.</string>
+    <string name="floating_perm_open">Open settings</string>
+    <string name="floating_perm_cancel">Cancel</string>
+    <string name="floating_mic_hint">Without the microphone permission the bars are an animation and do not react to the audio.</string>
+    <string name="floating_start_failed">Could not start the floating box right now. Try again with the app open.</string>
+    <string name="floating_notif_channel">Floating box</string>
+    <string name="floating_notif_title">Floating box active</string>
+    <string name="floating_notif_text">Shown while MusicFlame is in the background.</string>
+    <string name="floating_notif_close">Turn off</string>
 </resources>

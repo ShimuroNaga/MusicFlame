@@ -52,6 +52,8 @@ import com.music.musicflame.ui.components.AlbumArt
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.music.musicflame.together.batchOfferFor
+import com.music.musicflame.together.playBatch
 
 // NUEVO: pestañas de biblioteca. Antes esta pantalla SOLO mostraba álbumes;
 // ahora es el contenedor de las 3 formas de navegar la librería (Álbumes /
@@ -73,6 +75,8 @@ fun AlbumScreen(
     selectedGenre: Genre? = null,
     onGenreClick: (Genre) -> Unit = {},
     onPlaySong: (Song, List<Song>) -> Unit = { _, _ -> },
+    // NUEVO: sala "En compañía" (para elegir varias canciones de la lista, <= 25 MB en total).
+    together: com.music.musicflame.together.TogetherManager? = null,
     selectedSongs: List<Song> = emptyList(),
     onToggleSelection: (Song) -> Unit = {},
     selectionModeActive: Boolean = false,
@@ -99,11 +103,27 @@ fun AlbumScreen(
     val isRefreshing = remember { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
 
+    var batchOffer by remember { mutableStateOf<com.music.musicflame.together.TogetherBatchOffer?>(null) }
+    // Tocar una fila: con la sala conectada se ofrece elegir canciones; si no, se reproduce normal.
+    val onRowClick: (Song, List<Song>) -> Unit = { song, list ->
+        val offer = together?.batchOfferFor(song, list)
+        if (offer != null) batchOffer = offer else onPlaySong(song, list)
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
+        batchOffer?.let { offer ->
+            com.music.musicflame.together.TogetherBatchFlow(
+                offer = offer,
+                onJustThis = { batchOffer = null; onPlaySong(offer.song, offer.list) },
+                onSend = { songs -> batchOffer = null; together?.playBatch(songs) },
+                onDismiss = { batchOffer = null }
+            )
+        }
         when {
             selectedAlbum != null -> AlbumDetailScreen(
                 album = selectedAlbum,
-                onSongClick = { song, list -> onPlaySong(song, list) },
+                onSongClick = onRowClick,
+                onPlayAllClick = { song, list -> onPlaySong(song, list) },
                 hasBackgroundImage = hasBackgroundImage,
                 selectedSongs = selectedSongs,
                 onToggleSelection = onToggleSelection,
@@ -113,7 +133,8 @@ fun AlbumScreen(
             )
             selectedArtist != null -> ArtistDetailScreen(
                 artist = selectedArtist,
-                onSongClick = { song, list -> onPlaySong(song, list) },
+                onSongClick = onRowClick,
+                onPlayAllClick = { song, list -> onPlaySong(song, list) },
                 hasBackgroundImage = hasBackgroundImage,
                 selectedSongs = selectedSongs,
                 onToggleSelection = onToggleSelection,
@@ -123,7 +144,8 @@ fun AlbumScreen(
             )
             selectedGenre != null -> GenreDetailScreen(
                 genre = selectedGenre,
-                onSongClick = { song, list -> onPlaySong(song, list) },
+                onSongClick = onRowClick,
+                onPlayAllClick = { song, list -> onPlaySong(song, list) },
                 hasBackgroundImage = hasBackgroundImage,
                 selectedSongs = selectedSongs,
                 onToggleSelection = onToggleSelection,

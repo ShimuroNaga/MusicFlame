@@ -71,7 +71,8 @@ internal fun MainState.MainBottomBar() {
                                 onPlayPause = { playerManager.togglePlayPause() },
                                 onSkipNext = { playerManager.skipNext() },
                                 onSkipPrevious = { playerManager.skipPrevious() },
-                                onSwipeDownToHide = { isMiniPlayerVisible = false }
+                                onSwipeDownToHide = { isMiniPlayerVisible = false },
+                                style = com.music.musicflame.ui.screens.MiniPlayerStyleHolder.state(settingsRepo).value
                             )
                         }
                     }

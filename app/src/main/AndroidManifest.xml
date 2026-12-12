@@ -267,6 +267,12 @@
             </intent-filter>
         </service>
 
+        <!-- Cuadro flotante de música sobre otras apps (opcional; permiso "Mostrar sobre otras apps") -->
+        <service
+            android:name=".overlay.FloatingPlayerService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
         <!-- Quick Settings Tile: Reproducir/Pausar -->
         <service
             android:name=".tile.PlayPauseTileService"

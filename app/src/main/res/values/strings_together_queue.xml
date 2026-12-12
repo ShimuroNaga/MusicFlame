@@ -38,4 +38,16 @@
     <string name="tg_qr_title">Entrar con QR</string>
     <string name="tg_qr_hint">Pide que lo escaneen con la cámara del teléfono: abre el enlace y los lleva a la sala.</string>
     <string name="tg_qr_error">No se pudo crear el QR</string>
+    <string name="tgq_batch_or">o</string>
+    <string name="tgq_batch_one">Reproducir solo esta canción</string>
+    <string name="tgq_batch_pick">Seleccionar canciones</string>
+    <string name="tgq_batch_pick_hint">Elige las que quieras; juntas deben sumar 25 MB o menos</string>
+    <string name="tgq_batch_pick_title">Elige tus canciones</string>
+    <string name="tgq_batch_used">%1$s de %2$d MB</string>
+    <string name="tgq_batch_search">Buscar canciones</string>
+    <string name="tgq_batch_size">%1$s MB</string>
+    <string name="tgq_batch_size_nofit">%1$s MB · no cabe</string>
+    <string name="tgq_batch_cant_share">No se puede compartir</string>
+    <string name="tgq_batch_send">Pasar a la sala (%1$d)</string>
+    <string name="tgq_batch_done">%1$d canciones listas en la sala</string>
 </resources>

@@ -55,7 +55,8 @@ fun MiniPlayer(
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
-    onSwipeDownToHide: () -> Unit = {} // NUEVO: se llama al deslizar el mini-reproductor hacia abajo
+    onSwipeDownToHide: () -> Unit = {}, // NUEVO: se llama al deslizar el mini-reproductor hacia abajo
+    style: MiniPlayerStyle = MiniPlayerStyle.CLASSIC
 ) {
     val progress = remember { mutableFloatStateOf(0f) }
     val currentMs = remember { mutableLongStateOf(0L) }
@@ -124,10 +125,7 @@ fun MiniPlayer(
         }
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp) // Margen horizontal conservado para estética limpia
+    val gestureModifier = Modifier
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -164,7 +162,43 @@ fun MiniPlayer(
                     }
                 )
             }
-            .clickable(enabled = currentSong != null) { onExpand() },
+            .clickable(enabled = currentSong != null) { onExpand() }
+
+    if (style != MiniPlayerStyle.CLASSIC) {
+        MiniPlayerStyled(
+            style = style,
+            actions = MiniPlayerActions(
+                song = currentSong,
+                isPlaying = isPlaying,
+                progress = progress,
+                onPlayPause = onPlayPause,
+                onSkipNext = onSkipNext,
+                onSkipPrevious = onSkipPrevious,
+                cycleIconRes = playerManager.cycleIconRes,
+                cycleActive = playerManager.cycleMode.value != 0,
+                onCycle = { playerManager.toggleCycleMode() },
+                onSeekStart = { isDragging = true },
+                onSeekChange = { v ->
+                    val nv = v.coerceIn(0f, 1f)
+                    progress.floatValue = nv
+                    currentMs.longValue = (nv * totalDuration).toLong()
+                },
+                onSeekEnd = {
+                    isDragging = false
+                    playerManager.seekTo(currentMs.longValue)
+                }
+            ),
+            hasBackgroundImage = hasBackgroundImage,
+            gestureModifier = gestureModifier
+        )
+        return
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp) // Margen horizontal conservado para estética limpia
+            .then(gestureModifier),
         shape = RoundedCornerShape(cornerRadius),
         colors = TransparentCardDefaults.surfaceContainer(hasBackgroundImage),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

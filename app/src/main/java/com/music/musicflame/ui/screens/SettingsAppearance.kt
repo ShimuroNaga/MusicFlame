@@ -612,7 +612,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Last) {
+        SettingsRow(style, SettingsRowPos.Middle) {
             val navBarStyleState = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_nav_bar_style)) },
@@ -634,6 +634,40 @@ internal fun LazyListScope.settingsAppearanceSection(
                                 onClick = {
                                     navBarStyleState.value = option
                                     settingsRepo.saveNavBarStyle(option)
+                                },
+                                label = { Text(stringResource(labelRes)) }
+                            )
+                        }
+                    }
+                },
+                colors = style.listItemColors
+            )
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Last) {
+            val miniStyleState = com.music.musicflame.ui.screens.MiniPlayerStyleHolder.state(settingsRepo)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_mini_player_style)) },
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.CLASSIC to R.string.settings_mini_player_classic,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.CAPSULE to R.string.settings_mini_player_capsule,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.COVER_LINE to R.string.settings_mini_player_cover_line,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.COVER_BACKGROUND to R.string.settings_mini_player_cover_background,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.COMPACT to R.string.settings_mini_player_compact,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.VINYL to R.string.settings_mini_player_vinyl
+                        ).forEach { (option, labelRes) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = miniStyleState.value == option,
+                                onClick = {
+                                    miniStyleState.value = option
+                                    settingsRepo.saveMiniPlayerStyle(option)
                                 },
                                 label = { Text(stringResource(labelRes)) }
                             )

@@ -71,7 +71,8 @@ private const val MIRROR_GAP_FRACTION = 0.16f
 fun MirroredBarsEqualizerCanvas(
     spectrum: EqualizerLevelsState,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gapFraction: Float = MIRROR_GAP_FRACTION
 ) {
     val barCount = spectrum.barCount
     Canvas(modifier = modifier) {
@@ -84,7 +85,7 @@ fun MirroredBarsEqualizerCanvas(
 
         // Cada fila (abajo y arriba) tiene su propio alto máximo, dejando un
         // margen fijo entre ambas en el medio del canvas.
-        val gap = size.height * MIRROR_GAP_FRACTION
+        val gap = size.height * gapFraction
         val rowMaxHeight = (size.height - gap) / 2f
         val bottomEdge = size.height
         val topEdge = 0f
@@ -251,14 +252,15 @@ private fun DrawScope.drawWaterWave(
 fun MirroredWaveEqualizerCanvas(
     spectrum: EqualizerLevelsState,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gapFraction: Float = MIRROR_GAP_FRACTION
 ) {
     Canvas(modifier = modifier) {
         @Suppress("UNUSED_EXPRESSION")
         spectrum.tick
 
         val w = size.width
-        val gap = size.height * MIRROR_GAP_FRACTION
+        val gap = size.height * gapFraction
         val rowH = (size.height - gap) / 2f
 
         // Fila de ABAJO: la ola normal, pegada al borde inferior.

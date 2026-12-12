@@ -73,6 +73,8 @@ import com.music.musicflame.data.ProStatusHolder
 import com.music.musicflame.ui.components.EqualizerCanvas
 import com.music.musicflame.ui.components.EqualizerLevelsState
 import com.music.musicflame.ui.components.EqualizerStyle
+import com.music.musicflame.ui.components.MirroredBarsEqualizerCanvas
+import com.music.musicflame.ui.components.MirroredWaveEqualizerCanvas
 import com.music.musicflame.ui.components.rememberAudioSpectrum
 import com.music.musicflame.ui.components.rememberFakeEqualizerLevels
 import com.music.musicflame.ui.screens.EqualizerRainbowColor
@@ -458,6 +460,8 @@ private fun FloatingPlayerContent(player: MusicPlayerManager) {
  * [sizeDp] != null  -> zona cuadrada centrada (estilos circulares).
  * [sizeDp] == null  -> zona de ancho completo con [heightDp] de alto.
  */
+private const val FLOATING_MIRROR_GAP = 0.45f
+
 private class FloatingEqLayout(
     val barCount: Int,
     val top: Boolean,
@@ -517,6 +521,14 @@ private fun BoxScope.FloatingEqualizerLayer(
         adaptiveColor = Color.White,
         alpha = 0.92f
     ) { color ->
-        EqualizerCanvas(style = style, spectrum = spectrum, color = color, modifier = zone)
+        when (style) {
+            // En el cuadro chico las dos filas se separan bastante más que en pantalla completa
+            // para que la de arriba (mira hacia abajo) no se pegue a la de abajo.
+            EqualizerStyle.MIRRORED_BARS ->
+                MirroredBarsEqualizerCanvas(spectrum, color, zone, gapFraction = FLOATING_MIRROR_GAP)
+            EqualizerStyle.MIRRORED_WAVE ->
+                MirroredWaveEqualizerCanvas(spectrum, color, zone, gapFraction = FLOATING_MIRROR_GAP)
+            else -> EqualizerCanvas(style = style, spectrum = spectrum, color = color, modifier = zone)
+        }
     }
 }

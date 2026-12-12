@@ -26,6 +26,7 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,9 +69,14 @@ import com.music.musicflame.R
 import com.music.musicflame.data.MusicPlayerManager
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.ui.components.AlbumArt
-import com.music.musicflame.ui.components.BarsEqualizerCanvas
+import com.music.musicflame.data.ProStatusHolder
+import com.music.musicflame.ui.components.EqualizerCanvas
+import com.music.musicflame.ui.components.EqualizerLevelsState
+import com.music.musicflame.ui.components.EqualizerStyle
 import com.music.musicflame.ui.components.rememberAudioSpectrum
 import com.music.musicflame.ui.components.rememberFakeEqualizerLevels
+import com.music.musicflame.ui.screens.EqualizerRainbowColor
+import com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
@@ -346,13 +352,36 @@ private fun FloatingPlayerContent(player: MusicPlayerManager) {
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }
     val current = song
+
+    // Mismo estilo y color de ecualizador que eligió el usuario en Ajustes > Apariencia (con los
+    // mismos candados de pago que FullScreenPlayer). Se relee cada vez que el cuadro vuelve a
+    // mostrarse, así un cambio de estilo hecho en la app se ve sin reiniciar el cuadro.
+    val settings = remember { SettingsRepository(context.applicationContext) }
+    val unlockedIds = ProStatusHolder.unlockedIds
+    val eqStyle = remember(appVisible, unlockedIds) {
+        val saved = settings.getEqualizerStyle()
+        val catalogId = saved.catalogId // null = gratis
+        if (catalogId != null && !unlockedIds.contains(catalogId)) EqualizerStyle.BARS else saved
+    }
+    val eqColorMode = remember(appVisible, unlockedIds) {
+        val saved = settings.getEqualizerColorMode()
+        val requiredId = when (saved) {
+            "Personalizado" -> "eq_color_custom"
+            COLOR_MODE_RAINBOW -> "eq_color_rainbow"
+            else -> null // "Adaptativo" es gratis
+        }
+        if (requiredId != null && !unlockedIds.contains(requiredId)) "" else saved
+    }
+    val eqCustomHex = remember(appVisible) { settings.getEqualizerCustomColorHex() }
+
     // Con MusicFlame al frente o sin canción cargada no se dibuja nada (la ventana queda vacía).
     if (appVisible || current == null) return
 
+    val eqLayout = floatingEqLayoutFor(eqStyle)
     val spectrum = if (hasMic) {
-        rememberAudioSpectrum(sessionId, isPlaying, true, 9)
+        rememberAudioSpectrum(sessionId, isPlaying, true, eqLayout.barCount)
     } else {
-        rememberFakeEqualizerLevels(9)
+        rememberFakeEqualizerLevels(eqLayout.barCount)
     }
 
     Box(
@@ -372,14 +401,12 @@ private fun FloatingPlayerContent(player: MusicPlayerManager) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
 
         if (isPlaying) {
-            BarsEqualizerCanvas(
+            FloatingEqualizerLayer(
+                style = eqStyle,
+                layout = eqLayout,
                 spectrum = spectrum,
-                color = Color.White.copy(alpha = 0.92f),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 30.dp)
-                    .fillMaxWidth()
-                    .height(40.dp)
+                colorMode = eqColorMode,
+                customHex = eqCustomHex
             )
         } else {
             Icon(
@@ -420,5 +447,76 @@ private fun FloatingPlayerContent(player: MusicPlayerManager) {
                 modifier = Modifier.basicMarquee()
             )
         }
+    }
+}
+
+/**
+ * Cómo se acomoda cada estilo de ecualizador dentro del cuadro flotante (116 dp). Todos los estilos
+ * se dibujan a partir del tamaño que reciben, así que solo hace falta darles una zona propia:
+ * la franja libre va de ~30 dp (debajo del botón de cerrar) a ~86 dp (encima de la franja del título).
+ *
+ * [sizeDp] != null  -> zona cuadrada centrada (estilos circulares).
+ * [sizeDp] == null  -> zona de ancho completo con [heightDp] de alto.
+ */
+private class FloatingEqLayout(
+    val barCount: Int,
+    val top: Boolean,
+    val edgeDp: Int,
+    val hPadDp: Int,
+    val heightDp: Int = 0,
+    val sizeDp: Int? = null
+)
+
+private fun floatingEqLayoutFor(style: EqualizerStyle): FloatingEqLayout = when (style) {
+    // Igual que siempre (el estilo por defecto no cambia).
+    EqualizerStyle.BARS -> FloatingEqLayout(barCount = 9, top = false, edgeDp = 30, hPadDp = 12, heightDp = 40)
+    EqualizerStyle.THIN_BARS -> FloatingEqLayout(barCount = 16, top = false, edgeDp = 30, hPadDp = 10, heightDp = 44)
+    EqualizerStyle.WATER_WAVE -> FloatingEqLayout(barCount = 12, top = false, edgeDp = 26, hPadDp = 0, heightDp = 58)
+    // Espejados: una fila nace arriba y la otra abajo de la zona, con aire en medio.
+    EqualizerStyle.MIRRORED_BARS -> FloatingEqLayout(barCount = 9, top = true, edgeDp = 30, hPadDp = 12, heightDp = 56)
+    EqualizerStyle.MIRRORED_WAVE -> FloatingEqLayout(barCount = 12, top = true, edgeDp = 30, hPadDp = 8, heightDp = 56)
+    // Circulares: zona cuadrada centrada en la parte libre del cuadro.
+    EqualizerStyle.PULSE_CIRCLE -> FloatingEqLayout(barCount = 9, top = true, edgeDp = 18, hPadDp = 0, sizeDp = 66)
+    EqualizerStyle.CONCENTRIC_RIPPLES -> FloatingEqLayout(barCount = 9, top = true, edgeDp = 14, hPadDp = 0, sizeDp = 74)
+    EqualizerStyle.PARTICLES -> FloatingEqLayout(barCount = 12, top = false, edgeDp = 30, hPadDp = 8, heightDp = 56)
+    EqualizerStyle.OSCILLOSCOPE -> FloatingEqLayout(barCount = 16, top = true, edgeDp = 38, hPadDp = 8, heightDp = 40)
+    EqualizerStyle.VU_METER_RETRO -> FloatingEqLayout(barCount = 12, top = true, edgeDp = 30, hPadDp = 6, heightDp = 56)
+    EqualizerStyle.CONSTELLATION -> FloatingEqLayout(barCount = 12, top = true, edgeDp = 26, hPadDp = 6, heightDp = 60)
+    EqualizerStyle.FIGHT -> FloatingEqLayout(barCount = 12, top = false, edgeDp = 28, hPadDp = 4, heightDp = 58)
+}
+
+/**
+ * Dibuja el ecualizador del estilo elegido. El color (adaptativo / personalizado / arcoíris) se
+ * resuelve AQUÍ DENTRO para que el arcoíris, que cambia varias veces por segundo, solo recomponga
+ * este bloque y no el cuadro entero (mismo patrón que FullScreenPlayer).
+ * "Adaptativo" = blanco, porque el cuadro siempre dibuja sobre la carátula oscurecida.
+ */
+@Composable
+private fun BoxScope.FloatingEqualizerLayer(
+    style: EqualizerStyle,
+    layout: FloatingEqLayout,
+    spectrum: EqualizerLevelsState,
+    colorMode: String,
+    customHex: String
+) {
+    val zone = Modifier
+        .align(if (layout.top) Alignment.TopCenter else Alignment.BottomCenter)
+        .padding(
+            top = if (layout.top) layout.edgeDp.dp else 0.dp,
+            bottom = if (layout.top) 0.dp else layout.edgeDp.dp,
+            start = layout.hPadDp.dp,
+            end = layout.hPadDp.dp
+        )
+        .let { m ->
+            val side = layout.sizeDp
+            if (side != null) m.size(side.dp) else m.fillMaxWidth().height(layout.heightDp.dp)
+        }
+    EqualizerRainbowColor(
+        mode = colorMode,
+        customHex = customHex,
+        adaptiveColor = Color.White,
+        alpha = 0.92f
+    ) { color ->
+        EqualizerCanvas(style = style, spectrum = spectrum, color = color, modifier = zone)
     }
 }

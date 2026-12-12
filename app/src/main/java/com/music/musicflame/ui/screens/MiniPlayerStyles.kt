@@ -47,14 +47,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -80,7 +78,7 @@ import com.music.musicflame.ui.theme.LocalAppTextColor
  *  - CLASSIC: el mini player de siempre (slider + tiempos arriba, título/artista y 4 botones).
  *  - CAPSULE: carátula redonda y anillo de progreso alrededor del play.
  *  - COVER_LINE: carátula + controles; progreso como línea fina abajo.
- *  - COVER_BACKGROUND: el color y la carátula difuminada llenan la tarjeta.
+ *  - COVER_BACKGROUND: solo la carátula difuminada (blur) llena la tarjeta, sin tinte de color.
  *  - COMPACT: una sola fila baja; progreso como línea arriba.
  *  - VINYL: un disco que gira y asoma por la izquierda; solo el círculo central toma la forma elegida.
  *
@@ -233,7 +231,7 @@ private fun CycleButton(a: MiniPlayerActions, inactiveTint: Color, activeTint: C
  * más alta que la línea. Lee el progreso solo al dibujar, así no recompone el mini player.
  */
 @Composable
-private fun SeekLine(a: MiniPlayerActions, atTop: Boolean, thickness: Dp = 3.dp) {
+private fun SeekLine(a: MiniPlayerActions, atTop: Boolean, thickness: Dp = 3.dp, touchHeight: Dp = 18.dp) {
     val current by rememberUpdatedState(a)
     var widthPx by remember { mutableFloatStateOf(1f) }
     var dragging by remember { mutableStateOf(false) }
@@ -242,7 +240,7 @@ private fun SeekLine(a: MiniPlayerActions, atTop: Boolean, thickness: Dp = 3.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(18.dp)
+            .height(touchHeight)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(Unit) {
                 detectTapGestures { off ->
@@ -335,10 +333,11 @@ private fun CapsuleStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifie
     ) {
         MiniCover(a.song, 56.dp)
         MiniSongInfo(a.song, modifier = Modifier.weight(1f).padding(start = 12.dp, end = 4.dp))
-        CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 36.dp)
+        CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 32.dp)
+        SkipButton(false, hasSong, a.onSkipPrevious, MaterialTheme.colorScheme.onSurface, 36.dp)
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(48.dp)
                 .drawBehind {
                     val stroke = 3.dp.toPx()
                     val inset = stroke / 2f
@@ -351,11 +350,11 @@ private fun CapsuleStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifie
                 },
             contentAlignment = Alignment.Center
         ) {
-            IconButton(onClick = a.onPlayPause, enabled = hasSong, modifier = Modifier.size(44.dp)) {
+            IconButton(onClick = a.onPlayPause, enabled = hasSong, modifier = Modifier.size(40.dp)) {
                 PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.onSurface)
             }
         }
-        SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 44.dp)
+        SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 36.dp)
     }
 }
 
@@ -375,7 +374,7 @@ private fun CoverLineStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modif
             .then(gestures)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MiniCover(a.song, 64.dp)
@@ -391,7 +390,7 @@ private fun CoverLineStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modif
             }
             SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface)
         }
-        SeekLine(a, atTop = false)
+        SeekLine(a, atTop = false, touchHeight = 12.dp)
     }
 }
 
@@ -400,23 +399,24 @@ private fun CoverLineStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modif
 @Composable
 private fun CoverBackgroundStyle(a: MiniPlayerActions, gestures: Modifier) {
     val shape = RoundedCornerShape(styledCornerRadius())
-    val container = MaterialTheme.colorScheme.primaryContainer
-    val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
     val hasSong = a.song != null
+    // Los colores no salen del tema: el fondo es SOLO la carátula con blur, así que el texto y
+    // los íconos van en blanco sobre un velo negro neutro (sin tinte azul/Material You).
+    val fg = Color.White
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
             .clip(shape)
-            .background(container)
+            .background(Color(0xFF1B1B1F))
             .then(gestures)
     ) {
         val coverWidth = maxWidth
-        // Carátula difuminada de fondo (el blur real solo existe en Android 12+; antes queda
-        // una versión tenue de la misma imagen) + velo para que el texto siempre se lea.
         Box(modifier = Modifier.matchParentSize().clipToBounds()) {
-            Box(modifier = Modifier.fillMaxWidth().height(88.dp).clipToBounds(), contentAlignment = Alignment.Center) {
-                Box(modifier = Modifier.wrapContentSize(Alignment.Center, unbounded = true).blur(24.dp).alpha(0.45f)) {
+            // La carátula se pide cuadrada y del ancho de la tarjeta; la tarjeta solo muestra
+            // la franja central, ya difuminada (minSdk 31, el blur real siempre existe).
+            Box(modifier = Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.wrapContentSize(Alignment.Center, unbounded = true).blur(28.dp)) {
                     AlbumArt(
                         albumArtUri = a.song?.albumArtUri,
                         size = coverWidth,
@@ -427,11 +427,8 @@ private fun CoverBackgroundStyle(a: MiniPlayerActions, gestures: Modifier) {
                     )
                 }
             }
-            Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(listOf(container.copy(alpha = 0.55f), container.copy(alpha = 0.15f)))
-                )
-            )
+            // Velo negro neutro (no de color) para que el texto siempre se lea.
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.40f)))
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
@@ -441,19 +438,19 @@ private fun CoverBackgroundStyle(a: MiniPlayerActions, gestures: Modifier) {
             MiniSongInfo(
                 a.song,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                titleColor = onContainer,
-                artistColor = onContainer.copy(alpha = 0.75f)
+                titleColor = fg,
+                artistColor = fg.copy(alpha = 0.75f)
             )
-            CycleButton(a, onContainer.copy(alpha = 0.7f), size = 32.dp)
-            SkipButton(false, hasSong, a.onSkipPrevious, onContainer, 36.dp)
+            CycleButton(a, fg.copy(alpha = 0.7f), activeTint = fg, size = 32.dp)
+            SkipButton(false, hasSong, a.onSkipPrevious, fg, 36.dp)
             IconButton(
                 onClick = a.onPlayPause,
                 enabled = hasSong,
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f))
             ) {
-                PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.onPrimary)
+                PlayPauseIcon(a.isPlaying, Color(0xFF1B1B1F))
             }
-            SkipButton(true, hasSong, a.onSkipNext, onContainer)
+            SkipButton(true, hasSong, a.onSkipNext, fg)
         }
     }
 }
@@ -473,18 +470,19 @@ private fun CompactStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifie
             .background(container)
             .then(gestures)
     ) {
-        SeekLine(a, atTop = true, thickness = 2.dp)
+        SeekLine(a, atTop = true, thickness = 2.dp, touchHeight = 8.dp)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MiniCover(a.song, 40.dp)
-            MiniSongInfo(a.song, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), inline = true)
-            CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 36.dp)
+            MiniSongInfo(a.song, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), inline = true)
+            CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 32.dp)
+            SkipButton(false, hasSong, a.onSkipPrevious, MaterialTheme.colorScheme.onSurface, 34.dp)
             IconButton(onClick = a.onPlayPause, enabled = hasSong, modifier = Modifier.size(40.dp)) {
                 PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.onSurface)
             }
-            SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface)
+            SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 34.dp)
         }
     }
 }

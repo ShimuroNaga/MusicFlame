@@ -260,7 +260,10 @@ fun FullScreenPlayer(
                         displaySettings = displaySettings,
                         showLyricsState = showLyricsState,
                         showYoutubeVerifyState = showYoutubeVerifyState,
-                        onLyricsChanged = onLyricsChanged
+                        onLyricsChanged = onLyricsChanged,
+                        isPlaying = isPlaying,
+                        // Posición en vivo para el resaltado palabra por palabra (la barra solo avanza cada 500 ms).
+                        livePositionMs = remember(playerManager) { { playerManager.currentPosition } }
                     )
                 } else {
 

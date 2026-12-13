@@ -4,7 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
-enum class LyricsSource { MANUAL, ONLINE }
+enum class LyricsSource { MANUAL, ONLINE, LOCAL }
 
 data class StoredLyrics(
     val raw: String,

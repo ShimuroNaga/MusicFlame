@@ -152,6 +152,8 @@ internal fun LyricsWithLivePosition(
     onInsertManual: (String) -> Unit,
     onSearchYoutube: () -> Unit,
     onDeleteLyrics: () -> Unit,
+    isPlaying: Boolean = true,
+    livePositionMs: (() -> Long)? = null,
     modifier: Modifier = Modifier
 ) {
     val textColor = com.music.musicflame.ui.components.resolveLyricsTextColor(textColorMode, textColorCustomHex)
@@ -168,6 +170,8 @@ internal fun LyricsWithLivePosition(
         onInsertManual = onInsertManual,
         onSearchYoutube = onSearchYoutube,
         onDeleteLyrics = onDeleteLyrics,
+        isPlaying = isPlaying,
+        livePositionMs = livePositionMs,
         modifier = modifier
     )
 }

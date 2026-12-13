@@ -108,7 +108,9 @@ internal fun PlayerLyricsPage(
     displaySettings: PlayerDisplaySettings,
     showLyricsState: MutableState<Boolean>,
     showYoutubeVerifyState: MutableState<Boolean>,
-    onLyricsChanged: () -> Unit
+    onLyricsChanged: () -> Unit,
+    isPlaying: Boolean = true,
+    livePositionMs: (() -> Long)? = null
 ) {
     val lyricsSpeed = displaySettings.lyricsSpeed
     val lyricsAnimType = displaySettings.lyricsAnimType
@@ -172,6 +174,8 @@ internal fun PlayerLyricsPage(
                 lyricsState.onDeleteLyrics()
                 onLyricsChanged()
             },
+            isPlaying = isPlaying,
+            livePositionMs = livePositionMs,
             modifier = Modifier.weight(1f)
         )
     }

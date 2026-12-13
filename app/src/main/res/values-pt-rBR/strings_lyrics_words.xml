@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ly_insert_hint_words">Cole a letra no formato LRC ([mm:ss.xx]), LRC com palavras (&lt;mm:ss.xx&gt; antes de cada palavra) ou TTML para sincronizá-la, ou como texto simples se você não tiver marcações de tempo. Você também pode importar um arquivo.</string>
+    <string name="ly_import_file">Importar arquivo (.lrc / .ttml)</string>
+    <string name="ly_import_failed">Não foi possível ler o arquivo de letra</string>
+</resources>

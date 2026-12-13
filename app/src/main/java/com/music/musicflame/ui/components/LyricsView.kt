@@ -59,6 +59,20 @@ import com.music.musicflame.data.ParsedLyrics
 import com.music.musicflame.data.Song
 import com.music.musicflame.ui.theme.parseCustomTextColor
 import kotlinx.coroutines.launch
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.music.musicflame.data.LocalLyricsSource
+import com.music.musicflame.data.LyricWord
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Resuelve el color de texto de la letra según lo elegido en Ajustes. */
 @Composable
@@ -110,6 +124,8 @@ fun LyricsView(
     onInsertManual: (String) -> Unit,
     onSearchYoutube: () -> Unit,
     onDeleteLyrics: () -> Unit = {},
+    isPlaying: Boolean = true,
+    livePositionMs: (() -> Long)? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -237,19 +253,33 @@ fun LyricsView(
                             label = "lyricOffsetY"
                         )
 
-                        Text(
-                            text = line.text,
-                            color = textColor.copy(alpha = alpha),
-                            fontSize = if (isActive) 22.sp else 19.sp,
-                            fontWeight = if (isActive) FontWeight.Black else FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset(y = offsetY)
-                                .let { m ->
-                                    if (animationType == "Rebote") m.scale(scale) else m
-                                }
-                        )
+                        val lineModifier = Modifier
+                            .fillMaxWidth()
+                            .offset(y = offsetY)
+                            .let { m ->
+                                if (animationType == "Rebote") m.scale(scale) else m
+                            }
+                        val lineWords = line.words
+                        if (isActive && lyrics.isSynced && lineWords != null) {
+                            // Letra palabra por palabra: la línea activa se va llenando palabra a palabra.
+                            WordSyncedLineText(
+                                words = lineWords,
+                                basePositionMs = positionMs,
+                                isPlaying = isPlaying,
+                                livePositionMs = livePositionMs,
+                                textColor = textColor,
+                                modifier = lineModifier
+                            )
+                        } else {
+                            Text(
+                                text = line.text,
+                                color = textColor.copy(alpha = alpha),
+                                fontSize = if (isActive) 22.sp else 19.sp,
+                                fontWeight = if (isActive) FontWeight.Black else FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                modifier = lineModifier
+                            )
+                        }
                     }
                 }
             }
@@ -303,6 +333,54 @@ fun LyricsView(
     }
 }
 
+/**
+ * Línea activa de una letra sincronizada palabra por palabra: cada palabra pasa de tenue a color
+ * pleno mientras suena. La posición que llega por parámetro solo se actualiza cada 500 ms, así que
+ * mientras reproduce el reloj corre por cuadro leyendo [livePositionMs] directo del reproductor
+ * (sin ese proveedor cae a la posición base, a saltos). Solo se recompone esta línea.
+ */
+@Composable
+private fun WordSyncedLineText(
+    words: List<LyricWord>,
+    basePositionMs: Long,
+    isPlaying: Boolean,
+    livePositionMs: (() -> Long)?,
+    textColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val latestBase by rememberUpdatedState(basePositionMs)
+    var clockMs by remember(words) { mutableLongStateOf(basePositionMs) }
+
+    // En pausa, el reloj solo se vuelve a leer cuando cambia la posición (p. ej. un seek).
+    LaunchedEffect(words, isPlaying, livePositionMs, if (isPlaying) 0L else basePositionMs) {
+        clockMs = livePositionMs?.invoke() ?: latestBase
+        if (!isPlaying) return@LaunchedEffect
+        while (true) {
+            withFrameNanos { }
+            clockMs = livePositionMs?.invoke() ?: latestBase
+        }
+    }
+
+    val pos = clockMs
+    val annotated = buildAnnotatedString {
+        for (w in words) {
+            val a = when {
+                pos >= w.endMs -> 1f
+                pos <= w.startMs -> 0.4f
+                else -> 0.4f + 0.6f * ((pos - w.startMs).toFloat() / (w.endMs - w.startMs).coerceAtLeast(1L).toFloat())
+            }
+            withStyle(SpanStyle(color = textColor.copy(alpha = a))) { append(w.text) }
+        }
+    }
+    Text(
+        text = annotated,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Black,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InsertLyricsDialog(
@@ -311,13 +389,25 @@ fun InsertLyricsDialog(
     onConfirm: (String) -> Unit
 ) {
     var text by remember { mutableStateOf(initialText) }
+    val context = LocalContext.current
+    // Selector de archivos para traer un .lrc / .ttml: el texto cargado queda en el cuadro para revisarlo y guardarlo.
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val loaded = LocalLyricsSource.readTextFromUri(context, uri)
+            if (loaded != null) {
+                text = loaded
+            } else {
+                Toast.makeText(context, R.string.ly_import_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ly_insert_title), fontWeight = FontWeight.Black) },
         text = {
             Column {
                 Text(
-                    stringResource(R.string.ly_insert_hint),
+                    stringResource(R.string.ly_insert_hint_words),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -329,6 +419,9 @@ fun InsertLyricsDialog(
                     placeholder = { Text(stringResource(R.string.ly_placeholder)) },
                     keyboardOptions = KeyboardOptions.Default
                 )
+                TextButton(onClick = { filePicker.launch("*/*") }) {
+                    Text(stringResource(R.string.ly_import_file))
+                }
             }
         },
         confirmButton = {
@@ -350,6 +443,7 @@ fun InsertLyricsDialog(
 @Composable
 fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var parsed by remember(song?.id) { mutableStateOf(ParsedLyrics.EMPTY) }
     var isLoading by remember(song?.id) { mutableStateOf(false) }
     var searchFailed by remember(song?.id) { mutableStateOf(false) }
@@ -371,8 +465,16 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
                 parsed = LyricsParser.parse(raw)
                 searchFailed = false
             } else {
-                repo.markChecked(s.id)
-                searchFailed = true
+                // Último recurso: letra local (p. ej. texto plano embebido en el archivo).
+                val local = withContext(Dispatchers.IO) { LocalLyricsSource.find(context, s) }
+                if (local != null) {
+                    repo.saveLyrics(s.id, local.raw, LyricsSource.LOCAL)
+                    parsed = local.parsed
+                    searchFailed = false
+                } else {
+                    repo.markChecked(s.id)
+                    searchFailed = true
+                }
             }
             isLoading = false
         }
@@ -386,15 +488,31 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
             return@LaunchedEffect
         }
         val stored = repo.getLyrics(song.id)
-        if (stored != null) {
-            parsed = LyricsParser.parse(stored.raw)
-        } else if (repo.isChecked(song.id)) {
+        parsed = if (stored != null) LyricsParser.parse(stored.raw) else ParsedLyrics.EMPTY
+
+        // Letra local: archivo .lrc/.ttml junto a la canción o etiquetas del propio archivo (SYLT/USLT,
+        // LYRICS). Si es sincronizada y mejor que la guardada (p. ej. palabra por palabra frente a la
+        // de lrclib, que es por línea), la reemplaza. Una letra insertada a mano nunca se pisa.
+        val local = if (stored == null || stored.source == LyricsSource.ONLINE) {
+            withContext(Dispatchers.IO) { LocalLyricsSource.find(context, song) }
+        } else null
+        if (local != null && local.parsed.isSynced && local.parsed.quality() > parsed.quality()) {
+            repo.saveLyrics(song.id, local.raw, LyricsSource.LOCAL)
+            parsed = local.parsed
+            return@LaunchedEffect
+        }
+        if (stored != null) return@LaunchedEffect
+
+        if (repo.isChecked(song.id)) {
             // El escaneo automático de la biblioteca ya revisó esta canción y
-            // no encontró letra; evitamos repetir la misma búsqueda sin necesidad.
-            parsed = ParsedLyrics.EMPTY
-            searchFailed = true
+            // no encontró letra online; evitamos repetir la misma búsqueda sin necesidad.
+            if (local != null) {
+                repo.saveLyrics(song.id, local.raw, LyricsSource.LOCAL)
+                parsed = local.parsed
+            } else {
+                searchFailed = true
+            }
         } else {
-            parsed = ParsedLyrics.EMPTY
             searchOnline() // auto-búsqueda: el usuario no tiene que tocar nada
         }
     }

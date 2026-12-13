@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ly_insert_hint_words">Paste the lyrics in LRC format ([mm:ss.xx]), word-by-word LRC (&lt;mm:ss.xx&gt; before each word) or TTML to sync them, or as plain text if you have no timestamps. You can also import a file.</string>
+    <string name="ly_import_file">Import file (.lrc / .ttml)</string>
+    <string name="ly_import_failed">Couldn\'t read the lyrics file</string>
+</resources>

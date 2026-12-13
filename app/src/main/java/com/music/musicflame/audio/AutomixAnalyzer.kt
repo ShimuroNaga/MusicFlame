@@ -857,9 +857,15 @@ object AutomixLibraryAnalysis {
         _progress.value = 0f
         job = scope.launch {
             try {
-                val todo = songs.map { it.path }.filter { it.isNotEmpty() && !repo.has(it) }
+                // El botón manual también REINTENTA las marcadas como fallidas (UNUSABLE): antes solo miraba
+                // las "nunca intentadas", y con todas ya marcadas terminaba al instante con 0 y 0.
+                val todo = songs.map { it.path }.filter { it.isNotEmpty() && (!repo.has(it) || repo.isUnusable(it)) }
                 var okCount = 0
                 var failCount = 0
+                if (todo.isEmpty()) {
+                    AutomixStatus.set("Biblioteca: no hay canciones por analizar")
+                    return@launch
+                }
                 AutomixStatus.set("Biblioteca: ${todo.size} canciones por analizar")
                 todo.forEachIndexed { i, path ->
                     val data = AutomixAnalyzer.analyze(path, appContext)

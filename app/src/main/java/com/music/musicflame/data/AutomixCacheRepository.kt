@@ -143,6 +143,15 @@ class AutomixCacheRepository(context: Context) {
         writer.flushNow()
     }
 
+    /** true si ya se intentó y NO salió nada útil (marca UNUSABLE, bpm = 0). */
+    fun isUnusable(filePath: String): Boolean {
+        if (filePath.isEmpty()) return false
+        return synchronized(lock) { memory()[filePath]?.let { it.bpm <= 0f } ?: false }
+    }
+
+    /** Cuántas canciones están marcadas como "ya se intentó y no sirvió". */
+    fun countUnusable(): Int = synchronized(lock) { memory().values.count { it.bpm <= 0f } }
+
     /** Cuántas canciones tienen datos utilizables (no cuenta los intentos fallidos). */
     fun countAnalyzed(): Int = synchronized(lock) { memory().values.count { it.bpm > 0f } }
 }

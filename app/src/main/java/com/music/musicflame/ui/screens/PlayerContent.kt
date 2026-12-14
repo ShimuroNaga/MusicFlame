@@ -174,6 +174,8 @@ internal fun PlayerLyricsPage(
                 lyricsState.onDeleteLyrics()
                 onLyricsChanged()
             },
+            onResearch = lyricsState.onResearch,
+            isResearching = lyricsState.isResearching,
             isPlaying = isPlaying,
             livePositionMs = livePositionMs,
             modifier = Modifier.weight(1f)

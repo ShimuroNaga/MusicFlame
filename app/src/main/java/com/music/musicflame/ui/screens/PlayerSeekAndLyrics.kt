@@ -152,6 +152,8 @@ internal fun LyricsWithLivePosition(
     onInsertManual: (String) -> Unit,
     onSearchYoutube: () -> Unit,
     onDeleteLyrics: () -> Unit,
+    onResearch: () -> Unit = {},
+    isResearching: Boolean = false,
     isPlaying: Boolean = true,
     livePositionMs: (() -> Long)? = null,
     modifier: Modifier = Modifier
@@ -170,6 +172,8 @@ internal fun LyricsWithLivePosition(
         onInsertManual = onInsertManual,
         onSearchYoutube = onSearchYoutube,
         onDeleteLyrics = onDeleteLyrics,
+        onResearch = onResearch,
+        isResearching = isResearching,
         isPlaying = isPlaying,
         livePositionMs = livePositionMs,
         modifier = modifier

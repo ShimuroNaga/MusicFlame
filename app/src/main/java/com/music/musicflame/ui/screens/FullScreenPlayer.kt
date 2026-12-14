@@ -123,12 +123,14 @@ fun FullScreenPlayer(
     // lista) cada vez que una búsqueda de letra en curso termina, sea la
     // automática al abrir la canción, un "Reintentar" manual, o la disparada
     // por la verificación en YouTube.
+    // También cuenta el botón "Buscar de nuevo" (isResearching).
     var wasLoadingLyrics by remember { mutableStateOf(false) }
-    LaunchedEffect(lyricsState.isLoading) {
-        if (wasLoadingLyrics && !lyricsState.isLoading) {
+    val lyricsBusy = lyricsState.isLoading || lyricsState.isResearching
+    LaunchedEffect(lyricsBusy) {
+        if (wasLoadingLyrics && !lyricsBusy) {
             onLyricsChanged()
         }
-        wasLoadingLyrics = lyricsState.isLoading
+        wasLoadingLyrics = lyricsBusy
     }
     // --- CONTENEDOR EXTERIOR SIN INSETS ---
     // Envuelve a TODO lo de abajo (contenido normal + overlays de Cola/YouTube),

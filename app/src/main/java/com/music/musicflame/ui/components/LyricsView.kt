@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.music.musicflame.data.LyricsParser
 import com.music.musicflame.data.LyricsRepository
 import com.music.musicflame.data.LyricsSource
+import com.music.musicflame.data.bestLyricsText
 import com.music.musicflame.data.ParsedLyrics
 import com.music.musicflame.data.Song
 import com.music.musicflame.ui.theme.parseCustomTextColor
@@ -124,6 +127,8 @@ fun LyricsView(
     onInsertManual: (String) -> Unit,
     onSearchYoutube: () -> Unit,
     onDeleteLyrics: () -> Unit = {},
+    onResearch: () -> Unit = {},
+    isResearching: Boolean = false,
     isPlaying: Boolean = true,
     livePositionMs: (() -> Long)? = null,
     modifier: Modifier = Modifier
@@ -289,17 +294,34 @@ fun LyricsView(
         // para cuando el usuario se equivocó de letra. Solo aparece si hay una
         // letra cargada (no tiene sentido "borrar" cuando ya está vacía).
         if (lyrics.lines.isNotEmpty()) {
-            FilledTonalIconButton(
-                onClick = { showDeleteConfirm = true },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.ly_delete_desc))
+                // Buscar de nuevo: vuelve a consultar online y solo reemplaza la letra si la
+                // encontrada es mejor (p. ej. palabra por palabra). No borra nada.
+                FilledTonalIconButton(
+                    onClick = onResearch,
+                    enabled = !isResearching
+                ) {
+                    if (isResearching) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.ly_research_desc))
+                    }
+                }
+                FilledTonalIconButton(
+                    onClick = { showDeleteConfirm = true },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.ly_delete_desc))
+                }
             }
         }
     }
@@ -447,6 +469,7 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
     var parsed by remember(song?.id) { mutableStateOf(ParsedLyrics.EMPTY) }
     var isLoading by remember(song?.id) { mutableStateOf(false) }
     var searchFailed by remember(song?.id) { mutableStateOf(false) }
+    var isResearching by remember(song?.id) { mutableStateOf(false) }
 
     fun searchOnline() {
         val s = song ?: return
@@ -459,7 +482,7 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
                 artist = s.artist,
                 durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
             )
-            val raw = result?.syncedLyrics?.takeIf { it.isNotBlank() } ?: result?.plainLyrics
+            val raw = result?.bestLyricsText()
             if (raw != null) {
                 repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
                 parsed = LyricsParser.parse(raw)
@@ -537,6 +560,43 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
     }
 
     /**
+     * Botón "Buscar de nuevo" (arriba de la papelera): vuelve a buscar la letra online SIN
+     * borrar la actual, y solo la reemplaza si lo encontrado es de mejor calidad (por ejemplo,
+     * palabra por palabra frente a una letra por línea). Una letra insertada a mano nunca se pisa.
+     */
+    fun researchLyrics() {
+        val s = song ?: return
+        if (isResearching) return
+        val currentQuality = parsed.quality()
+        isResearching = true
+        scope.launch {
+            var message = R.string.ly_research_same
+            try {
+                if (repo.getLyrics(s.id)?.source == LyricsSource.MANUAL) {
+                    message = R.string.ly_research_manual
+                } else {
+                    val result = repo.searchOnline(
+                        title = s.title,
+                        artist = s.artist,
+                        durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
+                    )
+                    val raw = result?.bestLyricsText()
+                    val found = raw?.let { LyricsParser.parse(it) }
+                    if (raw != null && found != null && found.quality() > currentQuality) {
+                        repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
+                        parsed = found
+                        message = R.string.ly_research_better
+                    }
+                }
+            } catch (e: Exception) {
+                // sin conexión u otro fallo: se deja la letra actual como está
+            }
+            isResearching = false
+            Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
      * Se llama cuando "Verificar en YouTube" extrae automáticamente el título
      * del video que el usuario tocó. Intenta encontrar la letra guiándose por
      * ese título (con la misma cascada: lrclib -> otras plataformas), sin que
@@ -547,7 +607,7 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
         isLoading = true
         scope.launch {
             val result = repo.searchByFreeText(extractedTitle)
-            val raw = result?.syncedLyrics?.takeIf { it.isNotBlank() } ?: result?.plainLyrics
+            val raw = result?.bestLyricsText()
             if (raw != null) {
                 repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
                 parsed = LyricsParser.parse(raw)
@@ -568,7 +628,9 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
         onSearchOnline = ::searchOnline,
         onInsertManual = ::insertManual,
         onDeleteLyrics = ::deleteLyrics,
-        onYoutubeTitleFound = ::searchFromYoutubeTitle
+        onYoutubeTitleFound = ::searchFromYoutubeTitle,
+        isResearching = isResearching,
+        onResearch = ::researchLyrics
     )
 }
 
@@ -579,5 +641,7 @@ data class LyricsState(
     val onSearchOnline: () -> Unit,
     val onInsertManual: (String) -> Unit,
     val onDeleteLyrics: () -> Unit = {},
-    val onYoutubeTitleFound: (String) -> Unit = {}
+    val onYoutubeTitleFound: (String) -> Unit = {},
+    val isResearching: Boolean = false,
+    val onResearch: () -> Unit = {}
 )

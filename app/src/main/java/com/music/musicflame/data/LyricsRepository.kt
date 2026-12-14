@@ -166,7 +166,8 @@ class LyricsRepository(context: Context) {
 
     /** true si trae texto real de letra (sincronizada o plana). */
     private fun LrcLibResult.hasUsableLyrics(): Boolean =
-        !syncedLyrics.isNullOrBlank() || !plainLyrics.isNullOrBlank()
+        !syncedLyrics.isNullOrBlank() || !plainLyrics.isNullOrBlank() ||
+            (hasWordSync == true && !lyricsfile.isNullOrBlank())
 
     /**
      * Cascada de búsqueda en lrclib.net, guiada SIEMPRE por el título, con o sin
@@ -198,9 +199,14 @@ class LyricsRepository(context: Context) {
                     artistName = if (withArtist) artist.takeIf { it.isNotBlank() } else null
                 )
                 val candidates = search.body().orEmpty().filter { it.hasUsableLyrics() }
-                candidates.firstOrNull {
+                // Entre candidatos equivalentes se prefiere el que trae letra palabra por palabra.
+                val titleMatches = candidates.filter {
                     it.trackName?.trim()?.equals(title.trim(), ignoreCase = true) == true
-                } ?: candidates.firstOrNull()
+                }
+                titleMatches.firstOrNull { it.hasWordSync == true }
+                    ?: titleMatches.firstOrNull()
+                    ?: candidates.firstOrNull { it.hasWordSync == true }
+                    ?: candidates.firstOrNull()
             } catch (e: Exception) {
                 null
             }
@@ -327,7 +333,7 @@ class LyricsRepository(context: Context) {
                     artist = song.artist,
                     durationSeconds = (song.duration / 1000).toInt().takeIf { it > 0 }
                 )
-                val raw = result?.syncedLyrics?.takeIf { it.isNotBlank() } ?: result?.plainLyrics
+                val raw = result?.bestLyricsText()
                 if (raw != null) {
                     saveLyrics(song.id, raw, LyricsSource.ONLINE)
                     onFound(song)

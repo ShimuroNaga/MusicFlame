@@ -57,4 +57,8 @@
     <string name="sg_year">Ano</string>
     <string name="sg_genre">Gênero</string>
     <string name="sg_no_filter_data">Ainda não há dados suficientes na sua biblioteca para filtrar.</string>
+    <string name="ly_research_desc">Buscar a letra de novo</string>
+    <string name="ly_research_better">Encontrada uma versão melhor da letra</string>
+    <string name="ly_research_same">Nenhuma versão melhor da letra encontrada</string>
+    <string name="ly_research_manual">Sua letra inserida manualmente não é substituída</string>
 </resources>

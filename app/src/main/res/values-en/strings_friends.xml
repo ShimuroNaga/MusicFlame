@@ -29,4 +29,25 @@
         <item quantity="one">Friends for %d day</item>
         <item quantity="other">Friends for %d days</item>
     </plurals>
+    <string name="friends_status_live">Listening now</string>
+    <string name="friends_status_last">Listened · %1$s</string>
+    <string name="friends_rel_family">Family</string>
+    <string name="friends_rel_partner">Partner</string>
+    <string name="friends_rel_friend">Friend</string>
+    <string name="friends_rel_best">Best friends</string>
+    <string name="friends_relation_title">What they are to you</string>
+    <string name="friends_avatar_title">My icon in the widget</string>
+    <string name="friends_avatar_auto">Automatic</string>
+    <string name="friends_avatar_google">Google</string>
+    <string name="friends_avatar_icon">Together</string>
+    <string name="friends_avatar_blobatar">Blobatar</string>
+    <string name="friends_avatar_note">Your friends will see this icon next to your name in their widget. The Google photo is shared as a link; the Together icon, shrunk.</string>
+    <plurals name="friends_days_partner">
+        <item quantity="one">Together for %d day</item>
+        <item quantity="other">Together for %d days</item>
+    </plurals>
+    <plurals name="friends_days_family">
+        <item quantity="one">Family for %d day</item>
+        <item quantity="other">Family for %d days</item>
+    </plurals>
 </resources>

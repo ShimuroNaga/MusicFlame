@@ -33,7 +33,15 @@ data class Friend(
     val ts: Long,
     val since: String,
     val accepted: Boolean,
-    val incoming: Boolean
+    val incoming: Boolean,
+    /** google | icon | blobatar: de dónde sale el icono que ese amigo eligió para sí. */
+    val avatarKind: String = FriendAvatars.BLOBATAR,
+    val avatarUrl: String = "",
+    val avatarSeed: String = "",
+    val avatarIcon: String = "",
+    val avatarRev: Long = 0L,
+    /** Posición de la canción (ms) en el instante [ts], para estimar la línea de la letra. */
+    val posMs: Long = 0L
 )
 
 class FriendsException(val code: String) : IOException(code)
@@ -54,6 +62,21 @@ object FriendsRepository {
     fun lockNotification(c: Context) = prefs(c).getBoolean("lock_notification", false)
     fun selectedUid(c: Context) = prefs(c).getString("selected", "").orEmpty()
 
+    /** Qué icono quiero mostrar de mí: auto | google | icon | blobatar. */
+    fun avatarPref(c: Context) = prefs(c).getString("avatar_pref", FriendAvatars.AUTO).orEmpty().ifBlank { FriendAvatars.AUTO }
+
+    fun setAvatarPref(c: Context, kind: String) {
+        prefs(c).edit().putString("avatar_pref", kind).apply()
+        FriendWidgetProvider.refresh(c)
+    }
+
+    fun relation(c: Context, uid: String) = FriendRelation.of(prefs(c).getString("relation_$uid", null))
+
+    fun setRelation(c: Context, uid: String, relation: FriendRelation) {
+        prefs(c).edit().putString("relation_$uid", relation.key).apply()
+        FriendWidgetProvider.refresh(c)
+    }
+
     fun setLockNotification(c: Context, on: Boolean) {
         prefs(c).edit().putBoolean("lock_notification", on).apply()
         FriendWidgetProvider.refresh(c)
@@ -62,6 +85,8 @@ object FriendsRepository {
     fun select(c: Context, uid: String) {
         prefs(c).edit().putString("selected", uid).apply()
         FriendWidgetProvider.refresh(c)
+        // La letra solo se baja del amigo que se ve en el widget: al cambiar de amigo hay que traer la suya.
+        scope.launch { if (runCatching { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
     }
 
     fun friends(c: Context): List<Friend> {
@@ -85,7 +110,13 @@ object FriendsRepository {
         ts = o.optLong("ts"),
         since = o.optString("since"),
         accepted = o.optBoolean("accepted"),
-        incoming = o.optBoolean("incoming")
+        incoming = o.optBoolean("incoming"),
+        avatarKind = o.optString("avatar_kind").ifBlank { FriendAvatars.BLOBATAR },
+        avatarUrl = o.optString("avatar_url"),
+        avatarSeed = o.optString("avatar_seed"),
+        avatarIcon = o.optString("avatar_icon"),
+        avatarRev = o.optLong("avatar_rev"),
+        posMs = o.optLong("pos")
     )
 
     private suspend fun user() = FirebaseAuth.getInstance().let { auth ->
@@ -121,13 +152,39 @@ object FriendsRepository {
             }
         }
 
-    private fun save(c: Context, state: JSONObject) {
+    private suspend fun save(c: Context, state: JSONObject) {
         val array = state.optJSONArray("friends") ?: return
         prefs(c).edit()
             .putString("code", state.optString("code"))
             .putString("friends", array.toString())
             .apply()
         FriendWidgetProvider.refresh(c)
+        // Fotos de Google y letra se bajan después de pintar lo que ya hay; si llegó algo, se vuelve a pintar.
+        if (warmCaches(c)) FriendWidgetProvider.refresh(c)
+    }
+
+    /**
+     * Baja a la caché lo que el widget necesita y no puede pedir él mismo (usa red): las fotos de Google (la mía y las
+     * de mis amigos) y la letra de la canción del amigo que se ve en el widget. true si llegó algo nuevo.
+     */
+    suspend fun warmCaches(c: Context): Boolean = withContext(Dispatchers.IO) {
+        val app = c.applicationContext
+        var changed = false
+        val keep = mutableSetOf<String>()
+        val myPhoto = FriendAvatars.myPhotoUrlInUse(app)
+        if (myPhoto.isNotBlank()) {
+            keep += myPhoto
+            if (FriendAvatars.download(app, myPhoto)) changed = true
+        }
+        friends(app).filter { it.accepted && it.avatarKind == FriendAvatars.GOOGLE && it.avatarUrl.isNotBlank() }.forEach {
+            keep += it.avatarUrl
+            if (FriendAvatars.download(app, it.avatarUrl)) changed = true
+        }
+        FriendAvatars.prune(app, keep)
+        shownFriend(app)?.takeIf { it.title.isNotBlank() }?.let {
+            if (FriendLyrics.fetch(app, it.title, it.artist)) changed = true
+        }
+        changed
     }
 
     /** Registra/actualiza mi perfil y baja la lista de amigos. */
@@ -135,9 +192,14 @@ object FriendsRepository {
         val name = SettingsStore.get(c).getString("user_display_name", "")?.trim().orEmpty()
             .ifBlank { GoogleSignIn.getLastSignedInAccount(c)?.displayName ?: "MusicFlame" }
         val token = FirebaseMessaging.getInstance().token.await()
+        val avatar = withContext(Dispatchers.IO) { FriendAvatars.mine(c) }
         val state = call(
             c, "sync",
-            mapOf("name" to name, "phrase" to phrase, "sharing" to sharing.toString(), "fcm_token" to token)
+            mapOf(
+                "name" to name, "phrase" to phrase, "sharing" to sharing.toString(), "fcm_token" to token,
+                "avatar_kind" to avatar.kind, "avatar_url" to avatar.url,
+                "avatar_icon" to avatar.icon, "avatar_seed" to avatar.seed
+            )
         )
         prefs(c).edit().putBoolean("enrolled", true).putString("phrase", phrase).putBoolean("sharing", sharing).apply()
         lastSent = ""
@@ -160,6 +222,8 @@ object FriendsRepository {
         if (!isEnrolled(c)) return
         call(c, "delete")
         prefs(c).edit().clear().apply()
+        FriendAvatars.clearAll(c)
+        FriendLyrics.clearAll(c)
         FriendWidgetProvider.refresh(c)
     }
 
@@ -168,12 +232,26 @@ object FriendsRepository {
         val uid = data["uid"] ?: return
         val array = runCatching { JSONArray(prefs(c).getString("friends", "[]")) }.getOrDefault(JSONArray())
         var found = false
+        var iconChanged = false
         for (i in 0 until array.length()) {
             val o = array.getJSONObject(i)
             if (o.optString("uid") != uid) continue
             if ((data["ts"]?.toLongOrNull() ?: 0L) < o.optLong("ts")) return
             listOf("name", "phrase", "title", "artist", "since").forEach { key -> o.put(key, data[key].orEmpty()) }
             o.put("playing", data["playing"] == "true").put("ts", data["ts"]?.toLongOrNull() ?: 0L).put("accepted", true)
+            o.put("pos", data["pos"]?.toLongOrNull() ?: 0L)
+            // Icono: el aviso trae el tipo, la foto de Google y la semilla del Blobatar, pero no el icono de En compañía
+            // (no cabe en un push). Si ese cambió, se baja con una sincronización.
+            val rev = data["avatar_rev"]?.toLongOrNull()
+            if (rev != null) {
+                val kind = data["avatar_kind"].orEmpty().ifBlank { FriendAvatars.BLOBATAR }
+                if (kind == FriendAvatars.ICON && rev != o.optLong("avatar_rev")) iconChanged = true
+                o.put("avatar_kind", kind)
+                    .put("avatar_url", data["avatar_url"].orEmpty())
+                    .put("avatar_seed", data["avatar_seed"].orEmpty())
+                    .put("avatar_rev", rev)
+                if (kind != FriendAvatars.ICON) o.put("avatar_icon", "")
+            }
             found = true
         }
         if (!found) {
@@ -182,6 +260,11 @@ object FriendsRepository {
         }
         prefs(c).edit().putString("friends", array.toString()).apply()
         FriendWidgetProvider.refresh(c)
+        if (iconChanged) {
+            syncInBackground(c)
+        } else {
+            scope.launch { if (runCatching { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
+        }
     }
 
     /**
@@ -189,7 +272,7 @@ object FriendsRepository {
      * y no hace nada si el usuario no activó "compartir".
      */
     @Synchronized
-    fun onPlayback(c: Context, title: String, artist: String, playing: Boolean) {
+    fun onPlayback(c: Context, title: String, artist: String, playing: Boolean, positionMs: Long = 0L) {
         val app = c.applicationContext
         nowJob?.cancel()
         if (!isEnrolled(app) || !sharing(app)) return
@@ -198,7 +281,11 @@ object FriendsRepository {
             val key = "$title|$artist|$playing"
             val now = System.currentTimeMillis()
             if (key == lastSent && now - lastSentAt < 10 * 60_000) return@launch
-            val fields = mapOf("title" to title, "artist" to artist, "playing" to playing.toString())
+            val fields = mapOf(
+                "title" to title, "artist" to artist, "playing" to playing.toString(),
+                // La posición se tomó antes de la espera de 1.5 s: si sigue sonando, ya avanzó ese tiempo.
+                "pos" to (positionMs.coerceAtLeast(0L) + if (playing) 1_500L else 0L).toString()
+            )
             runCatching {
                 var attempt = 0
                 while (true) {

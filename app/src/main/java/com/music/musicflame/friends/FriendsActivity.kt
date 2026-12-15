@@ -11,16 +11,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.music.musicflame.R
@@ -130,6 +135,12 @@ class FriendsActivity : ComponentActivity() {
                     }
                 }
 
+                AvatarPicker(onPick = { kind ->
+                    FriendsRepository.setAvatarPref(context, kind)
+                    // Al sincronizar se publica el icono nuevo y los amigos reciben el aviso.
+                    launchTask { FriendsRepository.sync(context) }
+                })
+
                 HorizontalDivider()
                 OutlinedTextField(
                     value = code,
@@ -154,6 +165,38 @@ class FriendsActivity : ComponentActivity() {
         }
     }
 
+    /** Qué icono te representa en el widget de tus amigos (y en el tuyo): foto de Google, icono de En compañía o Blobatar. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun AvatarPicker(onPick: (String) -> Unit) {
+        val context = this
+        val current = FriendsRepository.avatarPref(context)
+        // Es el mismo bitmap que se pinta en el widget, así la vista previa no puede mentir.
+        val preview = remember(current) { FriendAvatars.bitmapOfMine(context, 144).asImageBitmap() }
+        val options = listOf(
+            FriendAvatars.AUTO to R.string.friends_avatar_auto,
+            FriendAvatars.GOOGLE to R.string.friends_avatar_google,
+            FriendAvatars.ICON to R.string.friends_avatar_icon,
+            FriendAvatars.BLOBATAR to R.string.friends_avatar_blobatar
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.friends_avatar_title), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(preview, contentDescription = null, modifier = Modifier.size(48.dp).clip(CircleShape))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    options.forEach { (kind, label) ->
+                        FilterChip(
+                            selected = current == kind,
+                            onClick = { onPick(kind) },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+            }
+            Text(stringResource(R.string.friends_avatar_note), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
     @Composable
     private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -162,12 +205,20 @@ class FriendsActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun FriendCard(friend: Friend, onRun: (suspend () -> Unit) -> Unit) {
         val context = this
+        val relation = FriendsRepository.relation(context, friend.uid)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val icon = remember(friend.avatarKind, friend.avatarUrl, friend.avatarSeed, friend.avatarRev, friend.name) {
+                        FriendAvatars.bitmapOf(context, friend, 120).asImageBitmap()
+                    }
+                    Image(icon, contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
+                    Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                }
                 if (!friend.accepted) {
                     if (friend.incoming) {
                         Row {
@@ -185,7 +236,18 @@ class FriendsActivity : ComponentActivity() {
                         }
                     }
                 } else {
-                    Text(FriendWidgetProvider.friendsSince(context, friend.since))
+                    Text(FriendWidgetProvider.friendsSince(context, friend.since, relation))
+                    // Familiar / pareja / amigo / mejores amigos: es tu etiqueta, solo se guarda en tu teléfono.
+                    Text(stringResource(R.string.friends_relation_title), style = MaterialTheme.typography.labelMedium)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FriendRelation.values().forEach { option ->
+                            FilterChip(
+                                selected = relation == option,
+                                onClick = { onRun { FriendsRepository.setRelation(context, friend.uid, option) } },
+                                label = { Text("${option.emoji} ${stringResource(option.label)}") }
+                            )
+                        }
+                    }
                     Row {
                         TextButton(onClick = {
                             FriendsRepository.select(context, friend.uid)

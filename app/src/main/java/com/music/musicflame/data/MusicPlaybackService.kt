@@ -830,7 +830,8 @@ class MusicPlaybackService : MediaSessionService() {
             this,
             metadata?.title?.toString().orEmpty(),
             metadata?.artist?.toString().orEmpty(),
-            player.isPlaying
+            player.isPlaying,
+            player.currentPosition
         )
 
         // Widget "Vinilo" (catálogo cosmético punto 5): mismo punto de enganche,

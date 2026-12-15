@@ -55,7 +55,7 @@ Cuándo se borra:
 El enlace y el QR de una sala solo contienen su código. Solo comparte en una sala música que tengas derecho a compartir.
 
 ### Widget de amigos (opcional)
-Si abres "Amigos", se guardan en Supabase: tu identificador de Firebase, un código de amigo, tu nombre, tu frase, un token de notificaciones (Firebase Cloud Messaging), tus amistades y su fecha. Solo si activas "Compartir lo que escucho" se guarda el título y artista de la canción actual y se envía a tus amigos aceptados; nunca el archivo de audio. Puedes borrar todo con "Borrar mis datos de amigos".
+Si abres "Amigos", se guardan en Supabase: tu identificador de Firebase, un código de amigo, tu nombre, tu frase, un token de notificaciones (Firebase Cloud Messaging), tus amistades y su fecha. Solo si activas "Compartir lo que escucho" se guarda el título y artista de la canción actual y se envía a tus amigos aceptados; nunca el archivo de audio. Si eliges un icono para el widget, también se guarda cuál elegiste (foto de Google, icono de En compañía o Blobatar), el enlace público de tu foto de Google o tu icono de En compañía reducido (según lo que elijas) y, mientras compartes, en qué segundo va tu canción para mostrar la línea de la letra. La etiqueta que le pones a cada amigo (familiar, pareja, amigo, mejores amigos) se queda solo en tu teléfono. Puedes borrar todo con "Borrar mis datos de amigos".
 
 ### Chat de IA local (opcional, sin conexión)
 El chat usa un modelo local (Gemma 4 E2B, con licencia Apache 2.0) que corre en tu celular: tus mensajes, el historial y el fondo elegido nunca salen del dispositivo. Lo único que usa internet es la descarga única del modelo, que se hace desde Hugging Face (se ve tu IP, como en cualquier descarga).
@@ -161,7 +161,7 @@ When it is deleted:
 A room's link and QR code contain only its code. Only share music in a room that you have the right to share.
 
 ### Friends widget (optional)
-If you open "Friends", Supabase stores: your Firebase identifier, a friend code, your name, your phrase, a notification token (Firebase Cloud Messaging), your friendships and their date. Only if you turn on "Share what I listen to" is the current song title and artist stored and sent to your accepted friends; never the audio file. You can erase everything with "Delete my friends data".
+If you open "Friends", Supabase stores: your Firebase identifier, a friend code, your name, your phrase, a notification token (Firebase Cloud Messaging), your friendships and their date. Only if you turn on "Share what I listen to" is the current song title and artist stored and sent to your accepted friends; never the audio file. If you pick an icon for the widget, we also store which one you picked (Google photo, Together icon or Blobatar), the public link to your Google photo or a shrunken copy of your Together icon (depending on your pick) and, while you share, the playback position of your song so the widget can show the current lyric line. The label you give each friend (family, partner, friend, best friends) stays only on your phone. You can erase everything with "Delete my friends data".
 
 ### Local AI chat (optional, offline)
 The chat uses a local model (Gemma 4 E2B, under the Apache 2.0 license) that runs on your phone: your messages, history and chosen background never leave the device. The only thing that uses internet is the one-time model download from Hugging Face (your IP address is visible, as in any download).

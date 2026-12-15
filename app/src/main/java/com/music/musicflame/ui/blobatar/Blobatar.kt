@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -164,6 +165,34 @@ private fun systemAnimationsOff(context: Context): Boolean = try {
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 } catch (_: Throwable) {
     false
+}
+
+/**
+ * Dibuja el blobatar de [name] quieto (sin animación) en un Bitmap cuadrado de [sizePx], con fondo transparente.
+ * Sirve para lo que no puede mostrar Compose, como el widget de amigos (RemoteViews).
+ */
+fun renderBlobatarBitmap(name: String, sizePx: Int): android.graphics.Bitmap {
+    val art = BlobatarCache.get(name)
+    val palette = BlobatarExpressions.expressionPalette(art.palette, BlobatarExpressions.idle)
+    val headPaint = Paint().apply {
+        style = PaintingStyle.Fill; isAntiAlias = true
+        color = parseHex(palette.getValue(BlobatarColor.HEAD))
+    }
+    val eyePaint = Paint().apply {
+        style = PaintingStyle.Fill; isAntiAlias = true
+        color = parseHex(palette.getValue(BlobatarColor.EYE))
+    }
+    val motion = BlobatarMotion.motionAt(art.seeds, 0.0, 0.0, shake = 0.0)
+    val image = androidx.compose.ui.graphics.ImageBitmap(sizePx, sizePx)
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+        androidx.compose.ui.unit.Density(1f),
+        androidx.compose.ui.unit.LayoutDirection.Ltr,
+        androidx.compose.ui.graphics.Canvas(image),
+        androidx.compose.ui.geometry.Size(sizePx.toFloat(), sizePx.toFloat())
+    ) {
+        drawBlobatar(art, BlobatarExpressions.identityPose, motion, headPaint, eyePaint)
+    }
+    return image.asAndroidBitmap()
 }
 
 // ---- Geometría ya convertida a Path de Compose, una vez por semilla ----

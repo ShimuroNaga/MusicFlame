@@ -29,4 +29,25 @@
         <item quantity="one">Amigos há %d dia</item>
         <item quantity="other">Amigos há %d dias</item>
     </plurals>
+    <string name="friends_status_live">Ouvindo agora</string>
+    <string name="friends_status_last">Ouviu · %1$s</string>
+    <string name="friends_rel_family">Família</string>
+    <string name="friends_rel_partner">Namoro</string>
+    <string name="friends_rel_friend">Amigo</string>
+    <string name="friends_rel_best">Melhores amigos</string>
+    <string name="friends_relation_title">O que essa pessoa é para você</string>
+    <string name="friends_avatar_title">Meu ícone no widget</string>
+    <string name="friends_avatar_auto">Automático</string>
+    <string name="friends_avatar_google">Google</string>
+    <string name="friends_avatar_icon">Em companhia</string>
+    <string name="friends_avatar_blobatar">Blobatar</string>
+    <string name="friends_avatar_note">Seus amigos verão este ícone ao lado do seu nome no widget deles. A foto do Google é compartilhada como link; o ícone de Em companhia, reduzido.</string>
+    <plurals name="friends_days_partner">
+        <item quantity="one">Juntos há %d dia</item>
+        <item quantity="other">Juntos há %d dias</item>
+    </plurals>
+    <plurals name="friends_days_family">
+        <item quantity="one">Família há %d dia</item>
+        <item quantity="other">Família há %d dias</item>
+    </plurals>
 </resources>

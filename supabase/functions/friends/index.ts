@@ -87,6 +87,11 @@ const visible = (u: Row) => ({
   artist: u.sharing ? u.artist : "",
   playing: u.sharing && u.playing,
   ts: Date.parse(u.updated_at),
+  pos: u.sharing ? Number(u.pos_ms ?? 0) : 0,
+  avatar_kind: u.avatar_kind ?? "blobatar",
+  avatar_url: u.avatar_url ?? "",
+  avatar_seed: u.avatar_seed ?? "",
+  avatar_rev: Number(u.avatar_rev ?? 0),
 });
 
 async function state(uid: string) {
@@ -95,7 +100,7 @@ async function state(uid: string) {
   for (const l of await links(uid)) {
     const u = await getUser(other(l, uid));
     if (!u) continue;
-    const base = l.accepted ? visible(u) : { uid: u.uid, name: u.name };
+    const base = l.accepted ? { ...visible(u), avatar_icon: u.avatar_kind === "icon" ? (u.avatar_icon ?? "") : "" } : { uid: u.uid, name: u.name };
     friends.push({ ...base, accepted: l.accepted, incoming: !l.accepted && l.requester !== uid, since: l.since });
   }
   return { code: me?.code ?? "", friends };
@@ -115,6 +120,11 @@ async function notifyFriends(me: Row, mine: Row[]) {
       playing: String(v.playing),
       ts: String(v.ts),
       since: l.since,
+      pos: String(v.pos),
+      avatar_kind: v.avatar_kind,
+      avatar_url: v.avatar_url,
+      avatar_seed: v.avatar_seed,
+      avatar_rev: String(v.avatar_rev),
     });
   }));
 }
@@ -138,10 +148,27 @@ Deno.serve(async (req) => {
         sharing: body.sharing === "true",
         fcm_token: clean(body.fcm_token, 500) || null,
       };
-      if (!fields.sharing) Object.assign(fields, { title: "", artist: "", playing: false });
+      if (!fields.sharing) Object.assign(fields, { title: "", artist: "", playing: false, pos_ms: 0 });
+      // Icono para el widget del amigo. Los clientes viejos no lo mandan: en ese caso no se toca nada.
+      const kind = str(body.avatar_kind, 12);
+      let avatarChanged = false;
+      if (kind === "google" || kind === "icon" || kind === "blobatar") {
+        const url = str(body.avatar_url, 400);
+        const icon = str(body.avatar_icon, 16000);
+        const avatar = {
+          avatar_kind: kind,
+          // Solo fotos de cuentas de Google: así nadie puede hacer que el teléfono de un amigo abra otra dirección.
+          avatar_url: kind === "google" && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(url) ? url : "",
+          avatar_icon: kind === "icon" && /^[A-Za-z0-9+\/=]*$/.test(icon) ? icon : "",
+          avatar_seed: clean(body.avatar_seed, 40),
+        };
+        avatarChanged = !me || Object.entries(avatar).some(([k, v]) => me![k] !== v);
+        Object.assign(fields, avatar);
+        if (avatarChanged) fields.avatar_rev = Date.now();
+      }
       // Un mismo teléfono no puede recibir avisos de dos cuentas.
       if (fields.fcm_token) await admin.from("friend_users").update({ fcm_token: null }).eq("fcm_token", fields.fcm_token).neq("uid", uid);
-      const changed = !!me && (me.name !== fields.name || me.phrase !== fields.phrase || me.sharing !== fields.sharing);
+      const changed = !!me && (me.name !== fields.name || me.phrase !== fields.phrase || me.sharing !== fields.sharing || avatarChanged);
       if (me) {
         const { error } = await admin.from("friend_users").update(fields).eq("uid", uid);
         if (error) throw error;
@@ -158,7 +185,13 @@ Deno.serve(async (req) => {
 
     if (action === "now") {
       if (!me.sharing) return json({ ok: true });
-      const next = { title: clean(body.title, 120), artist: clean(body.artist, 120), playing: body.playing === "true" };
+      const pos = Math.floor(Number(clean(body.pos, 12)));
+      const next = {
+        title: clean(body.title, 120),
+        artist: clean(body.artist, 120),
+        playing: body.playing === "true",
+        pos_ms: Number.isFinite(pos) ? Math.max(0, Math.min(pos, 36_000_000)) : 0,
+      };
       // Freno del lado del servidor: como máximo un aviso por segundo (la app reintenta una vez).
       if (Date.now() - Date.parse(me.updated_at) < 1000) return json({ error: "too_fast" }, 429);
       const { error } = await admin.from("friend_users").update({ ...next, updated_at: new Date().toISOString() }).eq("uid", uid);

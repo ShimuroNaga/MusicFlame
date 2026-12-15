@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Por defecto 2x2; se puede achicar a 1x2 (1 columna, 2 filas) y crecer hasta 3x4 (3 columnas, 4 filas).
+     Las medidas son las de las celdas: 1 = 40 dp, 2 = 110 dp, 3 = 180 dp, 4 = 250 dp. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_friend"
     android:previewLayout="@layout/widget_friend"
-    android:minWidth="180dp"
+    android:minWidth="110dp"
     android:minHeight="110dp"
-    android:targetCellWidth="3"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="110dp"
+    android:maxResizeWidth="180dp"
+    android:maxResizeHeight="250dp"
+    android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"

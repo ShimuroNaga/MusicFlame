@@ -11,8 +11,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.text.format.DateUtils
+import android.util.SizeF
+import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.LayoutRes
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +26,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** Widget "Amigo": qué escucha, su frase y los días de amistad. Solo lectura: no reproduce nada. */
+/**
+ * Widget "Amigo": su icono y el tuyo, qué escucha, su frase, los días de amistad, cómo lo llamas
+ * (familiar, pareja, amigo, mejores amigos) y la letra de la canción. Solo lectura: no reproduce nada.
+ *
+ * Se puede redimensionar de 1x2 a 3x4 (por defecto 2x2). Android 12+ deja mandar un layout por cada tamaño
+ * (RemoteViews con mapa de tamaños): cada [Spec] dice qué layout se usa y qué cosas caben en ese tamaño.
+ */
 class FriendWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -55,39 +65,105 @@ class FriendWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    /** Qué layout se usa a partir de cierto tamaño (dp) y qué cosas se muestran en él. */
+    private class Spec(
+        val widthDp: Float,
+        val heightDp: Float,
+        @LayoutRes val layout: Int,
+        val avatarDp: Int,
+        val myAvatarDp: Int,
+        val showMine: Boolean,
+        val showStatus: Boolean,
+        val showArtist: Boolean,
+        val showPhrase: Boolean,
+        val showDays: Boolean,
+        val lyricLines: Int,
+        val emojiOnlyRelation: Boolean = false,
+        val showRefresh: Boolean = true
+    )
+
+    /** Lo que se va a dibujar. Los iconos se arman una vez por tamaño de pixel (el mismo bitmap sirve a varios layouts). */
+    private class State(
+        val c: Context,
+        val friend: Friend?,
+        val relation: FriendRelation,
+        val name: String,
+        val live: Boolean,
+        val status: String,
+        val title: String,
+        val artist: String,
+        val phrase: String,
+        val days: String,
+        val lyrics: List<String>
+    ) {
+        private val friendBitmaps = HashMap<Int, Bitmap>()
+        private val myBitmaps = HashMap<Int, Bitmap>()
+
+        fun friendAvatar(px: Int): Bitmap = friendBitmaps.getOrPut(px) {
+            // Sin amigos todavía: en su lugar va mi icono, para que el widget no se vea vacío.
+            if (friend == null) FriendAvatars.bitmapOfMine(c, px) else FriendAvatars.bitmapOf(c, friend, px)
+        }
+
+        fun myAvatar(px: Int): Bitmap = myBitmaps.getOrPut(px) { FriendAvatars.bitmapOfMine(c, px) }
+    }
+
     companion object {
         const val ACTION_REFRESH = "com.music.musicflame.friends.REFRESH"
         private const val CHANNEL = "friend_now"
         private const val NOTIFICATION_ID = 7301
         private const val STALE_MS = 15 * 60_000L
 
-        fun friendsSince(context: Context, since: String): String {
+        /**
+         * Tamaños en dp. Android elige, de estos, el más grande que quepa en el widget; por eso van un poco por debajo
+         * del tamaño "de papel" de cada celda (1 celda ≈ 40 dp, 2 ≈ 110, 3 ≈ 180, 4 ≈ 250), que cambia según el launcher.
+         */
+        private val SPECS = listOf(
+            // 1 columna (1x2 en adelante): icono, nombre, canción y la relación en emoji.
+            Spec(40f, 100f, R.layout.widget_friend_narrow, 36, 0, false, false, false, false, false, 0, emojiOnlyRelation = true, showRefresh = false),
+            // 2x2 (por defecto).
+            Spec(100f, 100f, R.layout.widget_friend, 38, 22, true, true, false, false, false, 0),
+            // 2x3: cabe una línea de letra.
+            Spec(100f, 170f, R.layout.widget_friend_tall, 40, 24, true, false, false, false, false, 1),
+            // 2x4: letra de 3 líneas y días de amistad.
+            Spec(100f, 240f, R.layout.widget_friend_tall, 40, 24, true, true, false, false, true, 3),
+            // 3x2: horizontal, con artista.
+            Spec(170f, 100f, R.layout.widget_friend_wide, 52, 26, true, true, true, false, false, 0),
+            // 3x3: letra de 3 líneas.
+            Spec(170f, 170f, R.layout.widget_friend_large, 48, 26, true, true, true, false, false, 3),
+            // 3x4: letra de 5 líneas, frase y días.
+            Spec(170f, 240f, R.layout.widget_friend_large, 48, 26, true, true, true, true, true, 5)
+        )
+
+        fun friendsSince(context: Context, since: String, relation: FriendRelation = FriendRelation.FRIEND): String {
             val days = runCatching { ChronoUnit.DAYS.between(LocalDate.parse(since), LocalDate.now()) }
                 .getOrNull()?.coerceAtLeast(0)?.toInt() ?: return ""
-            return context.resources.getQuantityString(R.plurals.friends_days, days, days)
+            val plural = when (relation) {
+                FriendRelation.PARTNER -> R.plurals.friends_days_partner
+                FriendRelation.FAMILY -> R.plurals.friends_days_family
+                else -> R.plurals.friends_days
+            }
+            return context.resources.getQuantityString(plural, days, days)
         }
 
         fun refresh(context: Context) {
             val c = LanguageManager.wrap(context.applicationContext)
             val friend = FriendsRepository.shownFriend(c)
+            val relation = friend?.let { FriendsRepository.relation(c, it.uid) } ?: FriendRelation.FRIEND
 
+            val live = friend != null && friend.playing && System.currentTimeMillis() - friend.ts < STALE_MS
+            val time = friend?.let { DateUtils.formatDateTime(c, it.ts, DateUtils.FORMAT_SHOW_TIME) }.orEmpty()
             val header: String
             val song: String
             if (friend == null) {
                 header = c.getString(R.string.friends_title)
                 song = c.getString(R.string.friends_widget_empty)
             } else {
-                val live = friend.playing && System.currentTimeMillis() - friend.ts < STALE_MS
-                header = c.getString(
-                    if (live) R.string.friends_listening else R.string.friends_last_heard,
-                    friend.name,
-                    DateUtils.formatDateTime(c, friend.ts, DateUtils.FORMAT_SHOW_TIME)
-                )
+                header = c.getString(if (live) R.string.friends_listening else R.string.friends_last_heard, friend.name, time)
                 song = if (friend.title.isBlank()) c.getString(R.string.friends_nothing)
                 else listOf(friend.title, friend.artist).filter { it.isNotBlank() }.joinToString(" – ")
             }
             val phrase = friend?.phrase.orEmpty().let { if (it.isBlank()) "" else "“$it”" }
-            val days = friend?.let { friendsSince(c, it.since) }.orEmpty()
+            val days = friend?.let { friendsSince(c, it.since, relation) }.orEmpty()
 
             val open = PendingIntent.getActivity(
                 c, 0, Intent(c, FriendsActivity::class.java), PendingIntent.FLAG_IMMUTABLE
@@ -95,25 +171,94 @@ class FriendWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(c)
             val ids = manager.getAppWidgetIds(ComponentName(c, FriendWidgetProvider::class.java))
             if (ids.isNotEmpty()) {
-                val views = RemoteViews(c.packageName, R.layout.widget_friend).apply {
-                    setTextViewText(R.id.friend_header, header)
-                    setTextViewText(R.id.friend_song, song)
-                    setTextViewText(R.id.friend_phrase, phrase)
-                    setTextViewText(R.id.friend_days, days)
-                    setOnClickPendingIntent(R.id.friend_root, open)
-                    setOnClickPendingIntent(
-                        R.id.friend_refresh,
-                        PendingIntent.getBroadcast(
-                            c, 1,
-                            Intent(c, FriendWidgetProvider::class.java).setAction(ACTION_REFRESH),
-                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                        )
-                    )
-                }
-                manager.updateAppWidget(ids, views)
+                val state = State(
+                    c = c,
+                    friend = friend,
+                    relation = relation,
+                    name = friend?.name?.ifBlank { null } ?: c.getString(R.string.friends_title),
+                    live = live,
+                    status = when {
+                        friend == null -> ""
+                        live -> c.getString(R.string.friends_status_live)
+                        else -> c.getString(R.string.friends_status_last, time)
+                    },
+                    title = if (friend == null) c.getString(R.string.friends_widget_empty)
+                    else friend.title.ifBlank { c.getString(R.string.friends_nothing) },
+                    artist = friend?.artist.orEmpty(),
+                    phrase = phrase,
+                    days = days,
+                    // Solo lee la caché (la letra se baja en segundo plano al llegar el aviso): aquí no hay red.
+                    lyrics = friend?.let { FriendLyrics.lines(c, it, 5) }.orEmpty()
+                )
+                val refreshIntent = PendingIntent.getBroadcast(
+                    c, 1,
+                    Intent(c, FriendWidgetProvider::class.java).setAction(ACTION_REFRESH),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                val bySize = LinkedHashMap<SizeF, RemoteViews>()
+                SPECS.forEach { bySize[SizeF(it.widthDp, it.heightDp)] = build(c, it, state, open, refreshIntent) }
+                manager.updateAppWidget(ids, RemoteViews(bySize))
             }
             notify(c, friend != null && FriendsRepository.lockNotification(c), header, song, phrase, days, open)
         }
+
+        private fun px(c: Context, dp: Int, min: Int, max: Int) =
+            (dp * c.resources.displayMetrics.density).toInt().coerceIn(min, max)
+
+        private fun visibility(show: Boolean) = if (show) View.VISIBLE else View.GONE
+
+        private fun build(c: Context, spec: Spec, s: State, open: PendingIntent, refresh: PendingIntent): RemoteViews =
+            RemoteViews(c.packageName, spec.layout).apply {
+                setImageViewBitmap(R.id.friend_avatar, s.friendAvatar(px(c, spec.avatarDp, 48, 200)))
+                val showMine = spec.showMine && s.friend != null
+                setViewVisibility(R.id.my_avatar_ring, visibility(showMine))
+                if (showMine) setImageViewBitmap(R.id.my_avatar, s.myAvatar(px(c, spec.myAvatarDp, 32, 120)))
+
+                setTextViewText(R.id.friend_name, s.name)
+
+                setViewVisibility(R.id.friend_status, visibility(spec.showStatus && s.status.isNotBlank()))
+                setTextViewText(R.id.friend_status, s.status)
+                setTextColor(
+                    R.id.friend_status,
+                    c.getColor(if (s.live) android.R.color.system_accent1_200 else android.R.color.system_neutral1_400)
+                )
+
+                // Si el layout no tiene fila aparte para el artista, va junto al título ("título – artista").
+                if (spec.showArtist) {
+                    setTextViewText(R.id.friend_song, s.title)
+                    setViewVisibility(R.id.friend_artist, visibility(s.artist.isNotBlank() && s.friend != null))
+                    setTextViewText(R.id.friend_artist, s.artist)
+                } else {
+                    setTextViewText(
+                        R.id.friend_song,
+                        if (s.friend == null) s.title else listOf(s.title, s.artist).filter { it.isNotBlank() }.joinToString(" – ")
+                    )
+                    setViewVisibility(R.id.friend_artist, View.GONE)
+                }
+
+                setViewVisibility(R.id.friend_relation, visibility(s.friend != null))
+                setTextViewText(
+                    R.id.friend_relation,
+                    if (spec.emojiOnlyRelation) s.relation.emoji else "${s.relation.emoji} ${c.getString(s.relation.label)}"
+                )
+
+                setViewVisibility(R.id.friend_phrase, visibility(spec.showPhrase && s.phrase.isNotBlank()))
+                setTextViewText(R.id.friend_phrase, s.phrase)
+                setViewVisibility(R.id.friend_days, visibility(spec.showDays && s.days.isNotBlank()))
+                setTextViewText(R.id.friend_days, s.days)
+
+                val lyricLines = s.lyrics.take(spec.lyricLines)
+                setViewVisibility(R.id.friend_lyrics, visibility(lyricLines.isNotEmpty()))
+                if (lyricLines.isNotEmpty()) {
+                    setTextViewText(R.id.friend_lyrics, "♪ " + lyricLines.joinToString("\n"))
+                    // El tope va en líneas ya dibujadas (no en versos): un verso largo que se parte en dos cuenta doble.
+                    setInt(R.id.friend_lyrics, "setMaxLines", spec.lyricLines)
+                }
+
+                setViewVisibility(R.id.friend_refresh, visibility(spec.showRefresh))
+                setOnClickPendingIntent(R.id.friend_root, open)
+                setOnClickPendingIntent(R.id.friend_refresh, refresh)
+            }
 
         private fun notify(
             c: Context, show: Boolean, header: String, song: String, phrase: String, days: String, open: PendingIntent

@@ -296,7 +296,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Last) {
+        SettingsRow(style, SettingsRowPos.Middle) {
             val playerBgModeState = com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_player_bg_mode)) },
@@ -314,6 +314,41 @@ internal fun LazyListScope.settingsAppearanceSection(
                                 onClick = {
                                     playerBgModeState.value = option
                                     settingsRepo.savePlayerBackgroundMode(option)
+                                },
+                                label = { Text(stringResource(labelRes)) }
+                            )
+                        }
+                    }
+                },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Last) {
+            val playerStyleState = com.music.musicflame.ui.screens.PlayerStyleHolder.state(settingsRepo)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_player_style)) },
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            com.music.musicflame.ui.screens.PlayerStyle.CLASSIC to R.string.settings_player_style_classic,
+                            com.music.musicflame.ui.screens.PlayerStyle.METROLIST to R.string.settings_player_style_metrolist,
+                            com.music.musicflame.ui.screens.PlayerStyle.BITCHORD to R.string.settings_player_style_bitchord,
+                            com.music.musicflame.ui.screens.PlayerStyle.FULL_COVER to R.string.settings_player_style_full_cover,
+                            com.music.musicflame.ui.screens.PlayerStyle.IPOD to R.string.settings_player_style_ipod,
+                            com.music.musicflame.ui.screens.PlayerStyle.VINYL to R.string.settings_player_style_vinyl
+                        ).forEach { (option, labelRes) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = playerStyleState.value == option,
+                                onClick = {
+                                    playerStyleState.value = option
+                                    settingsRepo.savePlayerStyle(option)
                                 },
                                 label = { Text(stringResource(labelRes)) }
                             )

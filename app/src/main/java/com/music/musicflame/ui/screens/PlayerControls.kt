@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.musicflame.R
@@ -34,7 +35,13 @@ internal fun PlayerProgressSection(
     highlightsActive: Boolean,
     momentsCtl: PlayerMoments,
     displaySettings: PlayerDisplaySettings,
-    isDraggingState: MutableState<Boolean>
+    isDraggingState: MutableState<Boolean>,
+    // --- Opciones para los estilos nuevos (con los valores por defecto queda IGUAL que siempre) ---
+    showTimes: Boolean = true,
+    thin: Boolean = false,
+    remainingMode: Boolean = false,
+    accentColor: Color? = null,
+    bottomSpacing: Dp? = null
 ) {
     val moments by momentsCtl.momentsState
     val momentsColorMode = displaySettings.momentsColorMode
@@ -52,6 +59,10 @@ internal fun PlayerProgressSection(
         moments = if (highlightsActive) emptyList() else moments,
         momentsColorMode = momentsColorMode,
         momentsCustomColorHex = momentsCustomColorHex,
+        showTimes = showTimes,
+        thin = thin,
+        remainingMode = remainingMode,
+        accentColor = accentColor,
         onDragStart = { isDraggingState.value = true },
         onDragChange = { newPositionMs -> currentPositionMsState.longValue = newPositionMs },
         onDragEnd = { finalPositionMs ->
@@ -86,7 +97,7 @@ internal fun PlayerProgressSection(
         }
     }
 
-    Spacer(modifier = Modifier.height(if (moments.isNotEmpty() && !highlightsActive) 12.dp else 32.dp))
+    Spacer(modifier = Modifier.height(bottomSpacing ?: if (moments.isNotEmpty() && !highlightsActive) 12.dp else 32.dp))
 }
 
 /** Fila de acciones: modo de reproducción, playlist, Momento, Highlights, favorito y ecualizador. */
@@ -226,61 +237,14 @@ internal fun PlayerTransportRow(
         // (carátula, barra de progreso, acciones). Los demás estilos NUNCA tocan
         // el layout: se dibujan como capa. Ahora las ondas hacen lo mismo — el
         // Box se queda en 76dp y las ondas se dibujan desbordando (ver abajo).
-        val playPauseBoxSize = when (equalizerStyle) {
-            com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE -> PULSE_CIRCLE_RING_SIZE
-            else -> 76.dp
-        }
-        Box(
-            modifier = Modifier.size(playPauseBoxSize),
-            contentAlignment = Alignment.Center
+        // El aro del círculo pulsante y las ondas concéntricas viven ahora en PlayerPlayPauseHalo
+        // (más abajo) para que los demás estilos del reproductor también los usen.
+        PlayerPlayPauseHalo(
+            isPlaying = isPlaying,
+            hasRecordAudioPermission = hasRecordAudioPermission,
+            playerManager = playerManager,
+            eq = eq
         ) {
-            // Aro del círculo pulsante: SOLO cuando ese es el estilo elegido en
-            // Ajustes > Apariencia. Se dibuja DETRÁS del botón (primer hijo del
-            // Box), late con el audio real igual que en el resto de las pantallas.
-            if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE) {
-                EqualizerRainbowColor(
-                    mode = equalizerColorMode,
-                    customHex = equalizerCustomColorHex,
-                    adaptiveColor = equalizerAdaptiveColor,
-                    alpha = 0.55f
-                ) { color ->
-                    com.music.musicflame.ui.components.GraphicEqualizer(
-                        style = com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE,
-                        audioSessionId = playerManager.audioSessionId.value,
-                        isPlaying = isPlaying,
-                        hasRecordAudioPermission = hasRecordAudioPermission,
-                        color = color,
-                        barCount = equalizerBarCount,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-
-            // Ondas concéntricas: mismo tratamiento que el círculo pulsante —
-            // se dibujan DETRÁS del botón, centradas, expandiéndose desde el
-            // mismo centro del Play/Pause hacia afuera.
-            if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.CONCENTRIC_RIPPLES) {
-                EqualizerRainbowColor(
-                    mode = equalizerColorMode,
-                    customHex = equalizerCustomColorHex,
-                    adaptiveColor = equalizerAdaptiveColor,
-                    alpha = 0.55f
-                ) { color ->
-                    com.music.musicflame.ui.components.GraphicEqualizer(
-                        style = com.music.musicflame.ui.components.EqualizerStyle.CONCENTRIC_RIPPLES,
-                        audioSessionId = playerManager.audioSessionId.value,
-                        isPlaying = isPlaying,
-                        hasRecordAudioPermission = hasRecordAudioPermission,
-                        color = color,
-                        barCount = equalizerBarCount,
-                        // requiredSize ignora las constraints del Box de 76dp: el
-                        // Canvas mide 160dp, queda centrado sobre el botón y las
-                        // ondas se expanden por fuera sin ocupar espacio en la fila.
-                        modifier = Modifier.requiredSize(CONCENTRIC_RIPPLES_SIZE)
-                    )
-                }
-            }
-
             Surface(
                 onClick = onPlayPause,
                 shape = CircleShape,
@@ -301,5 +265,76 @@ internal fun PlayerTransportRow(
         IconButton(onClick = onSkipNext) {
             Icon(Icons.Filled.SkipNext, stringResource(R.string.fp_next), modifier = Modifier.size(44.dp), tint = adaptiveContentColor)
         }
+    }
+}
+
+/**
+ * Botón de play/pausa con el efecto del ecualizador elegido (Ajustes > Apariencia): aro del círculo
+ * pulsante u ondas concéntricas, dibujados DETRÁS de [content] y centrados en él.
+ *
+ * [baseSize] es el diámetro del botón. Con ringOverflows = false (vista clásica) el Box crece a
+ * PULSE_CIRCLE_RING_SIZE con el círculo pulsante, igual que siempre. Con ringOverflows = true
+ * (los demás estilos) el Box se queda en baseSize y los aros se dibujan desbordando, así no
+ * empujan ni aprietan los botones de alrededor. Los aros escalan con baseSize.
+ */
+@Composable
+internal fun PlayerPlayPauseHalo(
+    isPlaying: Boolean,
+    hasRecordAudioPermission: Boolean,
+    playerManager: MusicPlayerManager,
+    eq: PlayerEqualizerSettings,
+    modifier: Modifier = Modifier,
+    baseSize: androidx.compose.ui.unit.Dp = 76.dp,
+    ringOverflows: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val equalizerStyle = eq.style
+    val pulseSize = baseSize * (PULSE_CIRCLE_RING_SIZE / 76.dp)
+    val ripplesSize = baseSize * (CONCENTRIC_RIPPLES_SIZE / 76.dp)
+    val boxSize = if (!ringOverflows && equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE) pulseSize else baseSize
+    Box(
+        modifier = modifier.size(boxSize),
+        contentAlignment = Alignment.Center
+    ) {
+        if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE) {
+            EqualizerRainbowColor(
+                mode = eq.colorMode,
+                customHex = eq.customColorHex,
+                adaptiveColor = eq.adaptiveColor,
+                alpha = 0.55f
+            ) { color ->
+                com.music.musicflame.ui.components.GraphicEqualizer(
+                    style = com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE,
+                    audioSessionId = playerManager.audioSessionId.value,
+                    isPlaying = isPlaying,
+                    hasRecordAudioPermission = hasRecordAudioPermission,
+                    color = color,
+                    barCount = eq.barCount,
+                    modifier = if (ringOverflows) Modifier.requiredSize(pulseSize) else Modifier.fillMaxSize()
+                )
+            }
+        }
+
+        if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.CONCENTRIC_RIPPLES) {
+            EqualizerRainbowColor(
+                mode = eq.colorMode,
+                customHex = eq.customColorHex,
+                adaptiveColor = eq.adaptiveColor,
+                alpha = 0.55f
+            ) { color ->
+                com.music.musicflame.ui.components.GraphicEqualizer(
+                    style = com.music.musicflame.ui.components.EqualizerStyle.CONCENTRIC_RIPPLES,
+                    audioSessionId = playerManager.audioSessionId.value,
+                    isPlaying = isPlaying,
+                    hasRecordAudioPermission = hasRecordAudioPermission,
+                    color = color,
+                    barCount = eq.barCount,
+                    // requiredSize ignora las constraints del Box: las ondas se expanden por fuera sin ocupar espacio.
+                    modifier = Modifier.requiredSize(ripplesSize)
+                )
+            }
+        }
+
+        content()
     }
 }

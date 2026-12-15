@@ -70,7 +70,9 @@ internal fun rememberPlayerBlurSource(
     song: Song,
     customBg: FullPlayerBgConfig?,
     hasBackgroundImage: Boolean,
-    onCustomBgFailed: () -> Unit
+    onCustomBgFailed: () -> Unit,
+    // BITCHORD necesita el fondo difuminado aunque Ajustes esté en "Clásico".
+    forceBlur: Boolean = false
 ): PlayerBlurSource? {
     val repo = remember { SettingsRepository(context) }
     val mode = PlayerBackgroundModeHolder.state(repo).value
@@ -94,9 +96,9 @@ internal fun rememberPlayerBlurSource(
     }
     var coverFailed by remember(coverModel) { mutableStateOf(false) }
 
-    return remember(mode, customBg, global, coverModel, coverFailed) {
+    return remember(mode, customBg, global, coverModel, coverFailed, forceBlur) {
         when {
-            mode != PlayerBackgroundMode.BLUR -> null
+            mode != PlayerBackgroundMode.BLUR && !forceBlur -> null
             // Prioridad: carátula > imagen de fondo (propia o global) > neutro.
             coverModel != null && !coverFailed -> PlayerBlurSource.Cover(coverModel) { coverFailed = true }
             customBg != null -> PlayerBlurSource.Custom(customBg) { currentOnCustomBgFailed() }

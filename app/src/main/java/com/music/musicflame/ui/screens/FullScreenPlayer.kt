@@ -51,6 +51,9 @@ fun FullScreenPlayer(
 
     val coverStyle = rememberPlayerCoverStyle()
 
+    // Estilo del reproductor expandido (Ajustes > Apariencia). CLASSIC = el Column de siempre.
+    val playerStyle by PlayerStyleHolder.state(remember { com.music.musicflame.data.SettingsRepository(context) })
+
     // --- FONDO PROPIO DEL REPRODUCTOR (Ajustes > Apariencia > "Fondo del reproductor") ---
     // Independiente del fondo global (backgroundImageUri / playerGifUri / bgBrightness).
     // Se lee UNA sola vez al abrir el reproductor (remember): no cambia al cambiar de canción.
@@ -64,7 +67,8 @@ fun FullScreenPlayer(
     // null = modo Clásico: todo lo de abajo queda exactamente como siempre.
     val blurSource = rememberPlayerBlurSource(
         context, song, if (customBgActive) fullBgConfig else null, hasBackgroundImage,
-        onCustomBgFailed = { fullBgFailed = true }
+        onCustomBgFailed = { fullBgFailed = true },
+        forceBlur = playerStyle == PlayerStyle.BITCHORD
     )
     val effectiveHasBg = hasBackgroundImage || customBgActive || blurSource is PlayerBlurSource.Cover
 
@@ -239,7 +243,8 @@ fun FullScreenPlayer(
                 targetState = showLyrics,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    // FULL_COVER va de borde a borde: sin padding lateral (la letra se lo pone abajo).
+                    .padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER) 0.dp else 24.dp, vertical = 8.dp),
                 transitionSpec = {
                     if (targetState) {
                         // Abrir Letra (swipe derecha): entra desde la izquierda.
@@ -254,6 +259,7 @@ fun FullScreenPlayer(
                 label = "fullscreen_lyrics_toggle"
             ) { lyricsVisible ->
                 if (lyricsVisible) {
+                    Box(modifier = Modifier.fillMaxSize().padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER) 24.dp else 0.dp)) {
                     PlayerLyricsPage(
                         song = song,
                         adaptiveContentColor = adaptiveContentColor,
@@ -267,8 +273,10 @@ fun FullScreenPlayer(
                         // Posición en vivo para el resaltado palabra por palabra (la barra solo avanza cada 500 ms).
                         livePositionMs = remember(playerManager) { { playerManager.currentPosition } }
                     )
+                    }
                 } else {
-
+                  when (playerStyle) {
+                  PlayerStyle.CLASSIC -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -337,6 +345,39 @@ fun FullScreenPlayer(
                         // de fondo, que se ve alrededor/detrás de estos controles.
                         Spacer(modifier = Modifier.height(16.dp))
                     }
+                  }
+                  else -> PlayerStyleContent(
+                    style = playerStyle,
+                    p = PlayerStyleParams(
+                        song = song,
+                        playerManager = playerManager,
+                        isPlaying = isPlaying,
+                        isFavorite = isFavorite,
+                        onCollapse = onCollapse,
+                        onPlayPause = onPlayPause,
+                        onToggleFavorite = onToggleFavorite,
+                        onSkipNext = onSkipNext,
+                        onSkipPrevious = onSkipPrevious,
+                        onAddToPlaylist = onAddToPlaylist,
+                        onSongListChange = onSongListChange,
+                        pagerState = pagerState,
+                        effectiveSongList = effectiveSongList,
+                        coverStyle = coverStyle,
+                        effectiveHasBg = effectiveHasBg,
+                        adaptiveContentColor = adaptiveContentColor,
+                        currentPositionMsState = currentPositionMsState,
+                        isDraggingState = isDraggingState,
+                        highlightsActive = highlightsActive,
+                        momentsCtl = momentsCtl,
+                        displaySettings = displaySettings,
+                        equalizer = equalizer,
+                        hasRecordAudioPermission = hasRecordAudioPermission,
+                        showLyricsState = showLyricsState,
+                        showQueueScreenState = showQueueScreenState,
+                        showEqChooserState = showEqChooserState
+                    )
+                  )
+                  }
                 }
             }
             PlayerQueueOverlay(

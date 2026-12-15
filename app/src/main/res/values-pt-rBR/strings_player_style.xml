@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_player_style">Estilo do player expandido</string>
+    <string name="settings_player_style_classic">Clássico</string>
+    <string name="settings_player_style_metrolist">Metrolist</string>
+    <string name="settings_player_style_bitchord">Bitchord</string>
+    <string name="settings_player_style_full_cover">Capa completa</string>
+    <string name="settings_player_style_ipod">iPod</string>
+    <string name="settings_player_style_vinyl">Vinil</string>
+    <string name="ps_more_options">Mais opções</string>
+    <string name="ipod_menu">MENU</string>
+    <string name="ipod_state_play">PLAY</string>
+    <string name="ipod_state_pause">PAUSA</string>
+    <string name="ipod_track_of">Faixa %1$d / %2$d</string>
+    <string name="ipod_next_up">PRÓXIMA: %1$s</string>
+</resources>

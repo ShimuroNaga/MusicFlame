@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -45,11 +47,20 @@ internal fun ColumnScope.PlayerCoverPager(
     effectiveSongList: List<Song>,
     coverStyle: PlayerCoverStyle,
     effectiveHasBg: Boolean,
-    adaptiveContentColor: Color
+    adaptiveContentColor: Color,
+    // --- Opciones para los estilos nuevos del reproductor (con los valores por defecto queda IGUAL que siempre) ---
+    // Lado fijo de la carátula (si es null: 85% del ancho, cuadrada).
+    coverSize: Dp? = null,
+    // false = solo la carátula; el título/artista los dibuja el estilo.
+    showTitleArtist: Boolean = true,
+    // true = la carátula llena todo el espacio del pager (FULL_COVER).
+    coverFill: Boolean = false,
+    // Forma distinta a la elegida en Ajustes (FULL_COVER usa rectángulo sin bordes).
+    shapeOverride: Shape? = null
 ) {
     val context = LocalContext.current
     val artAlpha = coverStyle.artAlpha
-    val artClipShape = coverStyle.artClipShape
+    val artClipShape = shapeOverride ?: coverStyle.artClipShape
     val useCustomCover = coverStyle.useCustomCover
     HorizontalPager(
         state = pagerState,
@@ -73,7 +84,7 @@ internal fun ColumnScope.PlayerCoverPager(
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .then(if (coverFill) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                     .graphicsLayer {
                         alpha = alphaAnimation
                         scaleX = scaleAnimation
@@ -83,8 +94,13 @@ internal fun ColumnScope.PlayerCoverPager(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.85f)
-                        .aspectRatio(1f)
+                        .then(
+                            when {
+                                coverFill -> Modifier.fillMaxSize()
+                                coverSize != null -> Modifier.size(coverSize)
+                                else -> Modifier.fillMaxWidth(0.85f).aspectRatio(1f)
+                            }
+                        )
                         .alpha(artAlpha)
                         .shadow(
                             // Una carátula transparente no lleva sombra (se vería el
@@ -92,7 +108,7 @@ internal fun ColumnScope.PlayerCoverPager(
                             // personalizado: la sombra de una figura cóncava (engrane,
                             // estrella, flor...) la calcula el hilo de render y, sin
                             // imagen de fondo, era el único caso donde se dibujaba.
-                            elevation = if (effectiveHasBg || artAlpha < 1f || useCustomCover) 0.dp else 16.dp,
+                            elevation = if (effectiveHasBg || artAlpha < 1f || useCustomCover || coverFill) 0.dp else 16.dp,
                             shape = artClipShape,
                             ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
                         )
@@ -193,6 +209,7 @@ internal fun ColumnScope.PlayerCoverPager(
                     }
                 }
 
+                if (showTitleArtist) {
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
@@ -216,6 +233,7 @@ internal fun ColumnScope.PlayerCoverPager(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                }
             }
         }
     }

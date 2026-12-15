@@ -2,6 +2,10 @@ package com.music.musicflame.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,7 +44,14 @@ internal fun PlaybackSeekBar(
     onDragEnd: (Long) -> Unit,
     moments: List<Moment> = emptyList(),
     momentsColorMode: String = "Adaptativo",
-    momentsCustomColorHex: String = "#FFC107"
+    momentsCustomColorHex: String = "#FFC107",
+    // --- Opciones para los estilos nuevos (con los valores por defecto queda IGUAL que siempre) ---
+    showTimes: Boolean = true,
+    // Barra fina dibujada a mano (mismos callbacks que el Slider).
+    thin: Boolean = false,
+    // El tiempo de la derecha muestra "-restante" en vez del total.
+    remainingMode: Boolean = false,
+    accentColor: Color? = null
 ) {
     val currentPositionMs = positionState.value
 
@@ -57,7 +68,23 @@ internal fun PlaybackSeekBar(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
+        if (thin) {
+            ThinSeekTrack(
+                progress = progress,
+                totalDuration = totalDuration,
+                positionState = positionState,
+                activeColor = accentColor ?: MaterialTheme.colorScheme.primary,
+                moments = moments,
+                markerColor = if (moments.isNotEmpty()) {
+                    com.music.musicflame.ui.components.resolveEqualizerColor(
+                        momentsColorMode, momentsCustomColorHex, MaterialTheme.colorScheme.tertiary
+                    )
+                } else Color.Transparent,
+                onDragStart = onDragStart,
+                onDragChange = onDragChange,
+                onDragEnd = onDragEnd
+            )
+        } else Box(modifier = Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
             Slider(
                 value = progress,
                 onValueChange = { newValue ->
@@ -106,7 +133,7 @@ internal fun PlaybackSeekBar(
             }
         }
 
-        Row(
+        if (showTimes) Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -117,11 +144,93 @@ internal fun PlaybackSeekBar(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = formatDuration(totalDuration),
+                text = if (remainingMode) "-" + formatDuration((totalDuration - currentPositionMs).coerceAtLeast(0L)) else formatDuration(totalDuration),
                 fontSize = 12.sp,
                 color = adaptiveContentColor.copy(alpha = 0.6f),
                 fontWeight = FontWeight.Medium
             )
+        }
+    }
+}
+
+/** Variante fina de la barra: pista de 3dp + punto, con tap y arrastre; llama a los mismos callbacks que el Slider. */
+@Composable
+private fun ThinSeekTrack(
+    progress: Float,
+    totalDuration: Long,
+    positionState: State<Long>,
+    activeColor: Color,
+    moments: List<Moment>,
+    markerColor: Color,
+    onDragStart: () -> Unit,
+    onDragChange: (Long) -> Unit,
+    onDragEnd: (Long) -> Unit
+) {
+    val currentStart by rememberUpdatedState(onDragStart)
+    val currentChange by rememberUpdatedState(onDragChange)
+    val currentEnd by rememberUpdatedState(onDragEnd)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .pointerInput(totalDuration) {
+                detectTapGestures { offset ->
+                    if (totalDuration > 0 && size.width > 0) {
+                        val pos = ((offset.x / size.width).coerceIn(0f, 1f) * totalDuration).toLong()
+                        currentStart(); currentChange(pos); currentEnd(pos)
+                    }
+                }
+            }
+            .pointerInput(totalDuration) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        if (totalDuration > 0 && size.width > 0) {
+                            currentStart()
+                            currentChange(((offset.x / size.width).coerceIn(0f, 1f) * totalDuration).toLong())
+                        }
+                    },
+                    onDragEnd = { currentEnd(positionState.value) },
+                    onDragCancel = { currentEnd(positionState.value) },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        if (totalDuration > 0 && size.width > 0) {
+                            currentChange(((change.position.x / size.width).coerceIn(0f, 1f) * totalDuration).toLong())
+                        }
+                    }
+                )
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cy = size.height / 2f
+            val trackH = 3.dp.toPx()
+            val thumbR = 5.dp.toPx()
+            drawRoundRect(
+                color = activeColor.copy(alpha = 0.24f),
+                topLeft = Offset(0f, cy - trackH / 2f),
+                size = Size(size.width, trackH),
+                cornerRadius = CornerRadius(trackH / 2f)
+            )
+            val w = size.width * progress
+            drawRoundRect(
+                color = activeColor,
+                topLeft = Offset(0f, cy - trackH / 2f),
+                size = Size(w.coerceAtLeast(0f), trackH),
+                cornerRadius = CornerRadius(trackH / 2f)
+            )
+            if (moments.isNotEmpty() && totalDuration > 0) {
+                val barHeight = 6.dp.toPx()
+                moments.forEach { m ->
+                    val x0 = size.width * (m.startMs.toFloat() / totalDuration).coerceIn(0f, 1f)
+                    val x1 = size.width * (m.endMs.toFloat() / totalDuration).coerceIn(0f, 1f)
+                    drawRoundRect(
+                        color = markerColor.copy(alpha = 0.85f),
+                        topLeft = Offset(x0, cy - barHeight / 2f),
+                        size = Size((x1 - x0).coerceAtLeast(4.dp.toPx()), barHeight),
+                        cornerRadius = CornerRadius(barHeight / 2f)
+                    )
+                }
+            }
+            drawCircle(activeColor, radius = thumbR, center = Offset(w.coerceIn(thumbR, size.width - thumbR), cy))
         }
     }
 }

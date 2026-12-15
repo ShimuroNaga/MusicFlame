@@ -47,13 +47,15 @@ async function accessToken(): Promise<string> {
   return cached.token;
 }
 
+// Prioridad ALTA: con NORMAL, Android en reposo (Doze) puede tardar minutos en entregar el aviso.
+// Si Android ve que la app manda mensajes de prioridad alta sin mostrar nada, los baja a normal solos.
 async function push(to: string | null, data: Record<string, string>) {
   if (!to) return;
   try {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`, {
       method: "POST",
       headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: { token: to, data, android: { priority: "NORMAL", ttl: "600s", collapse_key: data.type } } }),
+      body: JSON.stringify({ message: { token: to, data, android: { priority: "HIGH", ttl: "600s", collapse_key: data.type === "now" ? `now_${data.uid}`.slice(0, 60) : data.type } } }),
     });
     if (!r.ok) console.error("fcm", r.status);
   } catch (e) {
@@ -157,8 +159,8 @@ Deno.serve(async (req) => {
     if (action === "now") {
       if (!me.sharing) return json({ ok: true });
       const next = { title: clean(body.title, 120), artist: clean(body.artist, 120), playing: body.playing === "true" };
-      // Freno del lado del servidor: como máximo un aviso cada 3 s.
-      if (Date.now() - Date.parse(me.updated_at) < 3000) return json({ error: "too_fast" }, 429);
+      // Freno del lado del servidor: como máximo un aviso por segundo (la app reintenta una vez).
+      if (Date.now() - Date.parse(me.updated_at) < 1000) return json({ error: "too_fast" }, 429);
       const { error } = await admin.from("friend_users").update({ ...next, updated_at: new Date().toISOString() }).eq("uid", uid);
       if (error) throw error;
       await notifyFriends((await getUser(uid))!, await links(uid));
@@ -174,7 +176,7 @@ Deno.serve(async (req) => {
         if (mine.length >= MAX_FRIENDS || (await links(target.uid)).length >= MAX_FRIENDS) return json({ error: "limit" }, 409);
         const { error } = await admin.from("friendships").insert({ ...pair(uid, target.uid), requester: uid });
         if (error) throw error;
-        await refresh(target.uid);
+        await push(target.fcm_token ?? null, { type: "request", name: me.name });
       }
       return json(await state(uid));
     }

@@ -24,6 +24,7 @@
     <string name="friends_listening">%1$s is listening · %2$s</string>
     <string name="friends_last_heard">%1$s listened · %2$s</string>
     <string name="friends_nothing">Not listening to anything</string>
+    <string name="friends_request_received">%1$s wants to be your friend on MusicFlame</string>
     <plurals name="friends_days">
         <item quantity="one">Friends for %d day</item>
         <item quantity="other">Friends for %d days</item>

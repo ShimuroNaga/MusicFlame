@@ -3,6 +3,7 @@ package com.music.musicflame.friends
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ class FriendsActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun FriendsScreen() {
         val context = this
@@ -71,14 +74,32 @@ class FriendsActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) { launchTask { FriendsRepository.sync(context) } }
 
+        // Si llega un aviso (solicitud nueva, amigo que cambió de canción) mientras la pantalla está abierta,
+        // se redibuja sola. El scroll vive fuera de key(version) para no volver arriba en cada refresco.
+        val scroll = rememberScrollState()
+        DisposableEffect(Unit) {
+            val prefs = context.getSharedPreferences("friends", Context.MODE_PRIVATE)
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+                if (changed == "friends" || changed == "code") version++
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             FriendsRepository.setLockNotification(context, granted)
             version++
         }
 
+        // Jalar hacia abajo = volver a bajar amigos y solicitudes del servidor.
+        PullToRefreshBox(
+            isRefreshing = busy,
+            onRefresh = { launchTask { FriendsRepository.sync(context) } },
+            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+        ) {
         key(version) {
             Column(
-                Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(stringResource(R.string.friends_title), style = MaterialTheme.typography.headlineSmall)
@@ -129,6 +150,7 @@ class FriendsActivity : ComponentActivity() {
                     Text(stringResource(R.string.friends_delete_data), color = MaterialTheme.colorScheme.error)
                 }
             }
+        }
         }
     }
 

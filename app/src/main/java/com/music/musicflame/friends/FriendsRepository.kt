@@ -185,7 +185,7 @@ object FriendsRepository {
     }
 
     /**
-     * Se llama desde el servicio de reproducción. Espera 5 s para no mandar un aviso por cada salto
+     * Se llama desde el servicio de reproducción. Espera 1.5 s para no mandar un aviso por cada salto
      * y no hace nada si el usuario no activó "compartir".
      */
     @Synchronized
@@ -194,12 +194,20 @@ object FriendsRepository {
         nowJob?.cancel()
         if (!isEnrolled(app) || !sharing(app)) return
         nowJob = scope.launch {
-            delay(5_000)
+            delay(1_500)
             val key = "$title|$artist|$playing"
             val now = System.currentTimeMillis()
             if (key == lastSent && now - lastSentAt < 10 * 60_000) return@launch
+            val fields = mapOf("title" to title, "artist" to artist, "playing" to playing.toString())
             runCatching {
-                call(app, "now", mapOf("title" to title, "artist" to artist, "playing" to playing.toString()))
+                try {
+                    call(app, "now", fields)
+                } catch (e: FriendsException) {
+                    // El servidor frena avisos muy seguidos: un solo reintento en vez de quedarse con el dato viejo.
+                    if (e.code != "too_fast") throw e
+                    delay(1_200)
+                    call(app, "now", fields)
+                }
             }.onSuccess {
                 lastSent = key
                 lastSentAt = now

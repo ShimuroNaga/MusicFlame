@@ -50,4 +50,5 @@
     <string name="es_single_only">Name and artist can only be edited when a single song is selected.</string>
     <string name="es_write_failed">Couldn\'t save to the actual file (supported format and permission granted?)</string>
     <string name="es_some_failed">Some songs couldn\'t be updated in the actual file</string>
+    <string name="tr_delete_failed">Some songs could not be deleted. They are still in the trash.</string>
 </resources>

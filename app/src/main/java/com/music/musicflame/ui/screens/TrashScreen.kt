@@ -2,7 +2,13 @@ package com.music.musicflame.ui.screens
 
 import com.music.musicflame.R
 import androidx.compose.ui.res.stringResource
+import android.app.Activity
+import android.content.ContentUris
 import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -92,7 +98,11 @@ fun TrashScreen(
     val trashedItems = remember { mutableStateListOf<TrashedSong>() }
     val trashedPlaylists = remember { mutableStateListOf<TrashedPlaylist>() }
     val showClearAllDialog = remember { mutableStateOf(false) }
-    val songPendingPermanentDelete = remember { mutableStateOf<TrashedSong?>(null) }
+    // Canciones que el usuario quiere borrar para siempre (null = diálogo cerrado) y las que están
+    // esperando la confirmación del sistema (MediaStore.createDeleteRequest).
+    val confirmDelete = remember { mutableStateOf<List<TrashedSong>?>(null) }
+    val deleteWithPlaylists = remember { mutableStateOf(false) }
+    val awaitingSystem = remember { mutableStateOf<List<TrashedSong>>(emptyList()) }
     val coroutineScope = rememberCoroutineScope()
 
     val isRounded = LocalUseRoundCorners.current
@@ -100,13 +110,55 @@ fun TrashScreen(
     val cardRadius = if (isRounded) 12.dp else 0.dp
     val isSelectionMode = selectedSongs.isNotEmpty()
 
+    // Quita de la papelera (y de la selección) lo que YA no existe en el dispositivo y refresca la librería.
+    fun finishDelete(items: List<TrashedSong>) {
+        val ids = items.map { it.song.id }
+        val stillThere = trashRepo.existingMediaIds(ids)
+        val done = items.filter { it.song.id !in stillThere }
+        trashRepo.forget(done.map { it.song.id })
+        done.forEach { if (selectedSongs.contains(it.song)) onToggleSelection(it.song) }
+        trashedItems.removeAll(done)
+        if (done.size < items.size) {
+            Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+        }
+        coroutineScope.launch { com.music.musicflame.data.SongLibraryHolder.refresh(context) }
+    }
+
+    // Respuesta del diálogo del sistema ("¿Permitir que MusicFlame elimine N archivos de audio?").
+    val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val items = awaitingSystem.value
+        awaitingSystem.value = emptyList()
+        // Si canceló, no se toca nada: las canciones siguen en la papelera.
+        if (result.resultCode == Activity.RESULT_OK) finishDelete(items)
+    }
+
+    // ÚNICO camino de borrado definitivo: lo hace el sistema, así que funciona con scoped storage.
+    fun deleteForever(items: List<TrashedSong>) {
+        if (items.isEmpty()) return
+        val existing = trashRepo.existingMediaIds(items.map { it.song.id })
+        // Las que ya no existen en el dispositivo solo se limpian de la papelera.
+        val orphans = items.filter { it.song.id !in existing }
+        if (orphans.isNotEmpty()) finishDelete(orphans)
+        val real = items.filter { it.song.id in existing }
+        if (real.isEmpty()) return
+        val uris = real.map { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.song.id) }
+        awaitingSystem.value = real
+        try {
+            val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+            deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
+        } catch (e: Exception) {
+            awaitingSystem.value = emptyList()
+            Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
     // Cargamos los datos de forma segura
     LaunchedEffect(Unit) {
+        trashRepo.purgeExpired()
         trashedItems.clear()
         trashedItems.addAll(trashRepo.getTrash())
         trashedPlaylists.clear()
         trashedPlaylists.addAll(trashRepo.getTrashedPlaylists())
-        trashRepo.purgeExpired()
         // purgeExpired() puede borrar archivos físicos (30+ días en la papelera);
         // refrescamos el cache para que esas canciones dejen de aparecer.
         com.music.musicflame.data.SongLibraryHolder.refresh(context)
@@ -118,12 +170,22 @@ fun TrashScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         floatingActionButton = {
-            // Ocultamos el botón de vaciar si estamos en modo selección para evitar líos
-            if (!isEmpty && !isSelectionMode) {
+            // UN solo botón, y siempre hace lo mismo: borrar para siempre.
+            // Sin selección vacía toda la papelera; con selección borra solo las elegidas.
+            val selectedTrashed = trashedItems.filter { selectedSongs.contains(it.song) }
+            if (!isEmpty && (!isSelectionMode || selectedTrashed.isNotEmpty())) {
                 ExtendedFloatingActionButton(
-                    onClick = { showClearAllDialog.value = true },
-                    icon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
-                    text = { Text(stringResource(R.string.tr_empty_trash)) },
+                    onClick = {
+                        deleteWithPlaylists.value = !isSelectionMode
+                        confirmDelete.value = if (isSelectionMode) selectedTrashed else trashedItems.toList()
+                    },
+                    icon = { Icon(Icons.Filled.DeleteForever, contentDescription = null) },
+                    text = {
+                        Text(
+                            if (isSelectionMode) "${stringResource(R.string.tr_delete_perm)} (${selectedTrashed.size})"
+                            else stringResource(R.string.tr_empty_trash)
+                        )
+                    },
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -201,9 +263,6 @@ fun TrashScreen(
                                 trashRepo.restoreSong(item.song.id)
                                 trashedItems.remove(item)
                             },
-                            onDeletePermanent = {
-                                songPendingPermanentDelete.value = item
-                            },
                             onPlay = {
                                 onSongClick(item.song, trashedItems.map { it.song })
                             },
@@ -223,10 +282,11 @@ fun TrashScreen(
         }
     }
 
-    // DIÁLOGO PARA VACIAR LA PAPELERA
-    if (showClearAllDialog.value) {
+    // DIÁLOGO ÚNICO DE CONFIRMACIÓN (vaciar todo o borrar las seleccionadas)
+    val pendingConfirm = confirmDelete.value
+    if (pendingConfirm != null) {
         AlertDialog(
-            onDismissRequest = { showClearAllDialog.value = false },
+            onDismissRequest = { confirmDelete.value = null },
             icon = {
                 Icon(
                     Icons.Filled.DeleteForever,
@@ -237,8 +297,8 @@ fun TrashScreen(
             },
             title = { Text(stringResource(R.string.tr_empty_trash_q), fontWeight = FontWeight.Bold) },
             text = {
-                val songCount = trashedItems.size
-                val playlistCount = trashedPlaylists.size
+                val songCount = pendingConfirm.size
+                val playlistCount = if (deleteWithPlaylists.value) trashedPlaylists.size else 0
                 val parts = mutableListOf<String>()
                 if (songCount > 0) parts.add(if (songCount == 1) stringResource(R.string.tr_song_one, songCount) else stringResource(R.string.tr_song_many, songCount))
                 if (playlistCount > 0) parts.add(if (playlistCount == 1) stringResource(R.string.tr_playlist_one, playlistCount) else stringResource(R.string.tr_playlist_many, playlistCount))
@@ -247,89 +307,22 @@ fun TrashScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        trashedItems.forEach { item ->
-                            // 1. Intento de borrado normal
-                            val file = File(item.song.path)
-                            if (file.exists()) {
-                                file.delete()
-                            }
-
-                            // 2. Borrado permanente vía MediaStore (Soluciona el problema en Android 10+)
-                            try {
-                                val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-                                context.contentResolver.delete(
-                                    uri,
-                                    "${MediaStore.Audio.Media._ID} = ?",
-                                    arrayOf(item.song.id.toString())
-                                )
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-
-                            // 3. Borrar de la base de datos de la app
-                            trashRepo.deleteFromTrash(item.song.id)
+                        val items = pendingConfirm
+                        confirmDelete.value = null
+                        // Las playlists en papelera solo pierden el contenedor (las canciones no se tocan).
+                        if (deleteWithPlaylists.value) {
+                            trashedPlaylists.forEach { trashRepo.deletePlaylistPermanently(it.playlist.id) }
+                            trashedPlaylists.clear()
                         }
-                        trashedItems.clear()
-
-                        // Las playlists en papelera solo se eliminan como contenedor (las canciones no se tocan)
-                        trashedPlaylists.forEach { trashRepo.deletePlaylistPermanently(it.playlist.id) }
-                        trashedPlaylists.clear()
-
-                        showClearAllDialog.value = false
+                        deleteForever(items)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(stringResource(R.string.tr_delete_all))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllDialog.value = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
-    }
-
-    // DIÁLOGO PARA BORRAR UNA SOLA CANCIÓN PERMANENTEMENTE
-    val songToDelete = songPendingPermanentDelete.value
-    if (songToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { songPendingPermanentDelete.value = null },
-            icon = {
-                Icon(
-                    Icons.Filled.DeleteForever,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(48.dp)
-                )
-            },
-            title = { Text(stringResource(R.string.tr_delete_perm_q), fontWeight = FontWeight.Bold) },
-            text = {
-                Text(stringResource(R.string.tr_delete_song_msg, songToDelete.song.title))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        trashRepo.deleteSongPermanently(songToDelete.song.id)
-                        trashedItems.remove(songToDelete)
-                        songPendingPermanentDelete.value = null
-                        // El archivo ya no existe en disco: refrescamos la librería para
-                        // que no quede ningún rastro fantasma en ninguna otra pantalla.
-                        coroutineScope.launch {
-                            com.music.musicflame.data.SongLibraryHolder.refresh(context)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(stringResource(R.string.tr_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { songPendingPermanentDelete.value = null }) {
+                TextButton(onClick = { confirmDelete.value = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
@@ -343,7 +336,6 @@ fun TrashItemCard(
     trashedSong: TrashedSong,
     trashRepo: TrashRepository,
     onRestore: () -> Unit,
-    onDeletePermanent: () -> Unit = {},
     onPlay: () -> Unit,
     hasBackgroundImage: Boolean = false,
     cardRadius: androidx.compose.ui.unit.Dp = 12.dp,
@@ -438,9 +430,6 @@ fun TrashItemCard(
             if (!isSelectionMode) {
                 IconButton(onClick = onRestore, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Restore, contentDescription = stringResource(R.string.tr_restore), tint = MaterialTheme.colorScheme.primary)
-                }
-                IconButton(onClick = onDeletePermanent, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.tr_delete_perm), tint = MaterialTheme.colorScheme.error)
                 }
             }
         }

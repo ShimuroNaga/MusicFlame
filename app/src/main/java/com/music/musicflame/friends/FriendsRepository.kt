@@ -200,13 +200,18 @@ object FriendsRepository {
             if (key == lastSent && now - lastSentAt < 10 * 60_000) return@launch
             val fields = mapOf("title" to title, "artist" to artist, "playing" to playing.toString())
             runCatching {
-                try {
-                    call(app, "now", fields)
-                } catch (e: FriendsException) {
-                    // El servidor frena avisos muy seguidos: un solo reintento en vez de quedarse con el dato viejo.
-                    if (e.code != "too_fast") throw e
-                    delay(1_200)
-                    call(app, "now", fields)
+                var attempt = 0
+                while (true) {
+                    try {
+                        call(app, "now", fields)
+                        break
+                    } catch (e: Exception) {
+                        // too_fast: el servidor frena avisos seguidos. Red/arranque en frío: reintenta
+                        // hasta 3 veces en vez de dejar al amigo con el dato viejo.
+                        val retry = (e is FriendsException && e.code == "too_fast") || e is IOException
+                        if (!retry || ++attempt > 3) throw e
+                        delay(if (e is FriendsException) 1_200L else 2_500L * attempt)
+                    }
                 }
             }.onSuccess {
                 lastSent = key

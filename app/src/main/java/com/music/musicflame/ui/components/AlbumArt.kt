@@ -359,6 +359,12 @@ fun AlbumArt(
         if (!isCustomCover && filePath != null) artworkCache.get(filePath)?.takeIf { it != ArtworkSource.ALBUM_URI } else null
     }
 
+    // BUG "carátulas duplicadas" (p. ej. canciones del artista ardolf sin carátula): el respaldo
+    // "Problema 3" (abajo) volvía a la URI de MediaStore por álbum cuando la canción no traía
+    // carátula embebida. Esa URI devuelve la imagen de OTRA canción del mismo álbum/artista, así
+    // que todas las que no tenían carátula copiaban la de una hermana. Ahora, si hay archivo, la
+    // única fuente "de fábrica" es la carátula embebida de ese mismo archivo (o la elegida a mano).
+    //
     // BUG ARREGLADO: cuando varias canciones se agrupan en un mismo álbum
     // (mismo nombre+artista), Android les asigna internamente el mismo
     // ALBUM_ID en MediaStore. La URI "de fábrica"
@@ -389,9 +395,9 @@ fun AlbumArt(
     // (guardada por artworkCache), no tiene sentido intentar primero la embebida
     // (que ya sabemos que falla para este archivo). Se arranca directamente en el
     // segundo escalón para evitar el intento fallido y el flicker del placeholder.
-    var useAlbumUriFallback by remember(albumArtUri, filePath, isCustomCover) {
-        mutableStateOf(!isCustomCover && filePath != null && cachedSource == ArtworkSource.ALBUM_URI)
-    }
+    // Solo se usa cuando NO hay archivo (filePath == null). Con archivo, la URI de MediaStore por
+    // álbum NUNCA se usa de respaldo: es la carátula de OTRA canción del álbum (ver abajo).
+    var useAlbumUriFallback by remember(albumArtUri, filePath, isCustomCover) { mutableStateOf(false) }
     // NUEVO: cuando el ÚLTIMO escalón de fallback (la URI genérica de MediaStore
     // por álbum) también falla, antes no pasaba nada: el `when` de onError no
     // matcheaba ninguna condición (los dos flags ya estaban en true) y la
@@ -422,8 +428,9 @@ fun AlbumArt(
         isCustomCover && albumArtUri != null && !useEmbeddedFallback -> albumArtUri
         // Canción con archivo físico: se intenta PRIMERO la carátula embebida real de ese
         // archivo. Si falla y hay albumArtUri, el segundo escalón (useAlbumUriFallback) la prueba.
-        filePath != null && !useAlbumUriFallback -> embeddedArtUriFor(filePath)
-        // Segundo escalón: la embebida falló (o no hay filePath) → URI de MediaStore.
+        // SIN respaldo por álbum: si el archivo no trae carátula propia, se muestra el ícono.
+        filePath != null -> embeddedArtUriFor(filePath)
+        // Sin archivo físico (p. ej. tarjetas de álbum/artista): se usa la URI de MediaStore.
         albumArtUri != null -> albumArtUri
         else -> null
     }
@@ -486,7 +493,7 @@ fun AlbumArt(
                         // useAlbumUriFallback para intentar la URI de MediaStore antes de rendirse.
                         when {
                             isCustomCover && !useEmbeddedFallback -> useEmbeddedFallback = true
-                            !useAlbumUriFallback && albumArtUri != null -> useAlbumUriFallback = true
+                            filePath == null && !useAlbumUriFallback && albumArtUri != null -> useAlbumUriFallback = true
                             else -> exhaustedAllFallbacks = true
                         }
                     })

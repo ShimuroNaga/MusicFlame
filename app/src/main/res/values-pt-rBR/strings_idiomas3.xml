@@ -50,4 +50,5 @@
     <string name="es_single_only">O nome e o artista só podem ser editados selecionando uma única música.</string>
     <string name="es_write_failed">Não foi possível salvar no arquivo real (formato suportado e permissão concedida?)</string>
     <string name="es_some_failed">Algumas músicas não puderam ser atualizadas no arquivo real</string>
+    <string name="tr_delete_failed">Não foi possível excluir algumas músicas. Elas continuam na lixeira.</string>
 </resources>

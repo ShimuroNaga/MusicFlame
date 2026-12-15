@@ -15,6 +15,10 @@ import android.text.format.DateUtils
 import android.widget.RemoteViews
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -23,10 +27,36 @@ class FriendWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context)
-        FriendsRepository.syncInBackground(context)
+        syncAsync(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_REFRESH) {
+            refresh(context)
+            syncAsync(context)
+        }
+    }
+
+    /**
+     * goAsync() mantiene vivo el proceso mientras baja la lista. Antes se lanzaba en un scope suelto
+     * y MagicOS/Android congelaban el proceso al terminar el receiver: el widget se quedaba viejo.
+     */
+    private fun syncAsync(context: Context) {
+        val app = context.applicationContext
+        if (!FriendsRepository.isEnrolled(app)) return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(9_000) { runCatching { FriendsRepository.sync(app) } }
+            } finally {
+                pending.finish()
+            }
+        }
     }
 
     companion object {
+        const val ACTION_REFRESH = "com.music.musicflame.friends.REFRESH"
         private const val CHANNEL = "friend_now"
         private const val NOTIFICATION_ID = 7301
         private const val STALE_MS = 15 * 60_000L
@@ -71,6 +101,14 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     setTextViewText(R.id.friend_phrase, phrase)
                     setTextViewText(R.id.friend_days, days)
                     setOnClickPendingIntent(R.id.friend_root, open)
+                    setOnClickPendingIntent(
+                        R.id.friend_refresh,
+                        PendingIntent.getBroadcast(
+                            c, 1,
+                            Intent(c, FriendWidgetProvider::class.java).setAction(ACTION_REFRESH),
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                        )
+                    )
                 }
                 manager.updateAppWidget(ids, views)
             }

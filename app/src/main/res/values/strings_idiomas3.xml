@@ -50,4 +50,5 @@
     <string name="es_single_only">El nombre y el artista solo se pueden editar seleccionando una sola canción.</string>
     <string name="es_write_failed">No se pudo guardar en el archivo real (¿formato soportado y permiso concedido?)</string>
     <string name="es_some_failed">Algunas canciones no se pudieron actualizar en el archivo real</string>
+    <string name="tr_delete_failed">No se pudieron eliminar algunas canciones. Siguen en la papelera.</string>
 </resources>

@@ -97,60 +97,53 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
         deleteFromTrash(songId)
     }
 
-    // --- BORRADO PERMANENTE DE UNA SOLA CANCIÓN ---
-    // OJO: a diferencia de deleteFromTrash()/restoreSong(), que solo tocan el registro
-    // JSON de la papelera, este método SÍ borra el archivo físico (con fallback a
-    // MediaStore en Android 10+). Antes, borrar una canción individual desde la papelera
-    // llamaba a algo equivalente a deleteFromTrash() sin tocar el disco, así que el
-    // archivo seguía existiendo y la canción "reaparecía sola" al refrescar la librería.
-    fun deleteSongPermanently(songId: Long): Boolean {
-        val trash = getTrash()
-        val item = trash.find { it.song.id == songId } ?: run {
-            // Ya no está en la papelera; no hay nada que borrar del disco.
-            return false
+    // --- BORRADO PERMANENTE (Android 11+, minSdk 31) ---
+    // CAUSA DEL BUG "el botón en vez de borrar la regresa": con scoped storage la app solo tiene
+    // READ_MEDIA_AUDIO, así que File.delete() y ContentResolver.delete() sobre audios de otras
+    // apps fallan (SecurityException o false). Antes ese error se tragaba y el registro se
+    // quitaba igual de la papelera: el archivo seguía en disco y la canción reaparecía en la
+    // librería. Ahora el borrado real lo hace el sistema con MediaStore.createDeleteRequest
+    // (TrashScreen) y aquí SOLO se quita el registro cuando el archivo ya no existe.
+
+    /** IDs (de [songIds]) que todavía existen en MediaStore. */
+    fun existingMediaIds(songIds: Collection<Long>): Set<Long> {
+        val found = mutableSetOf<Long>()
+        songIds.distinct().chunked(400).forEach { chunk ->
+            val marks = chunk.joinToString(",") { "?" }
+            try {
+                context.contentResolver.query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.Audio.Media._ID),
+                    "${MediaStore.Audio.Media._ID} IN ($marks)",
+                    chunk.map { it.toString() }.toTypedArray(),
+                    null
+                )?.use { c -> while (c.moveToNext()) found.add(c.getLong(0)) }
+            } catch (e: Exception) {
+                // Si no se puede consultar, se asume que existen: no se quita nada de la papelera.
+                found.addAll(chunk)
+            }
         }
-
-        var fileDeleted = false
-
-        // 1. Intento de borrado normal del archivo
-        val file = File(item.song.path)
-        if (file.exists()) {
-            fileDeleted = file.delete()
-        }
-
-        // 2. Borrado permanente vía MediaStore (soluciona el problema en Android 10+
-        //    cuando el borrado directo de File no basta por Scoped Storage)
-        try {
-            val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-            val rows = context.contentResolver.delete(
-                uri,
-                "${MediaStore.Audio.Media._ID} = ?",
-                arrayOf(item.song.id.toString())
-            )
-            if (rows > 0) fileDeleted = true
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
-        // 3. Quitar el registro de la papelera SIEMPRE, incluso si el archivo ya no
-        //    existía en disco (evita que quede una entrada fantasma para siempre)
-        deleteFromTrash(songId)
-
-        return fileDeleted || !file.exists()
+        return found
     }
 
-    fun clearAll() {
-        val trash = getTrash()
-        trash.forEach { File(it.song.path).delete() }
-        saveTrash(emptyList())
+    /** Quita de la papelera los registros de canciones que YA fueron borradas del dispositivo. */
+    fun forget(songIds: Collection<Long>) {
+        if (songIds.isEmpty()) return
+        val gone = songIds.toSet()
+        saveTrash(getTrash().filter { it.song.id !in gone })
     }
 
     fun purgeExpired() {
         val now = System.currentTimeMillis()
         val trash = getTrash()
         val expired = trash.filter { now - it.deletedAt > thirtyDaysMs }
-        expired.forEach { File(it.song.path).delete() }
-        saveTrash(trash.filter { now - it.deletedAt <= thirtyDaysMs })
+        // Solo se olvida lo que de verdad se pudo borrar (o ya no existía). Lo que el sistema no
+        // deja borrar sin confirmación se queda en la papelera hasta que el usuario lo confirme.
+        val purged = expired.filter { item ->
+            val file = File(item.song.path)
+            !file.exists() || file.delete()
+        }.map { it.song.id }.toSet()
+        if (purged.isNotEmpty()) saveTrash(trash.filter { it.song.id !in purged })
 
         // Playlists en papelera: solo se limpia la entrada, NUNCA se tocan las canciones
         val trashPlaylists = getTrashedPlaylists()

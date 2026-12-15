@@ -13,7 +13,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
+import com.music.musicflame.ui.theme.MusicFlameTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -41,8 +41,8 @@ class FriendsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            MaterialTheme(colorScheme = colors) {
+            // Mismo tema que el resto de la app (paleta, claro/oscuro, AMOLED, tipo de letra).
+            MusicFlameTheme {
                 Surface(Modifier.fillMaxSize()) { FriendsScreen() }
             }
         }

@@ -378,6 +378,29 @@
             android:name=".widget.WidgetActionReceiver"
             android:exported="false" />
 
+        <!-- Widget de amigos -->
+        <activity
+            android:name=".friends.FriendsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MusicFlame" />
+        <receiver
+            android:name=".friends.FriendWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/friend_widget_info" />
+        </receiver>
+        <service
+            android:name=".friends.FriendMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Widget "Vinilo" (catálogo cosmético punto 5): funda + disco giratorio -->
         <receiver
             android:name=".widget.MusicFlameVinylWidgetProvider"

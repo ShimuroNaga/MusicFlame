@@ -229,6 +229,8 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-database")
     implementation("com.google.firebase:firebase-auth")
+    // Widget de amigos: avisos push silenciosos (FCM)
+    implementation("com.google.firebase:firebase-messaging")
 
     // QR de invitación a la sala (En compañía): solo el generador, sin cámara.
     implementation("com.google.zxing:core:3.5.3")

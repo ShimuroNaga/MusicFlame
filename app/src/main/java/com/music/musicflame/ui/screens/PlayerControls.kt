@@ -286,14 +286,18 @@ internal fun PlayerPlayPauseHalo(
     modifier: Modifier = Modifier,
     baseSize: androidx.compose.ui.unit.Dp = 76.dp,
     ringOverflows: Boolean = false,
+    // Botón NO circular (píldora de Pulso): los aros siguen su forma en vez de ser círculos.
+    pillSize: androidx.compose.ui.unit.DpSize? = null,
     content: @Composable () -> Unit
 ) {
     val equalizerStyle = eq.style
     val pulseSize = baseSize * (PULSE_CIRCLE_RING_SIZE / 76.dp)
     val ripplesSize = baseSize * (CONCENTRIC_RIPPLES_SIZE / 76.dp)
+    val pillOverflow = (pillSize?.height ?: 0.dp) * 0.85f
+    val pillRingSize = pillSize?.let { androidx.compose.ui.unit.DpSize(it.width + pillOverflow * 2, it.height + pillOverflow * 2) }
     val boxSize = if (!ringOverflows && equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE) pulseSize else baseSize
     Box(
-        modifier = modifier.size(boxSize),
+        modifier = if (pillSize != null) modifier.size(pillSize) else modifier.size(boxSize),
         contentAlignment = Alignment.Center
     ) {
         if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.PULSE_CIRCLE) {
@@ -310,7 +314,8 @@ internal fun PlayerPlayPauseHalo(
                     hasRecordAudioPermission = hasRecordAudioPermission,
                     color = color,
                     barCount = eq.barCount,
-                    modifier = if (ringOverflows) Modifier.requiredSize(pulseSize) else Modifier.fillMaxSize()
+                    modifier = if (pillRingSize != null) Modifier.requiredSize(pillRingSize) else if (ringOverflows) Modifier.requiredSize(pulseSize) else Modifier.fillMaxSize(),
+                    pillSize = pillSize
                 )
             }
         }
@@ -330,7 +335,8 @@ internal fun PlayerPlayPauseHalo(
                     color = color,
                     barCount = eq.barCount,
                     // requiredSize ignora las constraints del Box: las ondas se expanden por fuera sin ocupar espacio.
-                    modifier = Modifier.requiredSize(ripplesSize)
+                    modifier = if (pillRingSize != null) Modifier.requiredSize(pillRingSize) else Modifier.requiredSize(ripplesSize),
+                    pillSize = pillSize
                 )
             }
         }

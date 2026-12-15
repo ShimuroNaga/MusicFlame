@@ -108,7 +108,7 @@ class SettingsRepository(context: Context) {
     fun saveMiniPlayerStyle(style: com.music.musicflame.ui.screens.MiniPlayerStyle) =
         prefs.edit().putString("mini_player_style", style.name).apply()
 
-    // Estilo del reproductor expandido (CLASSIC / METROLIST / BITCHORD / FULL_COVER / IPOD / VINYL). Por defecto: clásico.
+    // Estilo del reproductor expandido (CLASSIC / PULSO / ACORDE / FULL_COVER / RETRO / VINYL). Por defecto: clásico.
     fun getPlayerStyle(): com.music.musicflame.ui.screens.PlayerStyle =
         com.music.musicflame.ui.screens.PlayerStyle.fromName(prefs.getString("player_style", null))
     fun savePlayerStyle(style: com.music.musicflame.ui.screens.PlayerStyle) =

@@ -825,6 +825,14 @@ class MusicPlaybackService : MediaSessionService() {
         )
         MusicFlameWidgetProvider.refreshAllWidgets(this)
 
+        // Widget de amigos: solo envía algo si el usuario activó "compartir lo que escucho".
+        com.music.musicflame.friends.FriendsRepository.onPlayback(
+            this,
+            metadata?.title?.toString().orEmpty(),
+            metadata?.artist?.toString().orEmpty(),
+            player.isPlaying
+        )
+
         // Widget "Vinilo" (catálogo cosmético punto 5): mismo punto de enganche,
         // pinta el estado y arranca/detiene el giro del disco según corresponda.
         MusicFlameVinylWidgetProvider.onPlaybackStateChanged(

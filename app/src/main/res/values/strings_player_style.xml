@@ -2,15 +2,15 @@
 <resources>
     <string name="settings_player_style">Estilo del reproductor expandido</string>
     <string name="settings_player_style_classic">Clásico</string>
-    <string name="settings_player_style_metrolist">Metrolist</string>
-    <string name="settings_player_style_bitchord">Bitchord</string>
+    <string name="settings_player_style_pulso">Pulso</string>
+    <string name="settings_player_style_acorde">Acorde</string>
     <string name="settings_player_style_full_cover">Carátula completa</string>
-    <string name="settings_player_style_ipod">iPod</string>
+    <string name="settings_player_style_retro">Retro</string>
     <string name="settings_player_style_vinyl">Vinilo</string>
     <string name="ps_more_options">Más opciones</string>
-    <string name="ipod_menu">MENU</string>
-    <string name="ipod_state_play">PLAY</string>
-    <string name="ipod_state_pause">PAUSA</string>
-    <string name="ipod_track_of">Pista %1$d / %2$d</string>
-    <string name="ipod_next_up">SIGUIENTE: %1$s</string>
+    <string name="retro_menu">MENU</string>
+    <string name="retro_state_play">PLAY</string>
+    <string name="retro_state_pause">PAUSA</string>
+    <string name="retro_track_of">Pista %1$d / %2$d</string>
+    <string name="retro_next_up">SIGUIENTE: %1$s</string>
 </resources>

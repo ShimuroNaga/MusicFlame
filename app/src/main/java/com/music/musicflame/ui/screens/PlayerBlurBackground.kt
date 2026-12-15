@@ -71,7 +71,7 @@ internal fun rememberPlayerBlurSource(
     customBg: FullPlayerBgConfig?,
     hasBackgroundImage: Boolean,
     onCustomBgFailed: () -> Unit,
-    // BITCHORD necesita el fondo difuminado aunque Ajustes esté en "Clásico".
+    // ACORDE necesita el fondo difuminado aunque Ajustes esté en "Clásico".
     forceBlur: Boolean = false
 ): PlayerBlurSource? {
     val repo = remember { SettingsRepository(context) }

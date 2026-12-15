@@ -22,13 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.music.musicflame.R
 
 /**
- * METROLIST: carátula cuadrada grande, título/artista + favorito, barra fina con tiempos,
+ * PULSO: carátula cuadrada grande, título/artista + favorito, barra fina con tiempos,
  * píldoras de transporte (anterior · Pausar/Reproducir · siguiente) y fila de 5 íconos.
  * Los 12 botones: ocultar y ecualizador (cabecera), playlist y favorito (junto al título),
  * transporte, y abajo ciclo · momentos · highlights · letra · cola.
  */
 @Composable
-internal fun PlayerStyleMetrolist(p: PlayerStyleParams) {
+internal fun PlayerStylePulso(p: PlayerStyleParams) {
     val primary = MaterialTheme.colorScheme.primary
     val pillShape = RoundedCornerShape(percent = 50)
     // Píldoras laterales oscuras teñidas con el primario del tema (no un gris fijo).
@@ -105,9 +105,9 @@ internal fun PlayerStyleMetrolist(p: PlayerStyleParams) {
                 }
             }
 
-            Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                // Aro del ecualizador detrás de la píldora (desborda sin mover nada).
-                StyleHalo(p, baseSize = 56.dp)
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                // Aros del ecualizador (círculo pulsante / ondas) con la FORMA de la píldora, detrás de ella.
+                StyleHalo(p, baseSize = 56.dp, pillSize = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight))
                 Surface(
                     onClick = p.onPlayPause,
                     shape = pillShape,

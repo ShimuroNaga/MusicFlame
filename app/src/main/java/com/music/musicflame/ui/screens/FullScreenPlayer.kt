@@ -68,7 +68,7 @@ fun FullScreenPlayer(
     val blurSource = rememberPlayerBlurSource(
         context, song, if (customBgActive) fullBgConfig else null, hasBackgroundImage,
         onCustomBgFailed = { fullBgFailed = true },
-        forceBlur = playerStyle == PlayerStyle.BITCHORD
+        forceBlur = playerStyle == PlayerStyle.ACORDE
     )
     val effectiveHasBg = hasBackgroundImage || customBgActive || blurSource is PlayerBlurSource.Cover
 
@@ -177,8 +177,10 @@ fun FullScreenPlayer(
         // PRIMERO, o sea queda DETRÁS de los hijos siguientes. Queda encima
         // del fondo sólido (se ve) pero debajo de la carátula/letras/botones
         // (no los tapa).
-        // IPOD dibuja su propio ecualizador dentro de la pantalla.
-        if (playerStyle != PlayerStyle.IPOD) PlayerMirroredTopRow(equalizer, showLyrics)
+        // RETRO dibuja su propio ecualizador dentro de la pantalla.
+        // FULL_COVER: la fila que mira hacia abajo la dibuja el propio estilo en el borde curvo del panel (arriba la tapa la carátula).
+        val hangingInStyle = playerStyle == PlayerStyle.FULL_COVER && !showLyrics
+        if (playerStyle != PlayerStyle.RETRO && !hangingInStyle) PlayerMirroredTopRow(equalizer, showLyrics)
 
         Box(
             modifier = Modifier
@@ -229,7 +231,7 @@ fun FullScreenPlayer(
                     )
                 }
         ) {
-            if (playerStyle != PlayerStyle.IPOD || showLyrics) {
+            if (playerStyle != PlayerStyle.RETRO || showLyrics) {
                 PlayerEqualizerLayers(
                     eq = equalizer,
                     showLyrics = showLyrics,

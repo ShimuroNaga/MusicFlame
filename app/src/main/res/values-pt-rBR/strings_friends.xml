@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Amigos</string>
+    <string name="friends_my_code">Seu código</string>
+    <string name="friends_phrase">Sua frase</string>
+    <string name="friends_save_phrase">Salvar frase</string>
+    <string name="friends_share">Compartilhar o que ouço</string>
+    <string name="friends_lock">Notificação na tela de bloqueio</string>
+    <string name="friends_friend_code">Código do seu amigo</string>
+    <string name="friends_add">Adicionar amigo</string>
+    <string name="friends_accept">Aceitar</string>
+    <string name="friends_reject">Recusar</string>
+    <string name="friends_pending">Esperando aceitar</string>
+    <string name="friends_remove">Remover</string>
+    <string name="friends_show_in_widget">Mostrar no widget</string>
+    <string name="friends_selected">Vai aparecer no widget</string>
+    <string name="friends_change_date">Mudar data</string>
+    <string name="friends_delete_data">Apagar meus dados de amigos</string>
+    <string name="friends_error_not_found">Esse código não existe</string>
+    <string name="friends_error_limit">Limite de 5 amigos atingido</string>
+    <string name="friends_error_generic">Não foi possível conectar</string>
+    <string name="friends_widget_empty">Toque para adicionar um amigo</string>
+    <string name="friends_widget_description">O que seu amigo está ouvindo</string>
+    <string name="friends_listening">%1$s está ouvindo · %2$s</string>
+    <string name="friends_last_heard">%1$s ouviu · %2$s</string>
+    <string name="friends_nothing">Sem ouvir nada</string>
+    <plurals name="friends_days">
+        <item quantity="one">Amigos há %d dia</item>
+        <item quantity="other">Amigos há %d dias</item>
+    </plurals>
+</resources>

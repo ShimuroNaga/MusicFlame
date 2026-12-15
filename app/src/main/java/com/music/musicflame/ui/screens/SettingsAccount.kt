@@ -496,6 +496,9 @@ internal fun LazyListScope.settingsAccountSection(
                         TextButton(onClick = {
                             showDeleteDialog = false
                             isDeletingAccount = true
+                            // Antes de borrar la cuenta (después ya no hay token) se borran los datos de amigos.
+                            kotlinx.coroutines.MainScope().launch {
+                            runCatching { com.music.musicflame.friends.FriendsRepository.deleteMyData(context) }
                             AccountSecurityManager.deleteAccount(
                                 context = context,
                                 webClientId = webClientId,
@@ -508,6 +511,7 @@ internal fun LazyListScope.settingsAccountSection(
                                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                 }
                             )
+                            }
                         }) { Text(stringResource(R.string.settings_delete_account_title), color = MaterialTheme.colorScheme.error) }
                     },
                     dismissButton = {
@@ -515,6 +519,22 @@ internal fun LazyListScope.settingsAccountSection(
                     }
                 )
             }
+        }
+    }
+
+    // AMIGOS (widget)
+    item {
+        SettingsRow(style, SettingsRowPos.Only) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.friends_title)) },
+                supportingContent = { Text(stringResource(R.string.friends_widget_description)) },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable {
+                    context.startActivity(
+                        android.content.Intent(context, com.music.musicflame.friends.FriendsActivity::class.java)
+                    )
+                }
+            )
         }
     }
 

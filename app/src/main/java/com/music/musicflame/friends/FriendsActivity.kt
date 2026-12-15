@@ -1,0 +1,188 @@
+package com.music.musicflame.friends
+
+import android.Manifest
+import android.app.DatePickerDialog
+import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.music.musicflame.R
+import com.music.musicflame.data.LanguageManager
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class FriendsActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LanguageManager.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+            MaterialTheme(colorScheme = colors) {
+                Surface(Modifier.fillMaxSize()) { FriendsScreen() }
+            }
+        }
+    }
+
+    @Composable
+    private fun FriendsScreen() {
+        val context = this
+        val scope = rememberCoroutineScope()
+        var version by remember { mutableIntStateOf(0) }
+        var busy by remember { mutableStateOf(false) }
+        var phrase by remember { mutableStateOf(FriendsRepository.phrase(context)) }
+        var code by remember { mutableStateOf("") }
+
+        fun launchTask(block: suspend () -> Unit) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                try {
+                    block()
+                } catch (e: Exception) {
+                    val message = when ((e as? FriendsException)?.code) {
+                        "not_found" -> R.string.friends_error_not_found
+                        "limit" -> R.string.friends_error_limit
+                        else -> R.string.friends_error_generic
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+                busy = false
+                version++
+            }
+        }
+
+        LaunchedEffect(Unit) { launchTask { FriendsRepository.sync(context) } }
+
+        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            FriendsRepository.setLockNotification(context, granted)
+            version++
+        }
+
+        key(version) {
+            Column(
+                Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(stringResource(R.string.friends_title), style = MaterialTheme.typography.headlineSmall)
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+
+                Text(stringResource(R.string.friends_my_code))
+                SelectionContainer {
+                    Text(FriendsRepository.code(context).ifBlank { "…" }, style = MaterialTheme.typography.headlineMedium)
+                }
+                OutlinedTextField(
+                    value = phrase,
+                    onValueChange = { phrase = it.take(80) },
+                    label = { Text(stringResource(R.string.friends_phrase)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = { launchTask { FriendsRepository.sync(context, phrase = phrase) } }) {
+                    Text(stringResource(R.string.friends_save_phrase))
+                }
+                SwitchRow(stringResource(R.string.friends_share), FriendsRepository.sharing(context)) { on ->
+                    launchTask { FriendsRepository.sync(context, phrase, on) }
+                }
+                SwitchRow(stringResource(R.string.friends_lock), FriendsRepository.lockNotification(context)) { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        FriendsRepository.setLockNotification(context, on)
+                        version++
+                    }
+                }
+
+                HorizontalDivider()
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it.uppercase().take(8) },
+                    label = { Text(stringResource(R.string.friends_friend_code)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(enabled = code.length == 8, onClick = { launchTask { FriendsRepository.add(context, code); code = "" } }) {
+                    Text(stringResource(R.string.friends_add))
+                }
+
+                FriendsRepository.friends(context).forEach { friend ->
+                    FriendCard(friend, onRun = { launchTask(it) })
+                }
+
+                TextButton(onClick = { launchTask { FriendsRepository.deleteMyData(context); finish() } }) {
+                    Text(stringResource(R.string.friends_delete_data), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = onChange)
+        }
+    }
+
+    @Composable
+    private fun FriendCard(friend: Friend, onRun: (suspend () -> Unit) -> Unit) {
+        val context = this
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                if (!friend.accepted) {
+                    if (friend.incoming) {
+                        Row {
+                            TextButton(onClick = { onRun { FriendsRepository.respond(context, friend.uid, true) } }) {
+                                Text(stringResource(R.string.friends_accept))
+                            }
+                            TextButton(onClick = { onRun { FriendsRepository.respond(context, friend.uid, false) } }) {
+                                Text(stringResource(R.string.friends_reject))
+                            }
+                        }
+                    } else {
+                        Text(stringResource(R.string.friends_pending))
+                        TextButton(onClick = { onRun { FriendsRepository.remove(context, friend.uid) } }) {
+                            Text(stringResource(R.string.friends_remove))
+                        }
+                    }
+                } else {
+                    Text(FriendWidgetProvider.friendsSince(context, friend.since))
+                    Row {
+                        TextButton(onClick = {
+                            FriendsRepository.select(context, friend.uid)
+                            Toast.makeText(context, R.string.friends_selected, Toast.LENGTH_SHORT).show()
+                        }) { Text(stringResource(R.string.friends_show_in_widget)) }
+                        TextButton(onClick = {
+                            val date = runCatching { LocalDate.parse(friend.since) }.getOrDefault(LocalDate.now())
+                            DatePickerDialog(context, { _, y, m, d ->
+                                onRun { FriendsRepository.setSince(context, friend.uid, LocalDate.of(y, m + 1, d).toString()) }
+                            }, date.year, date.monthValue - 1, date.dayOfMonth).apply {
+                                datePicker.maxDate = System.currentTimeMillis()
+                            }.show()
+                        }) { Text(stringResource(R.string.friends_change_date)) }
+                    }
+                    TextButton(onClick = { onRun { FriendsRepository.remove(context, friend.uid) } }) {
+                        Text(stringResource(R.string.friends_remove))
+                    }
+                }
+            }
+        }
+    }
+}

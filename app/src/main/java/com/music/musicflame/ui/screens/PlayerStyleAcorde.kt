@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.sp
 import com.music.musicflame.R
 
 /**
- * BITCHORD (estilo Apple Music): fondo blur de la carátula (lo fuerza FullScreenPlayer con forceBlur),
+ * ACORDE (estilo Apple Music): fondo blur de la carátula (lo fuerza FullScreenPlayer con forceBlur),
  * carátula redondeada, menú "..." con playlist/ecualizador, barra fina con -restante,
  * transporte grande solo con íconos y fila de 6 íconos (favorito · letra · ciclo · momentos · highlights · cola).
  * Los 12 botones: ocultar, menú (playlist, ecualizador), transporte y esa fila.
  */
 @Composable
-internal fun PlayerStyleBitchord(p: PlayerStyleParams) {
+internal fun PlayerStyleAcorde(p: PlayerStyleParams) {
     var menuOpen by remember { mutableStateOf(false) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

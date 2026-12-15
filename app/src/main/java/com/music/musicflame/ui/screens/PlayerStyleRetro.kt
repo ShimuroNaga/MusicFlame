@@ -47,14 +47,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * IPOD (siempre en vertical): flecha de ocultar en la esquina (sin marco: el contorno del boceto era el celular), una pantalla
+ * RETRO (siempre en vertical): flecha de ocultar en la esquina (sin marco: el contorno del boceto era el celular), una pantalla
  * con la carátula SIN blur (y el ecualizador elegido dibujado adentro), título/barra/tiempos y debajo la rueda.
  * La rueda se divide en TANTOS sectores como botones haya (la lista de WheelItem, cada uno con su
  * ángulo) y el botón central hace play/pausa. Siguiente y anterior quedan EXACTO a la derecha y a la
  * izquierda del botón central. Los ángulos, el dibujo y el área táctil se recalculan solos desde esa lista.
  */
 @Composable
-internal fun PlayerStyleIpod(p: PlayerStyleParams) {
+internal fun PlayerStyleRetro(p: PlayerStyleParams) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // La rueda necesita ≥240dp de diámetro para que el sector más angosto (36°) mida ≥48dp de arco.
         val wheelSize = minOf(maxWidth - 32.dp, 290.dp, maxHeight - 330.dp).coerceAtLeast(240.dp)
@@ -68,11 +68,11 @@ internal fun PlayerStyleIpod(p: PlayerStyleParams) {
             Row(modifier = Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 StyleHideButton(p, modifier = Modifier.offset(x = (-8).dp))
             }
-            IpodScreen(p, modifier = Modifier.weight(1f).fillMaxWidth())
+            RetroScreen(p, modifier = Modifier.weight(1f).fillMaxWidth())
             Spacer(modifier = Modifier.height(8.dp))
-            IpodInfo(p)
+            RetroInfo(p)
             Spacer(modifier = Modifier.height(8.dp))
-            IpodWheel(p, size = wheelSize)
+            RetroWheel(p, size = wheelSize)
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
@@ -81,7 +81,7 @@ internal fun PlayerStyleIpod(p: PlayerStyleParams) {
 // ───────────────────────── Pantalla (carátula + ecualizador) ─────────────────────────
 
 @Composable
-private fun IpodScreen(p: PlayerStyleParams, modifier: Modifier) {
+private fun RetroScreen(p: PlayerStyleParams, modifier: Modifier) {
     val shape = RoundedCornerShape(if (LocalUseRoundCorners.current) 16.dp else 2.dp)
     Box(
         modifier = modifier
@@ -110,7 +110,7 @@ private fun IpodScreen(p: PlayerStyleParams, modifier: Modifier) {
 
 /** Título, artista, barra de progreso y tiempos, entre la pantalla y la rueda. */
 @Composable
-private fun IpodInfo(p: PlayerStyleParams) {
+private fun RetroInfo(p: PlayerStyleParams) {
     val fg = MaterialTheme.colorScheme.onSurface
     val mono = FontFamily.Monospace
     val queue = p.playerManager.queue.ifEmpty { p.effectiveSongList }
@@ -141,7 +141,7 @@ private fun IpodInfo(p: PlayerStyleParams) {
             StylePositionText(p.currentPositionMsState, fg.copy(alpha = 0.8f), fontSize = 11.sp, fontFamily = mono)
             if (index >= 0) {
                 Text(
-                    text = stringResource(R.string.ipod_track_of, index + 1, queue.size),
+                    text = stringResource(R.string.retro_track_of, index + 1, queue.size),
                     fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = fg.copy(alpha = 0.8f)
                 )
             }
@@ -164,7 +164,7 @@ private class WheelItem(
 )
 
 @Composable
-private fun IpodWheel(p: PlayerStyleParams, size: Dp) {
+private fun RetroWheel(p: PlayerStyleParams, size: Dp) {
     val primary = MaterialTheme.colorScheme.primary
     val moments by p.momentsCtl.momentsState
     val markStartMs by p.momentsCtl.markStartState
@@ -172,7 +172,7 @@ private fun IpodWheel(p: PlayerStyleParams, size: Dp) {
 
     // Sentido horario empezando en "siguiente", que queda EXACTO a la derecha del botón central; "anterior"
     // queda EXACTO a la izquierda. 10 sectores de 36°: abajo 4, arriba 4 (eq, ciclo, letra, cola).
-    // La flecha de ocultar NO va en la rueda: vive en la esquina del cuerpo del iPod.
+    // La flecha de ocultar NO va en la rueda: vive en la esquina del cuerpo del Retro.
     val items = listOf(
         WheelItem(sweep = 36f, onClick = p.onSkipNext) { c ->
             Icon(Icons.Filled.SkipNext, stringResource(R.string.fp_next), tint = c, modifier = Modifier.size(28.dp))

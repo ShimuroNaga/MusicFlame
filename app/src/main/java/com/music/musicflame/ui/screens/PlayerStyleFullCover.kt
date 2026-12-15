@@ -68,8 +68,8 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
 
         // ── Panel inferior (claro/oscuro según el tema), montado sobre el borde de la carátula ──
         // Opaco arriba (tapa el borde de la carátula) y se desvanece hacia abajo para que el
-        // ecualizador de fondo (que vive detrás de todo) se vea, igual que en BITCHORD.
-        Column(
+        // ecualizador de fondo (que vive detrás de todo) se vea, igual que en ACORDE.
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -82,6 +82,16 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                         0.75f to panelColor.copy(alpha = 0f)
                     )
                 )
+        ) {
+        // Doble espejado, fila que mira hacia abajo: cuelga del borde curvo del panel (el Box ya recorta con panelShape,
+        // así que sigue la curva). La que mira hacia arriba es la de siempre, en el borde de abajo.
+        PlayerMirroredHangingRow(
+            eq = p.equalizer,
+            modifier = Modifier.align(Alignment.TopCenter).height(64.dp)
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
                 // Contenido pegado a la carátula (el título casi la toca) para dejar libre abajo el ecualizador.
                 .padding(start = PlayerContentHPad, end = PlayerContentHPad, top = 2.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top)
@@ -196,6 +206,7 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                     Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleQueueButton(p, tint = tileTint) }
                 }
             }
+        }
         }
     }
 }

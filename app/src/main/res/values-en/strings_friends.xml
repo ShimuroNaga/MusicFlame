@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Friends</string>
+    <string name="friends_my_code">Your code</string>
+    <string name="friends_phrase">Your phrase</string>
+    <string name="friends_save_phrase">Save phrase</string>
+    <string name="friends_share">Share what I listen to</string>
+    <string name="friends_lock">Lock screen notification</string>
+    <string name="friends_friend_code">Friend code</string>
+    <string name="friends_add">Add friend</string>
+    <string name="friends_accept">Accept</string>
+    <string name="friends_reject">Decline</string>
+    <string name="friends_pending">Waiting for them to accept</string>
+    <string name="friends_remove">Remove</string>
+    <string name="friends_show_in_widget">Show in widget</string>
+    <string name="friends_selected">It will show in the widget</string>
+    <string name="friends_change_date">Change date</string>
+    <string name="friends_delete_data">Delete my friends data</string>
+    <string name="friends_error_not_found">That code does not exist</string>
+    <string name="friends_error_limit">Limit of 5 friends reached</string>
+    <string name="friends_error_generic">Could not connect</string>
+    <string name="friends_widget_empty">Tap to add a friend</string>
+    <string name="friends_widget_description">What your friend is listening to</string>
+    <string name="friends_listening">%1$s is listening · %2$s</string>
+    <string name="friends_last_heard">%1$s listened · %2$s</string>
+    <string name="friends_nothing">Not listening to anything</string>
+    <plurals name="friends_days">
+        <item quantity="one">Friends for %d day</item>
+        <item quantity="other">Friends for %d days</item>
+    </plurals>
+</resources>

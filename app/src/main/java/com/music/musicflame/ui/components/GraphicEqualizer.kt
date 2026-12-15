@@ -27,7 +27,9 @@ fun GraphicEqualizer(
     hasRecordAudioPermission: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
-    barCount: Int = 32
+    barCount: Int = 32,
+    // Solo para PULSE_CIRCLE / CONCENTRIC_RIPPLES: tamaño del botón si NO es un círculo (píldora de Pulso).
+    pillSize: androidx.compose.ui.unit.DpSize? = null
 ) {
     // Algunos estilos se ven mejor con una cantidad de "barras" (puntos de
     // muestreo del espectro) distinta a la clásica, aunque el usuario haya
@@ -47,5 +49,11 @@ fun GraphicEqualizer(
         barCount = effectiveBarCount
     )
 
-    EqualizerCanvas(style = style, spectrum = spectrum, color = color, modifier = modifier)
+    if (pillSize != null && style == EqualizerStyle.PULSE_CIRCLE) {
+        PulsePillEqualizerCanvas(spectrum, color, pillSize.width, pillSize.height, modifier)
+    } else if (pillSize != null && style == EqualizerStyle.CONCENTRIC_RIPPLES) {
+        RipplesPillEqualizerCanvas(spectrum, color, pillSize.width, pillSize.height, modifier)
+    } else {
+        EqualizerCanvas(style = style, spectrum = spectrum, color = color, modifier = modifier)
+    }
 }

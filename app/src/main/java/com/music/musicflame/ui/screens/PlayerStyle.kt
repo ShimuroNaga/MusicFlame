@@ -44,14 +44,23 @@ import java.util.Locale
 // ═════════════════════════════════════════════════════════════════════════════
 //  ESTILOS DEL REPRODUCTOR EXPANDIDO (Ajustes > Apariencia > "Estilo del reproductor expandido")
 //  CLASSIC es el de siempre y lo sigue dibujando FullScreenPlayer.kt tal cual. Los demás viven
-//  en PlayerStyleMetrolist / Bitchord / FullCover / Ipod / Vinyl.kt y reciben PlayerStyleParams.
+//  en PlayerStylePulso / Acorde / FullCover / Retro / Vinyl.kt y reciben PlayerStyleParams.
 // ═════════════════════════════════════════════════════════════════════════════
 
 enum class PlayerStyle {
-    CLASSIC, METROLIST, BITCHORD, FULL_COVER, IPOD, VINYL;
+    CLASSIC, PULSO, ACORDE, FULL_COVER, RETRO, VINYL;
 
     companion object {
-        fun fromName(name: String?): PlayerStyle = values().firstOrNull { it.name == name } ?: CLASSIC
+        // Los nombres viejos (METROLIST / BITCHORD / IPOD) se migran para no perder el estilo guardado.
+        fun fromName(name: String?): PlayerStyle {
+            val n = when (name) {
+                "METROLIST" -> "PULSO"
+                "BITCHORD" -> "ACORDE"
+                "IPOD" -> "RETRO"
+                else -> name
+            }
+            return values().firstOrNull { it.name == n } ?: CLASSIC
+        }
     }
 }
 
@@ -104,10 +113,10 @@ internal class PlayerStyleParams(
 internal fun PlayerStyleContent(style: PlayerStyle, p: PlayerStyleParams) {
     when (style) {
         PlayerStyle.CLASSIC -> Unit // lo dibuja FullScreenPlayer (Column original)
-        PlayerStyle.METROLIST -> PlayerStyleMetrolist(p)
-        PlayerStyle.BITCHORD -> PlayerStyleBitchord(p)
+        PlayerStyle.PULSO -> PlayerStylePulso(p)
+        PlayerStyle.ACORDE -> PlayerStyleAcorde(p)
         PlayerStyle.FULL_COVER -> PlayerStyleFullCover(p)
-        PlayerStyle.IPOD -> PlayerStyleIpod(p)
+        PlayerStyle.RETRO -> PlayerStyleRetro(p)
         PlayerStyle.VINYL -> PlayerStyleVinyl(p)
     }
 }
@@ -383,9 +392,18 @@ internal fun StyleProgress(
     )
 }
 
-/** Anillo del ecualizador (círculo pulsante / ondas) alrededor de un botón de play/pausa de cualquier estilo. */
+/**
+ * Anillo del ecualizador (círculo pulsante / ondas concéntricas) alrededor del botón de play/pausa.
+ * Con [pillSize] (botón no circular, como la píldora de PULSO) los aros siguen la forma del botón.
+ */
 @Composable
-internal fun StyleHalo(p: PlayerStyleParams, baseSize: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+internal fun StyleHalo(
+    p: PlayerStyleParams,
+    baseSize: Dp,
+    modifier: Modifier = Modifier,
+    pillSize: androidx.compose.ui.unit.DpSize? = null,
+    content: @Composable () -> Unit = {}
+) {
     PlayerPlayPauseHalo(
         isPlaying = p.isPlaying,
         hasRecordAudioPermission = p.hasRecordAudioPermission,
@@ -394,6 +412,7 @@ internal fun StyleHalo(p: PlayerStyleParams, baseSize: Dp, modifier: Modifier = 
         modifier = modifier,
         baseSize = baseSize,
         ringOverflows = true,
+        pillSize = pillSize,
         content = content
     )
 }

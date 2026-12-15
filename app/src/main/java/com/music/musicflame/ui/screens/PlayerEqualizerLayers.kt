@@ -98,6 +98,44 @@ internal fun BoxScope.PlayerMirroredTopRow(
     }
 }
 
+/**
+ * Doble espejado de FULL_COVER, fila que MIRA HACIA ABAJO: la de arriba quedaba tapada por la carátula, así que
+ * cuelga del borde superior del panel inferior (el de la curva, donde va el título). El panel ya recorta su
+ * contenido con su forma redondeada, así que las barras/onda siguen la curva solas. La fila que mira hacia
+ * arriba sigue siendo la de siempre, pegada al borde de abajo (ver PlayerEqualizerLayers).
+ */
+@Composable
+internal fun PlayerMirroredHangingRow(
+    eq: PlayerEqualizerSettings,
+    modifier: Modifier = Modifier
+) {
+    val spectrum = eq.mirroredSpectrum
+    if (!eq.isMirroredStyle || spectrum == null) return
+    val isWave = eq.style == com.music.musicflame.ui.components.EqualizerStyle.MIRRORED_WAVE
+    EqualizerRainbowColor(
+        mode = eq.colorMode,
+        customHex = eq.customColorHex,
+        adaptiveColor = eq.adaptiveColor,
+        alpha = 0.55f
+    ) { color ->
+        Box(modifier = modifier.fillMaxWidth()) {
+            if (isWave) {
+                com.music.musicflame.ui.components.MirroredWaveTopRowCanvas(
+                    spectrum = spectrum,
+                    color = color,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                com.music.musicflame.ui.components.MirroredBarsTopRowCanvas(
+                    spectrum = spectrum,
+                    color = color,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+        }
+    }
+}
+
 /** Ecualizador de fondo, aros flotantes de la vista de Letra y degradado de difuminado. */
 @Composable
 internal fun BoxScope.PlayerEqualizerLayers(

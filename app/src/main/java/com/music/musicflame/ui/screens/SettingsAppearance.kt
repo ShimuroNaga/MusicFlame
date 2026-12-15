@@ -338,10 +338,10 @@ internal fun LazyListScope.settingsAppearanceSection(
                     ) {
                         listOf(
                             com.music.musicflame.ui.screens.PlayerStyle.CLASSIC to R.string.settings_player_style_classic,
-                            com.music.musicflame.ui.screens.PlayerStyle.METROLIST to R.string.settings_player_style_metrolist,
-                            com.music.musicflame.ui.screens.PlayerStyle.BITCHORD to R.string.settings_player_style_bitchord,
+                            com.music.musicflame.ui.screens.PlayerStyle.PULSO to R.string.settings_player_style_pulso,
+                            com.music.musicflame.ui.screens.PlayerStyle.ACORDE to R.string.settings_player_style_acorde,
                             com.music.musicflame.ui.screens.PlayerStyle.FULL_COVER to R.string.settings_player_style_full_cover,
-                            com.music.musicflame.ui.screens.PlayerStyle.IPOD to R.string.settings_player_style_ipod,
+                            com.music.musicflame.ui.screens.PlayerStyle.RETRO to R.string.settings_player_style_retro,
                             com.music.musicflame.ui.screens.PlayerStyle.VINYL to R.string.settings_player_style_vinyl
                         ).forEach { (option, labelRes) ->
                             androidx.compose.material3.FilterChip(

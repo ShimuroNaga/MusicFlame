@@ -20,9 +20,9 @@ import com.music.musicflame.R
 
 /**
  * BITCHORD (estilo Apple Music): fondo blur de la carátula (lo fuerza FullScreenPlayer con forceBlur),
- * carátula redondeada, menú "..." con playlist/favorito/ecualizador, barra fina con -restante,
- * transporte grande solo con íconos y fila de 5 íconos (letra · ciclo · momentos · highlights · cola).
- * Los 12 botones: ocultar, menú (playlist, favorito, ecualizador), transporte y esa fila.
+ * carátula redondeada, menú "..." con playlist/ecualizador, barra fina con -restante,
+ * transporte grande solo con íconos y fila de 6 íconos (favorito · letra · ciclo · momentos · highlights · cola).
+ * Los 12 botones: ocultar, menú (playlist, ecualizador), transporte y esa fila.
  */
 @Composable
 internal fun PlayerStyleBitchord(p: PlayerStyleParams) {
@@ -70,7 +70,7 @@ internal fun PlayerStyleBitchord(p: PlayerStyleParams) {
                     )
                 }
 
-                // Menú "...": agrupa playlist, favorito y ecualizador.
+                // Menú "...": agrupa playlist y ecualizador (el favorito vive en la fila de abajo).
                 Box {
                     StyleIconButton(
                         onClick = { menuOpen = true },
@@ -85,20 +85,6 @@ internal fun PlayerStyleBitchord(p: PlayerStyleParams) {
                             onClick = {
                                 menuOpen = false
                                 p.onAddToPlaylist()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.fp_favorite)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (p.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = if (p.isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                                )
-                            },
-                            onClick = {
-                                menuOpen = false
-                                p.onToggleFavorite()
                             }
                         )
                         DropdownMenuItem(
@@ -160,6 +146,7 @@ internal fun PlayerStyleBitchord(p: PlayerStyleParams) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                StyleFavoriteButton(p)
                 StyleLyricsButton(p)
                 StyleCycleButton(p)
                 StyleMomentButton(p)

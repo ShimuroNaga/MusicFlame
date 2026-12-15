@@ -177,7 +177,8 @@ fun FullScreenPlayer(
         // PRIMERO, o sea queda DETRÁS de los hijos siguientes. Queda encima
         // del fondo sólido (se ve) pero debajo de la carátula/letras/botones
         // (no los tapa).
-        PlayerMirroredTopRow(equalizer, showLyrics)
+        // IPOD dibuja su propio ecualizador dentro de la pantalla.
+        if (playerStyle != PlayerStyle.IPOD) PlayerMirroredTopRow(equalizer, showLyrics)
 
         Box(
             modifier = Modifier
@@ -228,15 +229,17 @@ fun FullScreenPlayer(
                     )
                 }
         ) {
-            PlayerEqualizerLayers(
-                eq = equalizer,
-                showLyrics = showLyrics,
-                isPlaying = isPlaying,
-                hasRecordAudioPermission = hasRecordAudioPermission,
-                playerManager = playerManager,
-                effectiveHasBg = effectiveHasBg,
-                bgColor = bgColor
-            )
+            if (playerStyle != PlayerStyle.IPOD || showLyrics) {
+                PlayerEqualizerLayers(
+                    eq = equalizer,
+                    showLyrics = showLyrics,
+                    isPlaying = isPlaying,
+                    hasRecordAudioPermission = hasRecordAudioPermission,
+                    playerManager = playerManager,
+                    effectiveHasBg = effectiveHasBg,
+                    bgColor = bgColor
+                )
+            }
 
 
             androidx.compose.animation.AnimatedContent(

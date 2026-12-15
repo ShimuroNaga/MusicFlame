@@ -28,8 +28,8 @@ import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.R
 
 /**
- * FULL_COVER: carátula de borde a borde en la mitad superior, título/artista y la fila principal
- * encima (sobre un scrim del tema), y un panel inferior con tiempos, formato, barra y botones.
+ * FULL_COVER: carátula limpia de borde a borde en la mitad superior (solo con el botón de ocultar) y un
+ * panel inferior con título/artista, la fila principal de 5 botones, tiempos, barra y una fila de 6 botones.
  * FullScreenPlayer le quita el padding horizontal a este estilo para que la carátula llegue a los bordes.
  */
 @Composable
@@ -39,29 +39,21 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
     val onCover = rememberOverlayTextColor()
     val scrim = MaterialTheme.colorScheme.scrim
     val panelColor = MaterialTheme.colorScheme.surface
+    val onPanel = MaterialTheme.colorScheme.onSurface
     val tileColor = MaterialTheme.colorScheme.surfaceVariant
     val overlap = if (rounded) 24.dp else 0.dp
     val panelShape = if (rounded) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RectangleShape
     val tileShape = RoundedCornerShape(if (rounded) 16.dp else 4.dp)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Mitad superior, pero dejando siempre al menos 250dp al panel (pantallas bajas).
-        val coverHeight = minOf(maxHeight * 0.5f, maxHeight - 250.dp).coerceAtLeast(180.dp)
+        // Mitad superior, pero dejando siempre al menos 340dp al panel (pantallas bajas).
+        val coverHeight = minOf(maxHeight * 0.5f, maxHeight - 340.dp).coerceAtLeast(160.dp)
 
-        // ── Carátula + overlays ──
+        // ── Carátula limpia (sin scrim ni textos encima) ──
         Box(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().height(coverHeight)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 StyleCover(p, coverFill = true, shapeOverride = RectangleShape)
             }
-
-            // Scrim inferior: no captura toques, así el pager sigue deslizándose por debajo.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(coverHeight * 0.65f)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = 0.85f))))
-            )
 
             // Ocultar reproductor, sobre un círculo translúcido para que se lea con cualquier carátula.
             StyleHideButton(
@@ -72,101 +64,102 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                     .padding(start = 8.dp, top = 4.dp)
                     .background(scrim.copy(alpha = 0.35f), CircleShape)
             )
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = overlap + 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = p.song.title,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = onCover,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().basicMarquee(velocity = (-30).dp)
-                )
-                Text(
-                    text = p.song.artist,
-                    fontSize = 16.sp,
-                    color = onCover.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                // Favorito · anterior · play/pausa circular grande · siguiente · ecualizador (5 × ≥48dp).
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StyleFavoriteButton(p, tint = onCover)
-                    StyleIconButton(
-                        onClick = p.onSkipPrevious,
-                        icon = Icons.Filled.SkipPrevious,
-                        contentDescription = stringResource(R.string.fp_previous),
-                        tint = onCover,
-                        iconSize = 32.dp
-                    )
-                    StyleHalo(p, baseSize = 72.dp) {
-                        Surface(
-                            onClick = p.onPlayPause,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                            }
-                        }
-                    }
-                    StyleIconButton(
-                        onClick = p.onSkipNext,
-                        icon = Icons.Filled.SkipNext,
-                        contentDescription = stringResource(R.string.fp_next),
-                        tint = onCover,
-                        iconSize = 32.dp
-                    )
-                    StyleEqButton(p, tint = onCover)
-                }
-            }
         }
 
         // ── Panel inferior (claro/oscuro según el tema), montado sobre el borde de la carátula ──
+        // Opaco arriba (tapa el borde de la carátula) y se desvanece hacia abajo para que el
+        // ecualizador de fondo (que vive detrás de todo) se vea, igual que en BITCHORD.
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(maxHeight - coverHeight + overlap)
                 .clip(panelShape)
-                .background(panelColor)
-                .padding(horizontal = PlayerContentHPad, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                .background(
+                    Brush.verticalGradient(
+                        0f to panelColor,
+                        0.45f to panelColor,
+                        0.75f to panelColor.copy(alpha = 0f)
+                    )
+                )
+                // Contenido pegado a la carátula (el título casi la toca) para dejar libre abajo el ecualizador.
+                .padding(start = PlayerContentHPad, end = PlayerContentHPad, top = 2.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top)
         ) {
+            Text(
+                text = p.song.title,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = onPanel,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().basicMarquee(velocity = (-30).dp)
+            )
+            Text(
+                text = p.song.artist,
+                fontSize = 16.sp,
+                color = onPanel.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Favorito · anterior · play/pausa circular grande · siguiente · ecualizador (5 × ≥48dp).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StyleFavoriteButton(p, tint = onPanel)
+                StyleIconButton(
+                    onClick = p.onSkipPrevious,
+                    icon = Icons.Filled.SkipPrevious,
+                    contentDescription = stringResource(R.string.fp_previous),
+                    tint = onPanel,
+                    iconSize = 32.dp
+                )
+                StyleHalo(p, baseSize = 72.dp) {
+                    Surface(
+                        onClick = p.onPlayPause,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+                }
+                StyleIconButton(
+                    onClick = p.onSkipNext,
+                    icon = Icons.Filled.SkipNext,
+                    contentDescription = stringResource(R.string.fp_next),
+                    tint = onPanel,
+                    iconSize = 32.dp
+                )
+                StyleEqButton(p, tint = onPanel)
+            }
+
             // Tiempo actual · formato/frecuencia (no interactivo; si MediaExtractor falla, no aparece) · tiempo total.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StylePositionText(p.currentPositionMsState, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                StylePositionText(p.currentPositionMsState, onPanel.copy(alpha = 0.7f))
                 if (formatInfo != null && formatInfo.infoText.isNotBlank()) {
                     Text(
                         text = formatInfo.infoText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        color = onPanel.copy(alpha = 0.7f),
                         maxLines = 1
                     )
                 }
@@ -174,7 +167,7 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                     text = formatDuration(styleTotalDuration(p)),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = onPanel.copy(alpha = 0.7f)
                 )
             }
 
@@ -185,35 +178,23 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                 bottomSpacing = 0.dp
             )
 
-            // 4 botones cuadrados redondeados: ciclo · playlist · momentos · highlights.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // 6 botones cuadrados redondeados en una sola fila:
+            // ciclo · playlist · momentos · highlights · letra · cola.
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val tile = ((maxWidth - 20.dp) / 6).coerceIn(44.dp, 56.dp)
                 val tileTint = MaterialTheme.colorScheme.onSurfaceVariant
-                Box(Modifier.size(56.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) {
-                    StyleCycleButton(p, tint = tileTint)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleCycleButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StylePlaylistButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleMomentButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleHighlightsButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleLyricsButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleQueueButton(p, tint = tileTint) }
                 }
-                Box(Modifier.size(56.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) {
-                    StylePlaylistButton(p, tint = tileTint)
-                }
-                Box(Modifier.size(56.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) {
-                    StyleMomentButton(p, tint = tileTint)
-                }
-                Box(Modifier.size(56.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) {
-                    StyleHighlightsButton(p, tint = tileTint)
-                }
-            }
-
-            // Abajo: letra y cola.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StyleLyricsButton(p, tint = MaterialTheme.colorScheme.onSurface)
-                StyleQueueButton(p, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

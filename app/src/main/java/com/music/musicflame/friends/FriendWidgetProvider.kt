@@ -11,14 +11,20 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.text.format.DateUtils
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
+import androidx.compose.ui.graphics.toArgb
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
+import com.music.musicflame.data.SettingsRepository
+import com.music.musicflame.ui.theme.parseCustomTextColor
+import com.music.musicflame.widget.WidgetColors
+import com.music.musicflame.widget.applyWidgetBackground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,6 +87,17 @@ class FriendWidgetProvider : AppWidgetProvider() {
         val emojiOnlyRelation: Boolean = false,
         val showRefresh: Boolean = true
     )
+
+    /**
+     * Colores del widget: el fondo sale de la paleta de la app con la opacidad elegida en Ajustes > Apariencia,
+     * y el texto es el de la paleta ("Adaptativo") o el que eligió el usuario ("Personalizado").
+     */
+    private class Look(val colors: WidgetColors, val alpha: Int, val text: Int, val custom: Boolean) {
+        val soft: Int get() = (text and 0x00FFFFFF) or ((android.graphics.Color.alpha(text) * 0.9f).toInt() shl 24)
+        val accent: Int get() = text
+        /** Fondo de la letra: el color del texto muy tenue, para que siempre contraste con él. */
+        val lyricsBox: Int get() = (text and 0x00FFFFFF) or (0x26 shl 24)
+    }
 
     /** Lo que se va a dibujar. Los iconos se arman una vez por tamaño de pixel (el mismo bitmap sirve a varios layouts). */
     private class State(
@@ -195,11 +212,27 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     Intent(c, FriendWidgetProvider::class.java).setAction(ACTION_REFRESH),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
+                val look = look(c)
                 val bySize = LinkedHashMap<SizeF, RemoteViews>()
-                SPECS.forEach { bySize[SizeF(it.widthDp, it.heightDp)] = build(c, it, state, open, refreshIntent) }
+                SPECS.forEach { bySize[SizeF(it.widthDp, it.heightDp)] = build(c, it, state, look, open, refreshIntent) }
                 manager.updateAppWidget(ids, RemoteViews(bySize))
             }
             notify(c, friend != null && FriendsRepository.lockNotification(c), header, song, phrase, days, open)
+        }
+
+        private fun look(c: Context): Look {
+            val repo = SettingsRepository(c)
+            val colors = WidgetColors.resolve(c, repo)
+            val alpha = (repo.getFriendsWidgetBackgroundOpacity() * 255).toInt().coerceIn(0, 255)
+            val custom = repo.getFriendsWidgetTextColorMode() == "Personalizado"
+            val text = if (custom) parseCustomTextColor(repo.getFriendsWidgetTextCustomColorHex()).toArgb() else colors.text
+            return Look(colors, alpha, text, custom)
+        }
+
+        /** Repinta fuera del hilo principal (armar los iconos de los 7 tamaños no debe trabar la pantalla). */
+        fun refreshAsync(context: Context) {
+            val app = context.applicationContext
+            kotlin.concurrent.thread(name = "friend-widget-refresh") { runCatching { refresh(app) } }
         }
 
         private fun px(c: Context, dp: Int, min: Int, max: Int) =
@@ -207,7 +240,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
 
         private fun visibility(show: Boolean) = if (show) View.VISIBLE else View.GONE
 
-        private fun build(c: Context, spec: Spec, s: State, open: PendingIntent, refresh: PendingIntent): RemoteViews =
+        private fun build(c: Context, spec: Spec, s: State, look: Look, open: PendingIntent, refresh: PendingIntent): RemoteViews =
             RemoteViews(c.packageName, spec.layout).apply {
                 setImageViewBitmap(R.id.friend_avatar, s.friendAvatar(px(c, spec.avatarDp, 48, 200)))
                 val showMine = spec.showMine && s.friend != null
@@ -220,7 +253,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.friend_status, s.status)
                 setTextColor(
                     R.id.friend_status,
-                    c.getColor(if (s.live) android.R.color.system_accent1_200 else android.R.color.system_neutral1_400)
+                    if (s.live && !look.custom) c.getColor(android.R.color.system_accent1_200) else look.soft
                 )
 
                 // Si el layout no tiene fila aparte para el artista, va junto al título ("título – artista").
@@ -254,6 +287,17 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     // El tope va en líneas ya dibujadas (no en versos): un verso largo que se parte en dos cuenta doble.
                     setInt(R.id.friend_lyrics, "setMaxLines", spec.lyricLines)
                 }
+
+                // Fondo (transparencia) y color de la letra, de Ajustes > Apariencia.
+                applyWidgetBackground(R.id.friend_root, look.colors, look.alpha)
+                setTextColor(R.id.friend_name, look.text)
+                setTextColor(R.id.friend_song, look.text)
+                setTextColor(R.id.friend_artist, look.soft)
+                setTextColor(R.id.friend_phrase, look.soft)
+                setTextColor(R.id.friend_days, look.soft)
+                setTextColor(R.id.friend_lyrics, look.text)
+                setColorStateList(R.id.friend_lyrics, "setBackgroundTintList", ColorStateList.valueOf(look.lyricsBox))
+                setTextColor(R.id.friend_refresh, look.accent)
 
                 setViewVisibility(R.id.friend_refresh, visibility(spec.showRefresh))
                 setOnClickPendingIntent(R.id.friend_root, open)

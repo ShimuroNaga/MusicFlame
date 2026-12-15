@@ -546,6 +546,66 @@ internal fun SettingsTogetherTextColorDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal fun SettingsFriendsWidgetTextColorDialog(
+    style: SettingsStyle,
+    settingsRepo: SettingsRepository,
+    show: MutableState<Boolean>,
+    modePref: MutableState<String>,
+    hexPref: MutableState<String>,
+    onSaved: () -> Unit
+) {
+    if (show.value) {
+        val tempMode = remember { mutableStateOf(modePref.value) }
+        val tempHex = remember { mutableStateOf(hexPref.value) }
+        AlertDialog(
+            onDismissRequest = { show.value = false },
+            title = { Text(stringResource(R.string.settings_friends_widget_text_color), fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    listOf("Adaptativo", "Personalizado").forEach { colorOption ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { tempMode.value = colorOption }.padding(vertical = 8.dp)
+                        ) {
+                            RadioButton(selected = tempMode.value == colorOption, onClick = { tempMode.value = colorOption })
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(settingsOptionLabel(colorOption), fontSize = 14.sp)
+                                Text(
+                                    if (colorOption == "Adaptativo") stringResource(R.string.settings_friends_widget_text_adaptive_desc)
+                                    else stringResource(R.string.settings_elige_tu_propio_color),
+                                    fontSize = 11.sp, color = style.mediumEmphasis
+                                )
+                            }
+                        }
+                    }
+                    if (tempMode.value == "Personalizado") {
+                        Spacer(Modifier.height(4.dp))
+                        ColorPresetRow(selectedHex = tempHex.value, onSelect = { tempHex.value = it })
+                        Spacer(Modifier.height(12.dp))
+                        ColorHexFieldAndPreview(hexValue = tempHex.value, onHexChange = { tempHex.value = it })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    settingsRepo.saveFriendsWidgetTextColorMode(tempMode.value)
+                    modePref.value = tempMode.value
+                    if (tempMode.value == "Personalizado") {
+                        settingsRepo.saveFriendsWidgetTextCustomColorHex(tempHex.value)
+                        hexPref.value = tempHex.value
+                    }
+                    show.value = false
+                    onSaved()
+                }) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { show.value = false }) { Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold) } }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 internal fun SettingsLyricsColorDialog(
     style: SettingsStyle,
     settingsRepo: SettingsRepository,

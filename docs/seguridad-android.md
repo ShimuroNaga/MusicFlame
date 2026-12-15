@@ -29,7 +29,7 @@ toque extra. Es opcional: sin él, "oye <nombre>" muestra una notificación para
 | Componente | Por qué está exportado | Decisión |
 |---|---|---|
 | `MainActivity` | Launcher y filtros `VIEW`: `musicflame://sala/…`, audio, `.orbita` | Se queda. Entradas validadas (ver abajo) |
-| `IconDefault`, `IconClassic`, `IconCookies`, `IconRemixFlame`, `IconMusicPika`, `IconMusicBear` (alias) | `LAUNCHER`: el lanzador necesita poder iniciarlos | Se quedan (requisito de Android) |
+| `IconDefault`, `IconClassic`, `IconCookies`, `IconRemixFlame`, `IconMusicPika`, `IconMusicBear`, `IconStoneFlame` (alias) | `LAUNCHER`: el lanzador necesita poder iniciarlos | Se quedan (requisito de Android) |
 | `data.MusicPlaybackService` | `MediaSessionService`: notificación, bloqueo, Bluetooth, Android Auto | Se queda. `onConnect` ahora solo da control total a controladores de confianza (la app, notificación, sistema, Auto); los demás no pueden cambiar la cola ni usar comandos propios |
 | `tile.PlayPauseTileService`, `tile.VoiceTileService`, `tile.ShuffleTileService` | Quick Settings | Se quedan; ya tienen `BIND_QUICK_SETTINGS_TILE` |
 | `voice.VoiceAssistantActivity` | `ASSIST` (el sistema la lanza) | Se queda. Ya no se trata como "abierta por la palabra de activación" (sobre el bloqueo, enciende pantalla) salvo que el intent traiga la ficha por proceso `WakeWord.launchToken` |

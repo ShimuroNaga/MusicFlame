@@ -145,6 +145,15 @@ class SettingsRepository(context: Context) {
     fun getWidgetBackgroundOpacity(): Float = prefs.getFloat("widget_bg_opacity", 0.8f)
     fun saveWidgetBackgroundOpacity(value: Float) = prefs.edit().putFloat("widget_bg_opacity", value).apply()
 
+    // Widget de amigos: opacidad del fondo (1f = opaco, como era antes) y color del texto
+    // ("Adaptativo" = color de texto de la paleta de la app, o "Personalizado" con el hex de abajo).
+    fun getFriendsWidgetBackgroundOpacity(): Float = prefs.getFloat("friends_widget_bg_opacity", 1f)
+    fun saveFriendsWidgetBackgroundOpacity(value: Float) = prefs.edit().putFloat("friends_widget_bg_opacity", value).apply()
+    fun getFriendsWidgetTextColorMode(): String = prefs.getString("friends_widget_text_color_mode", "Adaptativo") ?: "Adaptativo"
+    fun saveFriendsWidgetTextColorMode(mode: String) = prefs.edit().putString("friends_widget_text_color_mode", mode).apply()
+    fun getFriendsWidgetTextCustomColorHex(): String = prefs.getString("friends_widget_text_custom_color_hex", "#FFFFFF") ?: "#FFFFFF"
+    fun saveFriendsWidgetTextCustomColorHex(value: String) = prefs.edit().putString("friends_widget_text_custom_color_hex", value).apply()
+
     // --- FORMA DE LA CARÁTULA: SQUARE, CIRCLE, HEXAGON, VINYL, SQUIRCLE o CUSTOM (diseño propio) ---
     fun getAlbumArtShape(): com.music.musicflame.AlbumArtShapeType {
         val name = prefs.getString("album_art_shape", com.music.musicflame.AlbumArtShapeType.SQUARE.name)

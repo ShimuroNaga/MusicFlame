@@ -868,6 +868,69 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+    // --- Widget de amigos: transparencia del fondo y color de la letra ---
+    item { SettingsSectionHeader(style, stringResource(R.string.settings_friends_widget_header)) }
 
+    item {
+        val friendsOpacity = remember { mutableStateOf(settingsRepo.getFriendsWidgetBackgroundOpacity()) }
+        SettingsRow(style, SettingsRowPos.First) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(stringResource(R.string.settings_friends_widget_opacity), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = style.trailingColor)
+                Spacer(Modifier.height(4.dp))
+                Slider(
+                    value = friendsOpacity.value,
+                    onValueChange = { friendsOpacity.value = it },
+                    // Se guarda y se repinta al soltar: repintar en cada paso arma 7 tamaños de widget.
+                    onValueChangeFinished = {
+                        settingsRepo.saveFriendsWidgetBackgroundOpacity(friendsOpacity.value)
+                        com.music.musicflame.friends.FriendWidgetProvider.refreshAsync(context)
+                    },
+                    valueRange = 0f..1f,
+                    steps = 9,
+                    colors = SliderDefaults.colors(
+                        thumbColor = style.trailingColor,
+                        activeTrackColor = style.trailingColor
+                    )
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.settings_transparente), fontSize = 12.sp, color = style.mediumEmphasis)
+                    Text(stringResource(R.string.settings_opaco), fontSize = 12.sp, color = style.mediumEmphasis)
+                }
+            }
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        val textMode = remember { mutableStateOf(settingsRepo.getFriendsWidgetTextColorMode()) }
+        val textHex = remember { mutableStateOf(settingsRepo.getFriendsWidgetTextCustomColorHex()) }
+        val showTextDialog = remember { mutableStateOf(false) }
+        SettingsRow(style, SettingsRowPos.Last) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_friends_widget_text_color)) },
+                supportingContent = {
+                    Text(
+                        if (textMode.value == "Personalizado") stringResource(R.string.settings_personalizado_1_s, textHex.value)
+                        else stringResource(R.string.settings_adaptativo_color_de_texto)
+                    )
+                },
+                trailingContent = {
+                    TextButton(onClick = { showTextDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showTextDialog.value = true }
+            )
+        }
+        SettingsFriendsWidgetTextColorDialog(
+            style = style,
+            settingsRepo = settingsRepo,
+            show = showTextDialog,
+            modePref = textMode,
+            hexPref = textHex,
+            onSaved = { com.music.musicflame.friends.FriendWidgetProvider.refreshAsync(context) }
+        )
+    }
 
 }

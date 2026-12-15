@@ -256,6 +256,25 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- Alias: icono StoneFlame (icono nuevo; el nombre de la app se queda como MusicFlame) -->
+        <activity-alias
+            android:name=".IconStoneFlame"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stoneflame"
+            android:roundIcon="@mipmap/ic_launcher_stoneflame"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.MusicFlame">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
         <!-- Exportado: es el MediaSessionService (notificación, pantalla de bloqueo, Bluetooth, Android Auto).
              MusicPlaybackService.onConnect limita lo que pueden hacer los controladores no confiables. -->
         <service

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_friends_widget_header">Widget de amigos</string>
+    <string name="settings_friends_widget_opacity">Opacidad del fondo del widget de amigos</string>
+    <string name="settings_friends_widget_text_color">Color de la letra del widget de amigos</string>
+    <string name="settings_friends_widget_text_adaptive_desc">Usa el color de texto de la paleta de la app</string>
+</resources>

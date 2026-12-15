@@ -16,7 +16,8 @@ object AppIconManager {
         "cookies" to "$PACKAGE.IconCookies",
         "remix" to "$PACKAGE.IconRemixFlame",
         "musicpika" to "$PACKAGE.IconMusicPika",
-        "musicbear" to "$PACKAGE.IconMusicBear"
+        "musicbear" to "$PACKAGE.IconMusicBear",
+        "stoneflame" to "$PACKAGE.IconStoneFlame"
     )
 
     // Mismo mapeo clave->recurso que appIconOptions en SettingsScreen.kt (ahí
@@ -30,7 +31,8 @@ object AppIconManager {
         "cookies" to R.mipmap.ic_launcher_cookies,
         "remix" to R.mipmap.ic_launcher_remixflame,
         "musicpika" to R.mipmap.ic_launcher_musicpika,
-        "musicbear" to R.mipmap.ic_launcher_musicbear
+        "musicbear" to R.mipmap.ic_launcher_musicbear,
+        "stoneflame" to R.mipmap.ic_launcher_stoneflame
     )
 
     /**

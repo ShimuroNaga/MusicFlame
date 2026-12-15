@@ -312,7 +312,8 @@ fun SettingsScreen(
             Triple("cookies", "Cookies N Cream", R.mipmap.ic_launcher_cookies),
             Triple("remix", "RemixFlame", R.mipmap.ic_launcher_remixflame),
             Triple("musicpika", "MusicPika", R.mipmap.ic_launcher_musicpika),
-            Triple("musicbear", "BearFlame", R.mipmap.ic_launcher_musicbear)
+            Triple("musicbear", "BearFlame", R.mipmap.ic_launcher_musicbear),
+            Triple("stoneflame", "StoneFlame", R.mipmap.ic_launcher_stoneflame)
         )
     }
 

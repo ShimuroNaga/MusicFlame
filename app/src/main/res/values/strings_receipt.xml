@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_title">Compra restaurada</string>
+    <string name="receipt_status_printing">Imprimiendo tu recibo</string>
+    <string name="receipt_status_complete">Compra restaurada</string>
+    <string name="receipt_account">Cuenta</string>
+    <string name="receipt_date">Fecha</string>
+    <string name="receipt_thanks">Gracias por tu apoyo</string>
+    <string name="receipt_close">Cerrar</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d producto</item>
+        <item quantity="other">%d productos</item>
+    </plurals>
+    <plurals name="receipt_enabled">
+        <item quantity="one">Tu producto ya está habilitado, ¡disfrútalo!</item>
+        <item quantity="other">Tus productos ya están habilitados, ¡disfrútalos!</item>
+    </plurals>
+</resources>

@@ -397,6 +397,10 @@ internal fun LazyListScope.settingsPaymentsSection(
 
     // --- TUS COMPRAS + RESTAURAR ---
     item {
+        var receipt by remember { mutableStateOf<com.music.musicflame.ui.components.RestoreReceiptData?>(null) }
+        receipt?.let { data ->
+            com.music.musicflame.ui.components.RestoreReceiptDialog(data = data, onDismiss = { receipt = null })
+        }
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -537,11 +541,18 @@ internal fun LazyListScope.settingsPaymentsSection(
                                     errorMessage = null
                                     // Activa lo comprado al instante en toda la app (tema, reproductor, etc.).
                                     com.music.musicflame.data.ProStatusHolder.refresh(context)
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.kofi_restored, result.unlockedLabel),
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    // Recibo animado con lo que se desbloqueó (solo aquí: la restauración ya está confirmada).
+                                    receipt = com.music.musicflame.ui.components.RestoreReceiptData(
+                                        items = result.unlockedLabel.split(" · ").map { it.trim() }.filter { it.isNotEmpty() },
+                                        account = pickedEmail,
+                                        date = android.text.format.DateUtils.formatDateTime(
+                                            context,
+                                            System.currentTimeMillis(),
+                                            android.text.format.DateUtils.FORMAT_SHOW_DATE or
+                                                android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                                                android.text.format.DateUtils.FORMAT_ABBREV_MONTH
+                                        )
+                                    )
                                 }
                                 RestoreResult.Unrecognized -> errorMessage = context.getString(R.string.kofi_unrecognized)
                                 RestoreResult.NothingFound -> errorMessage = context.getString(R.string.kofi_nothing_found)

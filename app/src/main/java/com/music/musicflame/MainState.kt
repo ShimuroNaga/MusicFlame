@@ -145,10 +145,6 @@ internal class MainState(val activity: MainActivity) {
 
     var searchQuery by run { mutableStateOf("") }
 
-    var searchMode by run { mutableStateOf(SearchMode.LOCAL) }
-
-    var showSearchModeMenu by run { mutableStateOf(false) }
-
     var showFullScreenPlayer by run { mutableStateOf(false) }
 
     var isMiniPlayerVisible by run { mutableStateOf(true) }
@@ -208,12 +204,6 @@ internal class MainState(val activity: MainActivity) {
     // --- Refresca el icono de "letra disponible" en la lista cuando cambia
     // desde el reproductor a pantalla completa (borrar, encontrar, insertar). ---
     var lyricsRefreshTrigger by run { mutableIntStateOf(0) }
-
-    var youtubeVideoId by run { mutableStateOf<String?>(null) }
-
-    var youtubeRecommendedSongs by run { mutableStateOf<List<Song>>(emptyList()) }
-
-    var youtubeRecommendedLoading by run { mutableStateOf(false) }
 
     // Archivo .orbita abierto desde otra app: ir a la pestaña Mix (ahí vive Órbita).
     val pendingOrbitaUri get() = com.music.musicflame.data.OrbitaInbox.pendingUri

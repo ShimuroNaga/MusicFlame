@@ -586,7 +586,8 @@ fun SettingsScreen(
                                 ),
                                 stringResource(R.string.settings_group_playback) to listOf(
                                     "Canciones" to stringResource(R.string.settings_manejo_de_canciones_y_reproduccion),
-                                    "IA" to stringResource(R.string.settings_ai_section_sub)
+                                    "IA" to stringResource(R.string.settings_ai_section_sub),
+                                    "YouTube" to stringResource(R.string.settings_youtube_sub)
                                 ),
                                 stringResource(R.string.settings_group_account_data) to listOf(
                                     "Cuenta" to stringResource(R.string.settings_cuenta_de_google_y_sesion),
@@ -1035,6 +1036,11 @@ fun SettingsScreen(
                         settingsAiSection(settingsStyle)
                     }
 
+                    // YouTube: descargas MP3 (calidad, destino, filtros y metadatos)
+                    if (activeSection.value == "YouTube") {
+                        settingsYoutubeSection(settingsStyle)
+                    }
+
                     // HOGAR DE SHIMURO
                     if (activeSection.value == "Hogar de Shimuro") {
                         settingsHomeShimuroSection(settingsStyle)
@@ -1457,6 +1463,7 @@ internal fun settingsSectionTitle(key: String): String = when (key) {
     "Cuenta" -> stringResource(R.string.section_account)
     "Apariencia" -> stringResource(R.string.section_appearance)
     "IA" -> stringResource(R.string.section_ai)
+    "YouTube" -> stringResource(R.string.section_youtube)
     "Canciones" -> stringResource(R.string.section_songs)
     "Copia de seguridad" -> stringResource(R.string.section_backup)
     "Especificaciones" -> stringResource(R.string.section_specs)

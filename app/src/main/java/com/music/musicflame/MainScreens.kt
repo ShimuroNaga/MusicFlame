@@ -21,7 +21,6 @@ import com.music.musicflame.navigation.Screen
 import com.music.musicflame.navigation.bottomNavItems
 import com.music.musicflame.ui.screens.*
 import kotlinx.coroutines.launch
-import com.music.musicflame.ui.components.YoutubePlayerScreen
 import com.music.musicflame.R
 import com.music.musicflame.data.AccountSecurityManager
 
@@ -133,21 +132,13 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                         // --- AQUÍ PASAMOS LOS NUEVOS PARÁMETROS ---
                         SongsScreen(
                             onSongClick = { song, list ->
-                                if (searchMode == SearchMode.LOCAL) {
-                                    songList = list
-                                    playerManager.playSong(song, list)
-                                } else {
-                                    youtubeVideoId = song.youtubeVideoId
-                                }
+                                songList = list
+                                playerManager.playSong(song, list)
                             },
                             hasBackgroundImage = hasBackgroundImage,
                             searchQuery = searchQuery,
-                            searchMode = searchMode,
                             selectedSongs = selectedSongs,
                             onToggleSelection = onToggleSong,
-                            youtubeRecommendedSongs = youtubeRecommendedSongs,
-                            youtubeRecommendedLoading = youtubeRecommendedLoading,
-                            isYoutubeLoggedIn = isYouTubeLinked,
                             favoriteIds = favoriteIds,
                             onToggleFavorite = { song ->
                                 favoritesRepo.toggleFavorite(song.id)
@@ -165,26 +156,12 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                             currentPlayingSongId = currentSong?.id
                         )
 
-                        if (youtubeVideoId != null) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.95f))
-                            ) {
-                                YoutubePlayerScreen(
-                                    videoId = youtubeVideoId!!,
-                                    modifier = Modifier.fillMaxWidth().align(Alignment.Center)
-                                )
-
-                                IconButton(
-                                    onClick = { youtubeVideoId = null },
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
-                                ) {
-                                    Icon(Icons.Filled.Close, stringResource(R.string.main_close), tint = Color.White)
-                                }
-                            }
-                        }
                     }
+
+                    Screen.Youtube -> YoutubeScreen(
+                        hasBackgroundImage = hasBackgroundImage,
+                        isActive = pagerState.settledPage == page && !showSettings && !showTogether
+                    )
 
                     Screen.Playlists -> if (selectedPlaylist != null) {
                         PlaylistDetailScreen(

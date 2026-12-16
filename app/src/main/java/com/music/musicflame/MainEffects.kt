@@ -125,12 +125,6 @@ internal fun MainState.MainEffects() {
             onDispose { FavoritesRepository.removeOnChangeListener(favoritesListener) }
         }
 
-        LaunchedEffect(searchMode, isYouTubeLinked) {
-            if (searchMode == SearchMode.YOUTUBE && youtubeRecommendedSongs.isEmpty()) {
-                fetchInitialYoutubeVideos()
-            }
-        }
-
         LaunchedEffect(Unit) {
             SongLibraryHolder.ensureLoaded(context)
             totalSongsOnDevice = SongLibraryHolder.songs.size

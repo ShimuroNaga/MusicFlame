@@ -19,8 +19,3 @@ val LocalCustomCoverDesign = compositionLocalOf<com.music.musicflame.data.CoverD
 
 // --- CANTIDAD DE CARÁTULAS POR RENGLÓN EN ÁLBUMES (configurable desde Ajustes > Apariencia) ---
 val LocalAlbumGridColumns = compositionLocalOf { 2 }
-
-enum class SearchMode {
-    LOCAL,
-    YOUTUBE
-}

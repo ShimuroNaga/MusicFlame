@@ -187,3 +187,22 @@
     public void onPageFinished(android.webkit.WebView, java.lang.String);
     public boolean shouldOverrideUrlLoading(android.webkit.WebView, android.webkit.WebResourceRequest);
 }
+
+# =============================================================================
+# 21. YOUTUBE (descarga MP3) — youtubedl-android (yt-dlp + ffmpeg)
+#     Usa reflexión/JSON (Jackson) y procesos nativos: no ofuscar ni recortar la librería.
+# =============================================================================
+-keep class com.yausername.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-dontwarn com.yausername.**
+-dontwarn com.fasterxml.jackson.**
+-dontwarn org.apache.commons.compress.**
+-dontwarn org.tukaani.xz.**
+
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
+-keep class org.apache.commons.io.** { *; }
+-keep class org.apache.commons.compress.** { *; }
+-keep class org.tukaani.xz.** { *; }
+-keep class com.fasterxml.jackson.annotation.** { *; }
+-keepclassmembers class * { @com.fasterxml.jackson.annotation.* *; }
+-dontwarn org.apache.commons.**

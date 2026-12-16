@@ -58,6 +58,9 @@ android {
 
     // Movido fuera de signingConfigs: aquí es su lugar correcto
     packaging {
+        // youtubedl-android (yt-dlp + Python + ffmpeg) ejecuta binarios empaquetados como .so:
+        // necesita que se extraigan al instalar (junto con android:extractNativeLibs="true" en el manifest).
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += "META-INF/DEPENDENCIES"
             excludes += "META-INF/LICENSE"
@@ -185,6 +188,10 @@ dependencies {
     // OJO: BeatWeave trae onnxruntime-android 1.22.0, así que Gradle subirá la 1.20.0 de arriba a 1.22.0.
     implementation("io.github.adrielggmotion.beatweave:analysis:0.10.0")
     implementation("io.github.adrielggmotion.beatweave:learned-beats:0.10.0")
+    // Descarga de audio de YouTube a MP3 (pestaña YouTube): yt-dlp + ffmpeg. Fork mantenido de JunkFood02 (Seal).
+    // Suma ~30-50 MB al APK universal (Python + ffmpeg); con -PabiSplits=true o el AAB se reparte por arquitectura.
+    implementation("io.github.junkfood02.youtubedl-android:library:0.17.2")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.17.2")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
     implementation("androidx.media3:media3-session:1.3.1")

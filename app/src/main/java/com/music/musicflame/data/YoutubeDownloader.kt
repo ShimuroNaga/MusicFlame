@@ -1,0 +1,251 @@
+package com.music.musicflame.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.util.Log
+import com.music.musicflame.api.AppHttp
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.images.ArtworkFactory
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * Descarga de audio MP3 desde YouTube con yt-dlp (youtubedl-android, fork de JunkFood02).
+ *
+ * Flujo: yt-dlp baja y convierte a MP3 en la caché -> se etiquetan título/artista/álbum/carátula con
+ * jaudiotagger según Ajustes > YouTube -> se copia al destino (Música/<carpeta> vía MediaStore, o la
+ * carpeta personalizada elegida con el selector del sistema). De una en una, en segundo plano.
+ */
+object YoutubeDownloader {
+
+    enum class Phase { QUEUED, PREPARING, DOWNLOADING, CONVERTING, SAVING, DONE, ERROR }
+
+    data class Job(
+        val videoId: String,
+        val title: String,
+        val phase: Phase = Phase.QUEUED,
+        val progress: Float = 0f,
+        /** DONE: ruta/nombre guardado. ERROR: motivo. */
+        val message: String? = null
+    ) {
+        val active: Boolean get() = phase != Phase.DONE && phase != Phase.ERROR
+    }
+
+    class Request(
+        val videoId: String,
+        val title: String,
+        val artist: String,
+        val album: String,
+        val quality: Int
+    )
+
+    val jobs = MutableStateFlow<List<Job>>(emptyList())
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val queueLock = Mutex()
+    private val initLock = Any()
+    @Volatile private var initialized = false
+    @Volatile private var updateTried = false
+
+    fun isBusy(videoId: String): Boolean = jobs.value.any { it.videoId == videoId && it.active }
+
+    fun dismiss(videoId: String) = jobs.update { l -> l.filterNot { it.videoId == videoId && !it.active } }
+
+    fun enqueue(context: Context, req: Request) {
+        if (isBusy(req.videoId)) return
+        val app = context.applicationContext
+        jobs.update { l -> l.filterNot { it.videoId == req.videoId } + Job(req.videoId, req.title) }
+        scope.launch {
+            queueLock.withLock {
+                try {
+                    run(app, req)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Descarga fallida", e)
+                    set(req.videoId) { it.copy(phase = Phase.ERROR, message = e.message?.trim()?.takeLast(350) ?: e.javaClass.simpleName) }
+                }
+            }
+        }
+    }
+
+    private fun set(id: String, f: (Job) -> Job) = jobs.update { l -> l.map { if (it.videoId == id) f(it) else it } }
+
+    private fun ensureInit(ctx: Context) {
+        if (initialized) return
+        synchronized(initLock) {
+            if (initialized) return
+            YoutubeDL.getInstance().init(ctx)
+            FFmpeg.getInstance().init(ctx)
+            initialized = true
+        }
+    }
+
+    /** YouTube rompe yt-dlp seguido: se actualiza una vez por proceso, y como mucho una vez cada 24 h. */
+    private fun updateYtDlpIfNeeded(ctx: Context) {
+        if (updateTried) return
+        updateTried = true
+        val prefs = ctx.getSharedPreferences("youtube_settings", Context.MODE_PRIVATE)
+        val last = prefs.getLong("ytdlp_updated_at", 0L)
+        val now = System.currentTimeMillis()
+        if (now - last < 24L * 60 * 60 * 1000) return
+        try {
+            YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.STABLE)
+            prefs.edit().putLong("ytdlp_updated_at", now).apply()
+        } catch (e: Throwable) {
+            Log.w(TAG, "No se pudo actualizar yt-dlp", e)
+        }
+    }
+
+    private fun run(ctx: Context, req: Request) {
+        val cfg = YoutubeSettings.get(ctx)
+        val id = req.videoId
+        set(id) { it.copy(phase = Phase.PREPARING) }
+        ensureInit(ctx)
+        updateYtDlpIfNeeded(ctx)
+
+        val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
+        try {
+            val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
+                addOption("-x")
+                addOption("--audio-format", "mp3")
+                addOption("--audio-quality", "${req.quality}K")
+                addOption("--no-playlist")
+                addOption("--no-mtime")
+                if (cfg.maxMinutes > 0) addOption("--match-filter", "duration<=${cfg.maxMinutes * 60}")
+                addOption("-o", "${work.absolutePath}/audio.%(ext)s")
+            }
+            var lastUi = 0L
+            YoutubeDL.getInstance().execute(request, id) { progress, _, _ ->
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastUi < 250L) return@execute
+                lastUi = now
+                val p = (progress / 100f).coerceIn(0f, 1f)
+                set(id) { it.copy(phase = if (p >= 0.999f) Phase.CONVERTING else Phase.DOWNLOADING, progress = p) }
+            }
+
+            val mp3 = File(work, "audio.mp3")
+            if (!mp3.exists() || mp3.length() == 0L) {
+                throw IllegalStateException(
+                    if (cfg.maxMinutes > 0) "Sin archivo (¿supera ${cfg.maxMinutes} min o no está disponible?)"
+                    else "Sin archivo de salida"
+                )
+            }
+
+            set(id) { it.copy(phase = Phase.SAVING, progress = 1f) }
+            tag(mp3, req, cfg)
+
+            val safe = "${req.artist} - ${req.title}".trim(' ', '-').ifBlank { id }
+                .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
+            val savedAs = save(ctx, mp3, "$safe.mp3", cfg)
+            set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = savedAs) }
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    //  Etiquetas
+    // ---------------------------------------------------------------------------------------------
+
+    private fun tag(file: File, req: Request, cfg: YoutubeSettings) {
+        try {
+            val audio = AudioFileIO.read(file)
+            val tag = audio.tagOrCreateAndSetDefault
+            if (cfg.tagTitle && req.title.isNotBlank()) tag.setField(FieldKey.TITLE, req.title)
+            if (cfg.tagArtist && req.artist.isNotBlank()) tag.setField(FieldKey.ARTIST, req.artist)
+            if (cfg.tagAlbum && req.album.isNotBlank()) tag.setField(FieldKey.ALBUM, req.album)
+            if (cfg.coverHd) {
+                fetchCover(req.videoId, cfg.coverSquare)?.let { bytes ->
+                    val art = ArtworkFactory.getNew()
+                    art.binaryData = bytes
+                    art.mimeType = "image/jpeg"
+                    try { tag.deleteArtworkField() } catch (_: Exception) { }
+                    tag.setField(art)
+                }
+            }
+            audio.commit()
+        } catch (e: Throwable) {
+            // Sin etiquetas el MP3 sigue siendo válido: se guarda igual.
+            Log.w(TAG, "No se pudieron escribir las etiquetas", e)
+        }
+    }
+
+    /** Miniatura de mayor resolución disponible (maxres > sd > hq), opcionalmente recortada al centro en 1:1. */
+    private fun fetchCover(videoId: String, square: Boolean): ByteArray? {
+        for (name in listOf("maxresdefault", "sddefault", "hqdefault")) {
+            val bytes = try {
+                val r = okhttp3.Request.Builder().url("https://i.ytimg.com/vi/$videoId/$name.jpg").build()
+                AppHttp.client.newCall(r).execute().use { resp ->
+                    if (resp.isSuccessful) resp.body?.bytes() else null
+                }
+            } catch (e: Exception) { null }
+            if (bytes == null || bytes.size < 2000) continue
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+            val out = if (square) {
+                val side = minOf(bmp.width, bmp.height)
+                Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+            } else bmp
+            return ByteArrayOutputStream().use { bos ->
+                out.compress(Bitmap.CompressFormat.JPEG, 95, bos)
+                bos.toByteArray()
+            }
+        }
+        return null
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    //  Destino
+    // ---------------------------------------------------------------------------------------------
+
+    private fun save(ctx: Context, src: File, displayName: String, cfg: YoutubeSettings): String {
+        val resolver = ctx.contentResolver
+        val tree = cfg.treeUri?.let { Uri.parse(it) }
+        if (tree != null) {
+            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mpeg", displayName)
+                ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
+            resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
+            return displayName
+        }
+        val folder = cfg.folderName.trim().trim('/').ifBlank { YoutubeSettings.DEFAULT_FOLDER }
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/$folder")
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw java.io.IOException("MediaStore no creó el archivo")
+        try {
+            resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                ?: throw java.io.IOException("No se pudo escribir el archivo")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+        return "Music/$folder/$displayName"
+    }
+
+    private const val TAG = "YoutubeDownloader"
+}

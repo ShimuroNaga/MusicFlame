@@ -272,83 +272,12 @@ internal fun MainState.MainTopBar() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
 
-                                Box {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .clickable { showSearchModeMenu = true }
-                                            .padding(end = 8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (searchMode == SearchMode.LOCAL) Icons.Filled.PhoneAndroid else Icons.Filled.OndemandVideo,
-                                            contentDescription = stringResource(R.string.main_search_mode),
-                                            modifier = Modifier.size(20.dp),
-                                            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
-                                        )
-                                        Icon(
-                                            Icons.Filled.ArrowDropDown,
-                                            contentDescription = null,
-                                            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-
-                                    DropdownMenu(
-                                        expanded = showSearchModeMenu,
-                                        onDismissRequest = { showSearchModeMenu = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.main_local_device)) },
-                                            leadingIcon = { Icon(Icons.Filled.PhoneAndroid, contentDescription = null) },
-                                            onClick = {
-                                                searchMode = SearchMode.LOCAL
-                                                showSearchModeMenu = false
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("YouTube") },
-                                            leadingIcon = { Icon(Icons.Filled.OndemandVideo, contentDescription = null) },
-                                            onClick = {
-                                                searchMode = SearchMode.YOUTUBE
-                                                showSearchModeMenu = false
-                                            }
-                                        )
-                                    }
-                                }
-
                                 Box(modifier = Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                                    // Autocompletar de YouTube: debounce de 300 ms; no se muestra al elegir una sugerencia.
-                                    var ytSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
-                                    var searchFieldFocused by remember { mutableStateOf(false) }
-                                    var pickedSuggestion by remember { mutableStateOf<String?>(null) }
-                                    LaunchedEffect(searchQuery, searchMode) {
-                                        if (searchMode != SearchMode.YOUTUBE || searchQuery.isBlank() || searchQuery == pickedSuggestion) {
-                                            ytSuggestions = emptyList()
-                                            return@LaunchedEffect
-                                        }
-                                        delay(300)
-                                        ytSuggestions = com.music.musicflame.api.YouTubeSuggestRepository.suggest(searchQuery)
-                                    }
                                     if (searchQuery.isEmpty()) {
-                                        val hintText = if (searchMode == SearchMode.LOCAL) stringResource(R.string.main_search_device_hint) else stringResource(R.string.main_search_youtube_hint)
+                                        val hintText = stringResource(R.string.main_search_device_hint)
                                         Text(hintText, fontSize = 14.sp, color = LocalAppTextColor.current.copy(alpha = 0.5f))
                                     }
-                                    BasicTextField(value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, textStyle = TextStyle(fontSize = 15.sp, color = LocalAppTextColor.current), cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().onFocusChanged { searchFieldFocused = it.isFocused })
-                                    DropdownMenu(
-                                        expanded = searchMode == SearchMode.YOUTUBE && searchFieldFocused && ytSuggestions.isNotEmpty(),
-                                        onDismissRequest = { ytSuggestions = emptyList() },
-                                        properties = PopupProperties(focusable = false) // no le quita el foco/teclado al campo
-                                    ) {
-                                        ytSuggestions.forEach { suggestion ->
-                                            DropdownMenuItem(
-                                                text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                                onClick = {
-                                                    pickedSuggestion = suggestion
-                                                    searchQuery = suggestion // dispara la búsqueda de SongScreen
-                                                    ytSuggestions = emptyList()
-                                                }
-                                            )
-                                        }
-                                    }
+                                    BasicTextField(value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, textStyle = TextStyle(fontSize = 15.sp, color = LocalAppTextColor.current), cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth())
                                 }
 
                                 IconButton(onClick = { if (searchQuery.isNotEmpty()) searchQuery = "" else isSearchActive = false }, modifier = Modifier.size(28.dp)) { Icon(Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp), tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -377,10 +306,10 @@ internal fun MainState.MainTopBar() {
                 },
                 actions = {
                     if (selectedPlaylist == null && selectedAlbum == null && selectedArtist == null && selectedGenre == null && !showSettings && !showTogether && !isSearchActive) {
-                        IconButton(onClick = {
-                            isSearchActive = true
-                            youtubeVideoId = null
-                        }) { Icon(Icons.Filled.Search, stringResource(R.string.main_search)) }
+                        // En la pestaña YouTube la lupa se oculta: esa pantalla tiene su propio buscador.
+                        if (com.music.musicflame.navigation.bottomNavItems[pagerState.currentPage] != com.music.musicflame.navigation.Screen.Youtube) {
+                            IconButton(onClick = { isSearchActive = true }) { Icon(Icons.Filled.Search, stringResource(R.string.main_search)) }
+                        }
 
                         IconButton(onClick = { showTogether = true }) { Icon(Icons.Filled.Groups, stringResource(R.string.main_together)) }
                         IconButton(onClick = {

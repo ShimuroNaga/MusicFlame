@@ -1,0 +1,525 @@
+package com.music.musicflame.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupProperties
+import coil.compose.AsyncImage
+import com.music.musicflame.LocalUseRoundCorners
+import com.music.musicflame.R
+import com.music.musicflame.api.RetrofitClient
+import com.music.musicflame.api.VideoItem
+import com.music.musicflame.api.YouTubeRepository
+import com.music.musicflame.api.YouTubeSuggestRepository
+import com.music.musicflame.api.bestUrl
+import com.music.musicflame.data.YoutubeDownloader
+import com.music.musicflame.data.YoutubeSettings
+import com.music.musicflame.ui.components.SongListSkeleton
+import com.music.musicflame.ui.components.YoutubePlayerScreen
+import com.music.musicflame.ui.theme.LocalAppTextColor
+import kotlinx.coroutines.delay
+
+/** Video de YouTube tal como lo muestra esta pantalla (independiente de Song, que es de la biblioteca local). */
+private data class YtVideo(
+    val videoId: String,
+    val title: String,
+    val channel: String,
+    val channelId: String?,
+    val thumb: String
+)
+
+private fun VideoItem.toYtVideo(untitled: String, unknown: String): YtVideo? {
+    val vid = id?.videoId ?: return null
+    return YtVideo(
+        videoId = vid,
+        title = snippet?.title ?: untitled,
+        channel = snippet?.channelTitle ?: unknown,
+        channelId = snippet?.channelId,
+        thumb = snippet?.thumbnails?.bestUrl() ?: ""
+    )
+}
+
+private fun openExternal(context: android.content.Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) {
+        Toast.makeText(context, url, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** Quita sufijos típicos de canales de música ("- Topic", "VEVO") para proponer un artista limpio. */
+private fun cleanChannel(name: String): String =
+    name.replace(Regex("\\s*-\\s*Topic$", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("VEVO$", RegexOption.IGNORE_CASE), "")
+        .trim()
+
+/** Quita "(Official Video)", "[Lyrics]", etc. del título propuesto. */
+private fun cleanTitle(title: String): String =
+    title.replace(Regex("\\s*[\\[(][^\\])]*(official|oficial|video|lyric|letra|audio|visualizer|hd|4k)[^\\])]*[\\])]", RegexOption.IGNORE_CASE), "")
+        .trim()
+
+/**
+ * Pestaña YouTube (a la derecha de Álbumes): buscador propio con autocompletado, tendencias, ficha del
+ * video con acceso al canal / me gusta / comentarios (se abren en la app de YouTube) y descarga a MP3.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun YoutubeScreen(
+    hasBackgroundImage: Boolean,
+    isActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val untitled = stringResource(R.string.yt_untitled)
+    val unknown = stringResource(R.string.common_unknown)
+    val textColor = LocalAppTextColor.current
+    val cardRadius = if (LocalUseRoundCorners.current) 16.dp else 0.dp
+
+    var query by rememberSaveable { mutableStateOf("") }
+    var trending by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    var trendingLoading by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var fieldFocused by remember { mutableStateOf(false) }
+    var pickedSuggestion by remember { mutableStateOf<String?>(null) }
+
+    var selected by remember { mutableStateOf<YtVideo?>(null) }
+    var downloadTarget by remember { mutableStateOf<YtVideo?>(null) }
+
+    // Tendencias: se cargan al ENTRAR a la pestaña (el pager mantiene las pantallas compuestas).
+    LaunchedEffect(isActive) {
+        if (isActive && trending.isEmpty() && !trendingLoading) {
+            trendingLoading = true
+            try {
+                val response = RetrofitClient.instance.getPopularMusicVideos()
+                trending = response.items.mapNotNull { item ->
+                    val vid = item.id?.videoId ?: (item.id as? String) ?: return@mapNotNull null
+                    YtVideo(
+                        vid,
+                        item.snippet?.title ?: untitled,
+                        item.snippet?.channelTitle ?: unknown,
+                        item.snippet?.channelId,
+                        item.snippet?.thumbnails?.bestUrl() ?: ""
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.e("YOUTUBE_API", "Error al cargar tendencias", e)
+            } finally {
+                trendingLoading = false
+            }
+        }
+    }
+
+    // Búsqueda con debounce (no satura la cuota de la API).
+    LaunchedEffect(query) {
+        if (query.isBlank()) {
+            searching = false; error = null; results = emptyList()
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(500)
+        try {
+            error = null
+            val response = YouTubeRepository.search(query)
+            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
+            android.util.Log.e("YOUTUBE_DEBUG", "Error: ", e)
+        }
+        searching = false
+    }
+
+    // Autocompletar: debounce de 300 ms; no se muestra justo después de elegir una sugerencia.
+    LaunchedEffect(query) {
+        if (query.isBlank() || query == pickedSuggestion) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(300)
+        suggestions = YouTubeSuggestRepository.suggest(query)
+    }
+
+    BackHandler(enabled = isActive && selected != null) { selected = null }
+
+    val list = if (query.isBlank()) trending else results
+    val showSkeleton = searching || (query.isBlank() && trendingLoading && list.isEmpty())
+    val jobs by YoutubeDownloader.jobs.collectAsState()
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // --- Buscador propio ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(if (cardRadius > 0.dp) 24.dp else 0.dp))
+                    .background(if (hasBackgroundImage) Color.Black.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp),
+                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
+                )
+                Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(stringResource(R.string.yt_search_hint), fontSize = 14.sp, color = textColor.copy(alpha = 0.5f))
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 15.sp, color = textColor),
+                        cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
+                    )
+                    DropdownMenu(
+                        expanded = fieldFocused && suggestions.isNotEmpty(),
+                        onDismissRequest = { suggestions = emptyList() },
+                        properties = PopupProperties(focusable = false) // no le quita el foco/teclado al campo
+                    ) {
+                        suggestions.forEach { suggestion ->
+                            DropdownMenuItem(
+                                text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                onClick = {
+                                    pickedSuggestion = suggestion
+                                    query = suggestion
+                                    suggestions = emptyList()
+                                }
+                            )
+                        }
+                    }
+                }
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp),
+                            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // --- Descargas en curso / recientes ---
+            if (jobs.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    jobs.takeLast(3).forEach { job -> DownloadJobCard(job, cardRadius, hasBackgroundImage) }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+
+            // --- Contenido ---
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
+                    error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(error!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                    }
+                    list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Filled.OndemandVideo, contentDescription = null, modifier = Modifier.size(64.dp),
+                                tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                if (query.isBlank()) stringResource(R.string.yt_empty) else stringResource(R.string.yt_no_results),
+                                color = textColor, fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        item {
+                            Text(
+                                if (query.isBlank()) stringResource(R.string.yt_trending) else stringResource(R.string.yt_results),
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                            )
+                        }
+                        items(list, key = { it.videoId }) { video ->
+                            VideoRow(
+                                video = video,
+                                cardRadius = cardRadius,
+                                hasBackgroundImage = hasBackgroundImage,
+                                downloading = jobs.any { it.videoId == video.videoId && it.active },
+                                onClick = { selected = video },
+                                onDownload = { downloadTarget = video }
+                            )
+                        }
+                        item { Spacer(Modifier.height(80.dp)) }
+                    }
+                }
+            }
+        }
+
+        // --- Ficha del video ---
+        selected?.let { video ->
+            VideoDetail(
+                video = video,
+                hasBackgroundImage = hasBackgroundImage,
+                jobs = jobs,
+                onClose = { selected = null },
+                onDownload = { downloadTarget = video }
+            )
+        }
+    }
+
+    downloadTarget?.let { video ->
+        DownloadDialog(video = video, onDismiss = { downloadTarget = null })
+    }
+}
+
+@Composable
+private fun VideoRow(
+    video: YtVideo,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+    downloading: Boolean,
+    onClick: () -> Unit,
+    onDownload: () -> Unit
+) {
+    val textColor = LocalAppTextColor.current
+    Card(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(cardRadius)).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (hasBackgroundImage) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
+            else MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        shape = RoundedCornerShape(cardRadius)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = video.thumb,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.width(96.dp).height(54.dp).clip(RoundedCornerShape(if (cardRadius > 0.dp) 10.dp else 0.dp))
+            )
+            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(video.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(video.channel, fontSize = 13.sp, color = textColor.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (downloading) {
+                CircularProgressIndicator(modifier = Modifier.padding(8.dp).size(22.dp), strokeWidth = 2.dp)
+            } else {
+                IconButton(onClick = onDownload) {
+                    Icon(Icons.Filled.Download, stringResource(R.string.yt_download), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadJobCard(job: YoutubeDownloader.Job, cardRadius: androidx.compose.ui.unit.Dp, hasBackgroundImage: Boolean) {
+    val status = when (job.phase) {
+        YoutubeDownloader.Phase.QUEUED -> stringResource(R.string.yt_dl_queued)
+        YoutubeDownloader.Phase.PREPARING -> stringResource(R.string.yt_dl_preparing)
+        YoutubeDownloader.Phase.DOWNLOADING -> stringResource(R.string.yt_dl_downloading, (job.progress * 100).toInt())
+        YoutubeDownloader.Phase.CONVERTING -> stringResource(R.string.yt_dl_converting)
+        YoutubeDownloader.Phase.SAVING -> stringResource(R.string.yt_dl_saving)
+        YoutubeDownloader.Phase.DONE -> stringResource(R.string.yt_dl_done, job.message ?: "")
+        YoutubeDownloader.Phase.ERROR -> stringResource(R.string.yt_dl_error, job.message ?: "")
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(cardRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = if (job.phase == YoutubeDownloader.Phase.ERROR) MaterialTheme.colorScheme.errorContainer
+            else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (hasBackgroundImage) 0.85f else 1f)
+        )
+    ) {
+        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(job.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(status, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (job.active) {
+                    Spacer(Modifier.height(4.dp))
+                    if (job.phase == YoutubeDownloader.Phase.DOWNLOADING) {
+                        LinearProgressIndicator(progress = { job.progress }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            if (!job.active) {
+                IconButton(onClick = { YoutubeDownloader.dismiss(job.videoId) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoDetail(
+    video: YtVideo,
+    hasBackgroundImage: Boolean,
+    jobs: List<YoutubeDownloader.Job>,
+    onClose: () -> Unit,
+    onDownload: () -> Unit
+) {
+    val context = LocalContext.current
+    val textColor = LocalAppTextColor.current
+    val job = jobs.firstOrNull { it.videoId == video.videoId }
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = if (hasBackgroundImage) Color.Black.copy(alpha = 0.95f) else MaterialTheme.colorScheme.surface
+    ) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.main_close), tint = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            YoutubePlayerScreen(videoId = video.videoId, modifier = Modifier.fillMaxWidth())
+
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    video.title, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    color = if (hasBackgroundImage) Color.White else textColor
+                )
+                Text(video.channel, fontSize = 14.sp, color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.7f))
+
+                // Canal / suscribirse / me gusta / comentar: se abren en YouTube (la app solo tiene permiso de lectura).
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(
+                        onClick = {
+                            openExternal(
+                                context,
+                                if (video.channelId != null) "https://www.youtube.com/channel/${video.channelId}?sub_confirmation=1"
+                                else "https://www.youtube.com/results?search_query=${Uri.encode(video.channel)}"
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Filled.Subscriptions, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.yt_subscribe), fontSize = 12.sp, maxLines = 1)
+                    }
+                    FilledTonalButton(
+                        onClick = { openExternal(context, "https://www.youtube.com/watch?v=${video.videoId}") },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Filled.ThumbUp, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.yt_like), fontSize = 12.sp, maxLines = 1)
+                    }
+                    FilledTonalButton(
+                        onClick = { openExternal(context, "https://www.youtube.com/watch?v=${video.videoId}&lc=") },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Filled.Comment, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.yt_comment), fontSize = 12.sp, maxLines = 1)
+                    }
+                }
+                Text(
+                    stringResource(R.string.yt_opens_in_youtube), fontSize = 11.sp,
+                    color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.55f)
+                )
+
+                Button(
+                    onClick = onDownload,
+                    enabled = job?.active != true,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Download, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.yt_download))
+                }
+                job?.let { DownloadJobCard(it, 16.dp, hasBackgroundImage) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val cfg = remember { YoutubeSettings.get(context) }
+    var title by remember { mutableStateOf(cleanTitle(video.title)) }
+    var artist by remember { mutableStateOf(cleanChannel(video.channel)) }
+    var album by remember { mutableStateOf(cfg.defaultAlbum.ifBlank { "YouTube" }) }
+    var quality by remember { mutableStateOf(cfg.quality) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.yt_dl_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.yt_dl_quality), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    YoutubeSettings.QUALITIES.forEach { q ->
+                        FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text("$q kbps") })
+                    }
+                }
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.yt_dl_field_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(artist, { artist = it }, label = { Text(stringResource(R.string.yt_dl_field_artist)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(album, { album = it }, label = { Text(stringResource(R.string.yt_dl_field_album)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val hit = cfg.excludedWordIn(video.title)
+                if (hit != null) {
+                    Toast.makeText(context, context.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
+                } else {
+                    YoutubeDownloader.enqueue(
+                        context,
+                        YoutubeDownloader.Request(video.videoId, title.ifBlank { video.title }, artist, album, quality)
+                    )
+                    onDismiss()
+                }
+            }) { Text(stringResource(R.string.yt_dl_start)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.yt_cancel)) } }
+    )
+}

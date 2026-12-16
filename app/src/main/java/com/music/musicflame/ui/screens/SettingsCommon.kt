@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.OndemandVideo
 
 /**
  * Colores compartidos de Ajustes. SettingsScreen los calcula una vez y se los
@@ -148,6 +149,7 @@ internal fun settingsAccentFor(key: String): SettingsAccent {
         "Hogar de Shimuro" -> mix(p, t, 0.5f)
         "Canciones" -> s
         "IA" -> mix(t, s, 0.5f)
+        "YouTube" -> mix(e, p, 0.35f)
         "Cuenta" -> mix(s, p, 0.5f)
         "Copia de seguridad" -> mix(p, t, 0.25f)
         "Pagos (opcional)" -> mix(e, t, 0.6f)
@@ -164,6 +166,7 @@ internal fun settingsSectionIcon(key: String): ImageVector = when (key) {
     "Hogar de Shimuro" -> Icons.Filled.Home
     "Canciones" -> Icons.Filled.LibraryMusic
     "IA" -> Icons.Filled.AutoAwesome
+    "YouTube" -> Icons.Filled.OndemandVideo
     "Cuenta" -> Icons.Filled.AccountCircle
     "Copia de seguridad" -> Icons.Filled.Backup
     "Pagos (opcional)" -> Icons.Filled.Favorite

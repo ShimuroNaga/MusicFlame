@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.LocalAlbumArtShape
-import com.music.musicflame.SearchMode
 import com.music.musicflame.data.*
 import com.music.musicflame.ui.components.AlbumArt
 import com.music.musicflame.ui.components.SongListSkeleton
@@ -155,13 +154,8 @@ fun SongsScreen(
     onSongClick: (Song, List<Song>) -> Unit = { _, _ -> },
     hasBackgroundImage: Boolean = false,
     searchQuery: String = "",
-    searchMode: SearchMode = SearchMode.LOCAL,
     selectedSongs: List<Song> = emptyList(),
     onToggleSelection: (Song) -> Unit = {},
-    youtubeRecommendedSongs: List<Song> = emptyList(),
-    // true mientras MainActivity descarga los videos en tendencia / recomendados de YouTube.
-    youtubeRecommendedLoading: Boolean = false,
-    isYoutubeLoggedIn: Boolean = false,
     // --- NUEVOS PARÁMETROS ---
     favoriteIds: Set<Long> = emptySet(),
     onToggleFavorite: (Song) -> Unit = {},
@@ -192,12 +186,6 @@ fun SongsScreen(
     // invalidación intermedia con la lista vacía y parpadeo). LazyColumn lee una sola referencia.
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var displaySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    // true desde que el usuario escribe algo en modo YouTube hasta que llega la respuesta (o
-    // falla). Sirve para mostrar el skeleton en vez de la lista vieja / el spinner.
-    var isSearchingYoutube by remember { mutableStateOf(false) }
 
     val isRefreshing = remember { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
@@ -339,10 +327,8 @@ fun SongsScreen(
 
     // MODO LOCAL: un solo flujo con TODOS los insumos agrupados (orden, lista, texto y FilterState).
     // snapshotFlow solo emite cuando algo cambia de verdad y collectLatest cancela el cálculo anterior,
-    // en vez de relanzar un LaunchedEffect de 11 claves (incluidos songs.size y youtubeRecommendedSongs).
-    LaunchedEffect(searchMode) {
-        if (searchMode == SearchMode.LOCAL) {
-            isSearchingYoutube = false
+    // en vez de relanzar un LaunchedEffect de 11 claves (incluido songs.size).
+    LaunchedEffect(Unit) {
             snapshotFlow {
                 LocalListQuery(
                     sort = sortType.value,
@@ -355,50 +341,6 @@ fun SongsScreen(
                 if (q.text.isNotBlank()) delay(150)
                 displaySongs = withContext(Dispatchers.Default) { sortAndFilterSongs(q) }
             }
-        }
-    }
-
-    // MODO YOUTUBE: depende solo del texto y de los recomendados.
-    LaunchedEffect(searchMode, searchQuery, youtubeRecommendedSongs) {
-        if (searchMode != SearchMode.LOCAL) {
-            // --- BÚSQUEDA EN YOUTUBE ---
-            if (searchQuery.isNotBlank()) {
-                isSearchingYoutube = true
-                delay(500) // Debounce para no saturar la API
-                try {
-                    errorMessage = null
-                    val response = com.music.musicflame.api.YouTubeRepository.search(searchQuery)
-
-                    if (isActive) {
-                        val youtubeSongs = response.items.mapNotNull { item ->
-                            val realVideoId = item.id?.videoId ?: return@mapNotNull null
-                            Song(
-                                id = realVideoId.hashCode().toLong(),
-                                title = item.snippet?.title ?: context.getString(R.string.yt_untitled),
-                                artist = item.snippet?.channelTitle ?: context.getString(R.string.common_unknown),
-                                albumArtUri = item.snippet?.thumbnails?.bestUrl() ?: "",
-                                path = "",
-                                dateAdded = 0L,
-                                duration = 0L,
-                                youtubeVideoId = realVideoId
-                            )
-                        }
-                        displaySongs = youtubeSongs
-                    }
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-
-                    errorMessage = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
-                    android.util.Log.e("YOUTUBE_DEBUG", "Error: ", e)
-                }
-                // Solo se llega aquí si NO se canceló (la cancelación relanza arriba).
-                isSearchingYoutube = false
-            } else {
-                isSearchingYoutube = false
-                // Si la barra de búsqueda está vacía, mostramos los videos base (likes o tendencias)
-                displaySongs = youtubeRecommendedSongs
-            }
-        }
     }
 
     Scaffold(
@@ -410,293 +352,177 @@ fun SongsScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
 
-            if (searchMode == SearchMode.YOUTUBE) {
-                Box(modifier = Modifier.fillMaxSize()) {
-
-                    // Skeleton de videos: mientras se busca lo que escribió el usuario, o mientras
-                    // llegan las tendencias y todavía no hay nada que mostrar.
-                    val showYoutubeSkeleton = isSearchingYoutube ||
-                        (searchQuery.isBlank() && youtubeRecommendedLoading && displaySongs.isEmpty())
-                    if (showYoutubeSkeleton) {
-                        SongListSkeleton(
-                            cardRadius = cardRadius,
-                            artRadius = albumRadius,
-                            hasBackgroundImage = hasBackgroundImage
-                        )
+            // INTERFAZ LOCAL ORIGINAL
+            PullToRefreshBox(
+                isRefreshing = isRefreshing.value,
+                onRefresh = {
+                    scope.launch {
+                        isRefreshing.value = true
+                        delay(800)
+                        refreshSongs()
+                        isRefreshing.value = false
                     }
-
-                    // La "TV" de fondo solo aparece si NO hay videos que mostrar (o hay un error visual)
-                    if (!showYoutubeSkeleton && (displaySongs.isEmpty() || errorMessage != null)) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Filled.OndemandVideo,
-                                    contentDescription = "YouTube Mode",
-                                    modifier = Modifier.size(64.dp),
-                                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                if (errorMessage != null) {
-                                    Text(
-                                        text = errorMessage!!,
-                                        color = Color.Red,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
-                                } else if (searchQuery.isBlank()) {
-                                    Text(
-                                        // El texto cambia dependiendo de si el usuario vinculó su cuenta o no
-                                        text = if (isYoutubeLoggedIn) stringResource(R.string.sg_yt_logged) else stringResource(R.string.sg_yt_trends),
-                                        color = normalTextColor,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.sg_searching, searchQuery),
-                                        color = normalTextColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    CircularProgressIndicator(
-                                        color = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Lista de resultados de YouTube
-                    if (!showYoutubeSkeleton && displaySongs.isNotEmpty()) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            item { Spacer(modifier = Modifier.height(8.dp)) }
-                            items(displaySongs, key = { it.id }, contentType = { "song" }) { song ->
-                                val npColors = if (currentPlayingSongId != null && currentPlayingSongId == song.id) com.music.musicflame.ui.components.nowPlayingCardColors() else null
-                                val rowTextColor = npColors?.content ?: normalTextColor
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(cardRadius))
-                                        .combinedClickable(
-                                            onClick = { onSongClick(song, displaySongs) },
-                                            onLongClick = {}
-                                        ),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = npColors?.container ?: (if (hasBackgroundImage) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f) else MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    ),
-                                    shape = RoundedCornerShape(cardRadius)
-                                ) {
-                                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
-                                        Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                FormatCodeText(
-                                                    rawTitle = song.rawDisplayTitle(),
-                                                    style = TextStyle(
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 16.sp,
-                                                        color = rowTextColor
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            Text(
-                                                text = song.artist,
-                                                fontSize = 13.sp,
-                                                color = rowTextColor.copy(alpha = 0.7f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            item { Spacer(modifier = Modifier.height(80.dp)) }
-                        }
-                    }
-                }
-            } else {
-                // INTERFAZ LOCAL ORIGINAL
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing.value,
-                    onRefresh = {
-                        scope.launch {
-                            isRefreshing.value = true
-                            delay(800)
-                            refreshSongs()
-                            isRefreshing.value = false
-                        }
-                    },
-                    state = pullState,
-                    modifier = Modifier.fillMaxSize(),
-                    indicator = {
-                        PullToRefreshDefaults.Indicator(
-                            state = pullState,
-                            isRefreshing = isRefreshing.value,
-                            color = MaterialTheme.colorScheme.primary,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-                    }
-                ) {
-                    if (displaySongs.isEmpty() && !com.music.musicflame.data.SongLibraryHolder.isLoaded) {
-                        // Primer escaneo de MediaStore en curso: lista vacía NO significa "sin canciones".
-                        SongListSkeleton(
-                            cardRadius = cardRadius,
-                            artRadius = albumRadius,
-                            hasBackgroundImage = hasBackgroundImage
-                        )
-                    } else if (displaySongs.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Filled.MusicNote,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(64.dp),
-                                    tint = normalTextColor.copy(alpha = 0.6f)
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = stringResource(R.string.sg_empty),
-                                    color = normalTextColor,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 32.dp)
-                                )
-                            }
-                        }
-                    }
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        item { Spacer(modifier = Modifier.height(8.dp)) }
-
-                        items(displaySongs, key = { it.id }, contentType = { "song" }) { song ->
-                            val isSelected = selectedSongs.contains(song)
-
-                            val npColors = if (!isSelected && currentPlayingSongId != null && currentPlayingSongId == song.id) com.music.musicflame.ui.components.nowPlayingCardColors() else null
-                            val rowTextColor = npColors?.content ?: normalTextColor
-                            val containerColor = when {
-                                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                                npColors != null -> npColors.container
-                                hasBackgroundImage -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
-                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(cardRadius))
-                                    .combinedClickable(
-                                        onClick = {
-                                            if (isSelectionMode) onToggleSelection(song)
-                                            else onSongClick(song, displaySongs)
-                                        },
-                                        onLongClick = {
-                                            onToggleSelection(song)
-                                        }
-                                    ),
-                                colors = CardDefaults.cardColors(containerColor = containerColor),
-                                elevation = CardDefaults.cardElevation(defaultElevation = if (hasBackgroundImage || isSelected || npColors != null) 0.dp else 4.dp),
-                                shape = RoundedCornerShape(cardRadius)
-                            ) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    // Carátula siempre visible; la selección se nota por el color de la card.
-                                    Box(contentAlignment = Alignment.Center) {
-                                        AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
-                                    }
-
-                                    // --- COLUMNA ACTUALIZADA CON ÍCONO DE DRIVE ---
-                                    Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            FormatCodeText(
-                                                rawTitle = song.rawDisplayTitle(),
-                                                style = TextStyle(
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 16.sp,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor
-                                                ),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f, fill = false)
-                                            )
-
-                                            // Muestra la nube si el nombre de la canción está en Drive
-                                            // Drive guarda el archivo con su nombre real (file.name, con cualquier
-                                            // extensión); antes solo se comparaba por título / "título.mp3", así que
-                                            // las canciones ya subidas con otro nombre/extensión no mostraban la nube.
-                                            val driveName = remember(song.path) { song.path.substringAfterLast('/') }
-                                            if (syncedFileNames.contains(driveName) || syncedFileNames.contains(song.title) || syncedFileNames.contains("${song.title}.mp3")) {
-                                                Spacer(Modifier.width(8.dp))
-                                                Icon(
-                                                    imageVector = Icons.Filled.CloudDone,
-                                                    contentDescription = stringResource(R.string.sg_synced),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = song.artist,
-                                                fontSize = 13.sp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else rowTextColor.copy(alpha = 0.7f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f, fill = false)
-                                            )
-                                            // Letra disponible (encontrada por el escaneo automático o insertada a mano).
-                                            if (lyricsAvailableIds.value.contains(song.id)) {
-                                                Spacer(Modifier.width(4.dp))
-                                                Icon(
-                                                    imageVector = Icons.Filled.Subject,
-                                                    contentDescription = stringResource(R.string.sg_lyrics_available),
-                                                    tint = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor).copy(alpha = 0.5f),
-                                                    modifier = Modifier.size(13.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // --- NUEVO BOTÓN DE FAVORITOS ---
-                                    IconButton(onClick = { onToggleFavorite(song) }) {
-                                        Icon(
-                                            imageVector = if (favoriteIds.contains(song.id)) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                            contentDescription = stringResource(R.string.fp_favorite),
-                                            tint = if (favoriteIds.contains(song.id)) Color(0xFFE91E63) else rowTextColor.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        item { Spacer(modifier = Modifier.height(80.dp)) }
-                    }
-                    ListScrollbar(
-                        listState = listState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .fillMaxHeight()
-                            .padding(vertical = 8.dp, horizontal = 2.dp)
+                },
+                state = pullState,
+                modifier = Modifier.fillMaxSize(),
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullState,
+                        isRefreshing = isRefreshing.value,
+                        color = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
+            ) {
+                if (displaySongs.isEmpty() && !com.music.musicflame.data.SongLibraryHolder.isLoaded) {
+                    // Primer escaneo de MediaStore en curso: lista vacía NO significa "sin canciones".
+                    SongListSkeleton(
+                        cardRadius = cardRadius,
+                        artRadius = albumRadius,
+                        hasBackgroundImage = hasBackgroundImage
+                    )
+                } else if (displaySongs.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Filled.MusicNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(64.dp),
+                                tint = normalTextColor.copy(alpha = 0.6f)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.sg_empty),
+                                color = normalTextColor,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 32.dp)
+                            )
+                        }
+                    }
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    item { Spacer(modifier = Modifier.height(8.dp)) }
+
+                    items(displaySongs, key = { it.id }, contentType = { "song" }) { song ->
+                        val isSelected = selectedSongs.contains(song)
+
+                        val npColors = if (!isSelected && currentPlayingSongId != null && currentPlayingSongId == song.id) com.music.musicflame.ui.components.nowPlayingCardColors() else null
+                        val rowTextColor = npColors?.content ?: normalTextColor
+                        val containerColor = when {
+                            isSelected -> MaterialTheme.colorScheme.primaryContainer
+                            npColors != null -> npColors.container
+                            hasBackgroundImage -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
+                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(cardRadius))
+                                .combinedClickable(
+                                    onClick = {
+                                        if (isSelectionMode) onToggleSelection(song)
+                                        else onSongClick(song, displaySongs)
+                                    },
+                                    onLongClick = {
+                                        onToggleSelection(song)
+                                    }
+                                ),
+                            colors = CardDefaults.cardColors(containerColor = containerColor),
+                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasBackgroundImage || isSelected || npColors != null) 0.dp else 4.dp),
+                            shape = RoundedCornerShape(cardRadius)
+                        ) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                // Carátula siempre visible; la selección se nota por el color de la card.
+                                Box(contentAlignment = Alignment.Center) {
+                                    AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
+                                }
+
+                                // --- COLUMNA ACTUALIZADA CON ÍCONO DE DRIVE ---
+                                Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        FormatCodeText(
+                                            rawTitle = song.rawDisplayTitle(),
+                                            style = TextStyle(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 16.sp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+
+                                        // Muestra la nube si el nombre de la canción está en Drive
+                                        // Drive guarda el archivo con su nombre real (file.name, con cualquier
+                                        // extensión); antes solo se comparaba por título / "título.mp3", así que
+                                        // las canciones ya subidas con otro nombre/extensión no mostraban la nube.
+                                        val driveName = remember(song.path) { song.path.substringAfterLast('/') }
+                                        if (syncedFileNames.contains(driveName) || syncedFileNames.contains(song.title) || syncedFileNames.contains("${song.title}.mp3")) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Icon(
+                                                imageVector = Icons.Filled.CloudDone,
+                                                contentDescription = stringResource(R.string.sg_synced),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = song.artist,
+                                            fontSize = 13.sp,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else rowTextColor.copy(alpha = 0.7f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        // Letra disponible (encontrada por el escaneo automático o insertada a mano).
+                                        if (lyricsAvailableIds.value.contains(song.id)) {
+                                            Spacer(Modifier.width(4.dp))
+                                            Icon(
+                                                imageVector = Icons.Filled.Subject,
+                                                contentDescription = stringResource(R.string.sg_lyrics_available),
+                                                tint = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor).copy(alpha = 0.5f),
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // --- NUEVO BOTÓN DE FAVORITOS ---
+                                IconButton(onClick = { onToggleFavorite(song) }) {
+                                    Icon(
+                                        imageVector = if (favoriteIds.contains(song.id)) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                        contentDescription = stringResource(R.string.fp_favorite),
+                                        tint = if (favoriteIds.contains(song.id)) Color(0xFFE91E63) else rowTextColor.copy(alpha = 0.5f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(modifier = Modifier.height(80.dp)) }
+                }
+                ListScrollbar(
+                    listState = listState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .padding(vertical = 8.dp, horizontal = 2.dp)
+                )
             }
 
             AnimatedVisibility(
-                visible = !isSelectionMode && searchMode == SearchMode.LOCAL && bottomButtonsVisible,
+                visible = !isSelectionMode && bottomButtonsVisible,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()

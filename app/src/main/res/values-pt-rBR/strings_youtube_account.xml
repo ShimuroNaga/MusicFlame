@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yt_for_you">Para você</string>
+    <string name="yt_login_title">Conta do YouTube</string>
+    <string name="yt_login_hint">Entre para ver suas recomendações</string>
+    <string name="yt_feed_error">Não foi possível carregar suas recomendações. Toque para entrar novamente</string>
+    <string name="yt_account_login">Entrar no YouTube</string>
+    <string name="yt_account_logout">Sair do YouTube</string>
+</resources>

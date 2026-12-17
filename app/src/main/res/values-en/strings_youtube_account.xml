@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yt_for_you">For you</string>
+    <string name="yt_login_title">YouTube account</string>
+    <string name="yt_login_hint">Sign in to see your recommendations</string>
+    <string name="yt_feed_error">Couldn\'t load your recommendations. Tap to sign in again</string>
+    <string name="yt_account_login">Sign in to YouTube</string>
+    <string name="yt_account_logout">Sign out of YouTube</string>
+</resources>

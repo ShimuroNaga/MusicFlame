@@ -1,7 +1,5 @@
 package com.music.musicflame.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -21,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
@@ -42,10 +42,12 @@ import com.music.musicflame.api.RetrofitClient
 import com.music.musicflame.api.VideoItem
 import com.music.musicflame.api.YouTubeRepository
 import com.music.musicflame.api.YouTubeSuggestRepository
+import com.music.musicflame.api.YoutubeAccountFeed
 import com.music.musicflame.api.bestUrl
 import com.music.musicflame.data.YoutubeDownloader
 import com.music.musicflame.data.YoutubeSettings
 import com.music.musicflame.ui.components.SongListSkeleton
+import com.music.musicflame.ui.components.YoutubeLoginWebView
 import com.music.musicflame.ui.components.YoutubePlayerScreen
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import kotlinx.coroutines.delay
@@ -70,14 +72,6 @@ private fun VideoItem.toYtVideo(untitled: String, unknown: String): YtVideo? {
     )
 }
 
-private fun openExternal(context: android.content.Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: Exception) {
-        Toast.makeText(context, url, Toast.LENGTH_SHORT).show()
-    }
-}
-
 /** Quita sufijos típicos de canales de música ("- Topic", "VEVO") para proponer un artista limpio. */
 private fun cleanChannel(name: String): String =
     name.replace(Regex("\\s*-\\s*Topic$", RegexOption.IGNORE_CASE), "")
@@ -90,8 +84,8 @@ private fun cleanTitle(title: String): String =
         .trim()
 
 /**
- * Pestaña YouTube (a la derecha de Álbumes): buscador propio con autocompletado, tendencias, ficha del
- * video con acceso al canal / me gusta / comentarios (se abren en la app de YouTube) y descarga a MP3.
+ * Pestaña YouTube (a la derecha de Álbumes): buscador propio con autocompletado, recomendaciones de la
+ * cuenta real de YouTube del usuario (o tendencias si no hay sesión), ficha del video y descarga a MP3.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,8 +111,42 @@ fun YoutubeScreen(
     var fieldFocused by remember { mutableStateOf(false) }
     var pickedSuggestion by remember { mutableStateOf<String?>(null) }
 
+    // Cuenta de YouTube: la sesión vive en las cookies del WebView (ver YoutubeAccountFeed).
+    var loggedIn by remember { mutableStateOf(YoutubeAccountFeed.isLoggedIn()) }
+    var feed by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    var feedContinuation by remember { mutableStateOf<String?>(null) }
+    var feedLoading by remember { mutableStateOf(false) }
+    var feedFailed by remember { mutableStateOf(false) }
+    var showLogin by remember { mutableStateOf(false) }
+    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    var accountMenu by remember { mutableStateOf(false) }
+
     var selected by remember { mutableStateOf<YtVideo?>(null) }
     var downloadTarget by remember { mutableStateOf<YtVideo?>(null) }
+
+    // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña (antes de buscar nada).
+    LaunchedEffect(isActive, loggedIn) {
+        if (!isActive) return@LaunchedEffect
+        loggedIn = YoutubeAccountFeed.isLoggedIn()
+        if (loggedIn && feed.isEmpty() && !feedLoading) {
+            feedLoading = true
+            feedFailed = false
+            try {
+                val page = YoutubeAccountFeed.fetch()
+                feed = page.videos.map { YtVideo(it.videoId, it.title.ifBlank { untitled }, it.channel.ifBlank { unknown }, it.channelId, it.thumb) }
+                feedContinuation = page.continuation
+                avatarUrl = page.avatar ?: avatarUrl
+                if (feed.isEmpty()) feedFailed = true
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
+                feedFailed = true
+                if (e is YoutubeAccountFeed.NotLoggedInException) loggedIn = false
+            } finally {
+                feedLoading = false
+            }
+        }
+    }
 
     // Tendencias: se cargan al ENTRAR a la pestaña (el pager mantiene las pantallas compuestas).
     LaunchedEffect(isActive) {
@@ -177,8 +205,9 @@ fun YoutubeScreen(
 
     BackHandler(enabled = isActive && selected != null) { selected = null }
 
-    val list = if (query.isBlank()) trending else results
-    val showSkeleton = searching || (query.isBlank() && trendingLoading && list.isEmpty())
+    val showingFeed = query.isBlank() && loggedIn && feed.isNotEmpty()
+    val list = if (query.isBlank()) (if (showingFeed) feed else trending) else results
+    val showSkeleton = searching || (query.isBlank() && (feedLoading || trendingLoading) && list.isEmpty())
     val jobs by YoutubeDownloader.jobs.collectAsState()
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -237,6 +266,43 @@ fun YoutubeScreen(
                         )
                     }
                 }
+                Box {
+                    IconButton(
+                        onClick = { if (loggedIn) accountMenu = true else showLogin = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        if (loggedIn && avatarUrl != null) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = stringResource(R.string.yt_account_logout),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(26.dp).clip(CircleShape)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.AccountCircle,
+                                stringResource(if (loggedIn) R.string.yt_account_logout else R.string.yt_account_login),
+                                modifier = Modifier.size(24.dp),
+                                tint = if (loggedIn) MaterialTheme.colorScheme.primary
+                                else if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    DropdownMenu(expanded = accountMenu, onDismissRequest = { accountMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.yt_account_logout)) },
+                            onClick = {
+                                accountMenu = false
+                                YoutubeAccountFeed.logout()
+                                loggedIn = false
+                                feed = emptyList()
+                                feedContinuation = null
+                                feedFailed = false
+                                avatarUrl = null
+                            }
+                        )
+                    }
+                }
             }
 
             // --- Descargas en curso / recientes ---
@@ -268,15 +334,45 @@ fun YoutubeScreen(
                                 if (query.isBlank()) stringResource(R.string.yt_empty) else stringResource(R.string.yt_no_results),
                                 color = textColor, fontWeight = FontWeight.Medium
                             )
+                            if (query.isBlank() && (!loggedIn || feedFailed)) {
+                                Spacer(Modifier.height(16.dp))
+                                FilledTonalButton(onClick = { showLogin = true }) {
+                                    Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
+                                        fontSize = 13.sp, textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
                         }
                     }
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        if (query.isBlank() && !showingFeed) {
+                            item {
+                                FilledTonalButton(
+                                    onClick = { showLogin = true },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                ) {
+                                    Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
+                                        fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                         item {
                             Text(
-                                if (query.isBlank()) stringResource(R.string.yt_trending) else stringResource(R.string.yt_results),
+                                when {
+                                    query.isNotBlank() -> stringResource(R.string.yt_results)
+                                    showingFeed -> stringResource(R.string.yt_for_you)
+                                    else -> stringResource(R.string.yt_trending)
+                                },
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                 color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 4.dp)
                             )
@@ -291,6 +387,32 @@ fun YoutubeScreen(
                                 onDownload = { downloadTarget = video }
                             )
                         }
+                        if (showingFeed && feedContinuation != null) {
+                            item(key = "feed_more") {
+                                LaunchedEffect(feedContinuation) {
+                                    val token = feedContinuation ?: return@LaunchedEffect
+                                    if (feedLoading) return@LaunchedEffect
+                                    feedLoading = true
+                                    try {
+                                        val page = YoutubeAccountFeed.fetch(token)
+                                        val known = feed.map { it.videoId }.toHashSet()
+                                        feed = feed + page.videos
+                                            .filter { it.videoId !in known }
+                                            .map { YtVideo(it.videoId, it.title.ifBlank { untitled }, it.channel.ifBlank { unknown }, it.channelId, it.thumb) }
+                                        feedContinuation = page.continuation
+                                    } catch (e: Exception) {
+                                        if (e is kotlinx.coroutines.CancellationException) throw e
+                                        android.util.Log.e("YOUTUBE_FEED", "Error al cargar más", e)
+                                        feedContinuation = null
+                                    } finally {
+                                        feedLoading = false
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                }
+                            }
+                        }
                         item { Spacer(Modifier.height(80.dp)) }
                     }
                 }
@@ -298,6 +420,18 @@ fun YoutubeScreen(
         }
 
         // --- Ficha del video ---
+        if (showLogin) {
+            YoutubeLoginWebView(
+                onLoggedIn = {
+                    showLogin = false
+                    feed = emptyList()
+                    feedContinuation = null
+                    loggedIn = true
+                },
+                onClose = { showLogin = false }
+            )
+        }
+
         selected?.let { video ->
             VideoDetail(
                 video = video,
@@ -403,7 +537,6 @@ private fun VideoDetail(
     onClose: () -> Unit,
     onDownload: () -> Unit
 ) {
-    val context = LocalContext.current
     val textColor = LocalAppTextColor.current
     val job = jobs.firstOrNull { it.videoId == video.videoId }
     Surface(
@@ -424,47 +557,6 @@ private fun VideoDetail(
                     color = if (hasBackgroundImage) Color.White else textColor
                 )
                 Text(video.channel, fontSize = 14.sp, color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.7f))
-
-                // Canal / suscribirse / me gusta / comentar: se abren en YouTube (la app solo tiene permiso de lectura).
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilledTonalButton(
-                        onClick = {
-                            openExternal(
-                                context,
-                                if (video.channelId != null) "https://www.youtube.com/channel/${video.channelId}?sub_confirmation=1"
-                                else "https://www.youtube.com/results?search_query=${Uri.encode(video.channel)}"
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Icon(Icons.Filled.Subscriptions, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.yt_subscribe), fontSize = 12.sp, maxLines = 1)
-                    }
-                    FilledTonalButton(
-                        onClick = { openExternal(context, "https://www.youtube.com/watch?v=${video.videoId}") },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Icon(Icons.Filled.ThumbUp, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.yt_like), fontSize = 12.sp, maxLines = 1)
-                    }
-                    FilledTonalButton(
-                        onClick = { openExternal(context, "https://www.youtube.com/watch?v=${video.videoId}&lc=") },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Icon(Icons.Filled.Comment, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.yt_comment), fontSize = 12.sp, maxLines = 1)
-                    }
-                }
-                Text(
-                    stringResource(R.string.yt_opens_in_youtube), fontSize = 11.sp,
-                    color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.55f)
-                )
 
                 Button(
                     onClick = onDownload,

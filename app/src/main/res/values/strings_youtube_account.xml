@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yt_for_you">Para ti</string>
+    <string name="yt_login_title">Cuenta de YouTube</string>
+    <string name="yt_login_hint">Inicia sesión para ver tus recomendaciones</string>
+    <string name="yt_feed_error">No se pudieron cargar tus recomendaciones. Toca para iniciar sesión de nuevo</string>
+    <string name="yt_account_login">Iniciar sesión en YouTube</string>
+    <string name="yt_account_logout">Cerrar sesión de YouTube</string>
+</resources>

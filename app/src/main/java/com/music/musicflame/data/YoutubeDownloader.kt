@@ -155,8 +155,9 @@ object YoutubeDownloader {
 
             val safe = "${req.artist} - ${req.title}".trim(' ', '-').ifBlank { id }
                 .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
-            val savedAs = save(ctx, mp3, "$safe.mp3", cfg)
-            set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = savedAs) }
+            val saved = save(ctx, mp3, "$safe.mp3", cfg)
+            YoutubeDownloads.record(ctx, id, saved.uri)
+            set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = saved.label) }
         } finally {
             work.deleteRecursively()
         }
@@ -216,7 +217,9 @@ object YoutubeDownloader {
     //  Destino
     // ---------------------------------------------------------------------------------------------
 
-    private fun save(ctx: Context, src: File, displayName: String, cfg: YoutubeSettings): String {
+    private class Saved(val label: String, val uri: String)
+
+    private fun save(ctx: Context, src: File, displayName: String, cfg: YoutubeSettings): Saved {
         val resolver = ctx.contentResolver
         val tree = cfg.treeUri?.let { Uri.parse(it) }
         if (tree != null) {
@@ -225,7 +228,7 @@ object YoutubeDownloader {
                 ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
             resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
-            return displayName
+            return Saved(displayName, doc.toString())
         }
         val folder = cfg.folderName.trim().trim('/').ifBlank { YoutubeSettings.DEFAULT_FOLDER }
         val values = ContentValues().apply {
@@ -244,7 +247,7 @@ object YoutubeDownloader {
             resolver.delete(uri, null, null)
             throw e
         }
-        return "Music/$folder/$displayName"
+        return Saved("Music/$folder/$displayName", uri.toString())
     }
 
     private const val TAG = "YoutubeDownloader"

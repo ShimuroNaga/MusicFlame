@@ -160,7 +160,19 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
 
                     Screen.Youtube -> YoutubeScreen(
                         hasBackgroundImage = hasBackgroundImage,
-                        isActive = pagerState.settledPage == page && !showSettings && !showTogether
+                        isActive = pagerState.settledPage == page && !showSettings && !showTogether,
+                        onPlayDownloaded = { title, artist, durationMs, uri ->
+                            val song = Song(
+                                id = MainActivity.EXTERNAL_SONG_ID_BASE - kotlin.math.abs(uri.hashCode().toLong()),
+                                title = title,
+                                artist = artist,
+                                album = "YouTube",
+                                duration = durationMs,
+                                path = uri
+                            )
+                            songList = listOf(song)
+                            playerManager.playSong(song, listOf(song))
+                        }
                     )
 
                     Screen.Playlists -> if (selectedPlaylist != null) {

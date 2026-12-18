@@ -53,6 +53,7 @@ import com.music.musicflame.api.bestUrl
 import com.music.musicflame.api.isoDurationSeconds
 import com.music.musicflame.api.isoToMillis
 import com.music.musicflame.data.YoutubeDownloader
+import com.music.musicflame.data.YoutubeDownloads
 import com.music.musicflame.data.YoutubeSettings
 import com.music.musicflame.ui.components.SongListSkeleton
 import com.music.musicflame.ui.components.YoutubeLoginWebView
@@ -138,9 +139,24 @@ private fun cleanTitle(title: String): String =
 fun YoutubeScreen(
     hasBackgroundImage: Boolean,
     isActive: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Reproduce el MP3 ya descargado con el reproductor de la app: (título, artista, duración en ms, uri). */
+    onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit = { _, _, _, _ -> }
 ) {
     val context = LocalContext.current
+    remember { YoutubeDownloads.init(context); true }
+    val downloaded by YoutubeDownloads.map.collectAsState()
+    val playDownloaded: (YtVideo) -> Unit = { v ->
+        val uri = downloaded[v.videoId]
+        if (uri != null) {
+            if (YoutubeDownloads.isAvailable(context, uri)) {
+                onPlayDownloaded(cleanTitle(v.title), cleanChannel(v.channel), (v.durationSec ?: 0L) * 1000L, uri)
+            } else {
+                YoutubeDownloads.forget(context, v.videoId)
+                Toast.makeText(context, context.getString(R.string.yt_downloaded_missing), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val untitled = stringResource(R.string.yt_untitled)
     val unknown = stringResource(R.string.common_unknown)
     val textColor = LocalAppTextColor.current
@@ -519,8 +535,10 @@ fun YoutubeScreen(
                                 cardRadius = cardRadius,
                                 hasBackgroundImage = hasBackgroundImage,
                                 downloading = jobs.any { it.videoId == video.videoId && it.active },
+                                downloaded = downloaded.containsKey(video.videoId),
                                 onClick = { selected = video },
-                                onDownload = { downloadTarget = video }
+                                onDownload = { downloadTarget = video },
+                                onPlay = { playDownloaded(video) }
                             )
                         }
                         if (showingFeed && feedContinuation != null) {
@@ -575,8 +593,10 @@ fun YoutubeScreen(
                 video = video,
                 hasBackgroundImage = hasBackgroundImage,
                 jobs = jobs,
+                downloaded = downloaded.containsKey(video.videoId),
                 onClose = { selected = null },
-                onDownload = { downloadTarget = video }
+                onDownload = { downloadTarget = video },
+                onPlay = { playDownloaded(video) }
             )
         }
     }
@@ -592,8 +612,10 @@ private fun VideoRow(
     cardRadius: androidx.compose.ui.unit.Dp,
     hasBackgroundImage: Boolean,
     downloading: Boolean,
+    downloaded: Boolean,
     onClick: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onPlay: () -> Unit
 ) {
     val textColor = LocalAppTextColor.current
     Card(
@@ -614,6 +636,20 @@ private fun VideoRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize()
                 )
+                if (downloaded) {
+                    Icon(
+                        Icons.Filled.CheckCircle,
+                        contentDescription = stringResource(R.string.yt_downloaded),
+                        tint = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(3.dp)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .padding(1.dp)
+                    )
+                }
                 if (!durationLabel.isNullOrBlank()) {
                     Text(
                         durationLabel,
@@ -638,12 +674,22 @@ private fun VideoRow(
                 val timePart = video.publishedText
                     ?: video.publishedMillis?.let { formatTimeAgo(it) }
                 val meta = listOfNotNull(viewsPart, timePart).joinToString(" · ")
-                if (meta.isNotBlank()) {
+                if (downloaded) {
+                    Text(
+                        stringResource(R.string.yt_downloaded),
+                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary, maxLines = 1
+                    )
+                } else if (meta.isNotBlank()) {
                     Text(meta, fontSize = 12.sp, color = textColor.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (downloading) {
                 CircularProgressIndicator(modifier = Modifier.padding(8.dp).size(22.dp), strokeWidth = 2.dp)
+            } else if (downloaded) {
+                FilledIconButton(onClick = onPlay) {
+                    Icon(Icons.Filled.PlayArrow, stringResource(R.string.yt_play_downloaded))
+                }
             } else {
                 IconButton(onClick = onDownload) {
                     Icon(Icons.Filled.Download, stringResource(R.string.yt_download), tint = MaterialTheme.colorScheme.primary)
@@ -699,8 +745,10 @@ private fun VideoDetail(
     video: YtVideo,
     hasBackgroundImage: Boolean,
     jobs: List<YoutubeDownloader.Job>,
+    downloaded: Boolean,
     onClose: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onPlay: () -> Unit
 ) {
     val textColor = LocalAppTextColor.current
     val job = jobs.firstOrNull { it.videoId == video.videoId }
@@ -723,14 +771,31 @@ private fun VideoDetail(
                 )
                 Text(video.channel, fontSize = 14.sp, color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.7f))
 
-                Button(
-                    onClick = onDownload,
-                    enabled = job?.active != true,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.Download, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.yt_download))
+                if (downloaded) {
+                    Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.PlayArrow, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.yt_play_downloaded))
+                    }
+                    OutlinedButton(
+                        onClick = onDownload,
+                        enabled = job?.active != true,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Download, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.yt_download))
+                    }
+                } else {
+                    Button(
+                        onClick = onDownload,
+                        enabled = job?.active != true,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Download, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.yt_download))
+                    }
                 }
                 job?.let { DownloadJobCard(it, 16.dp, hasBackgroundImage) }
             }

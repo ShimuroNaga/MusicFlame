@@ -8,4 +8,7 @@
     <string name="yt_account_logout">Cerrar sesión de YouTube</string>
     <string name="yt_refresh_error">No se pudo actualizar. Revisa tu conexión</string>
     <string name="yt_views">%1$s vistas</string>
+    <string name="yt_downloaded">Descargada</string>
+    <string name="yt_play_downloaded">Reproducir</string>
+    <string name="yt_downloaded_missing">El archivo ya no está en tu dispositivo. Vuelve a descargarlo</string>
 </resources>

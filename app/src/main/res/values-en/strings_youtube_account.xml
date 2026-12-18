@@ -8,4 +8,7 @@
     <string name="yt_account_logout">Sign out of YouTube</string>
     <string name="yt_refresh_error">Couldn\'t refresh. Check your connection</string>
     <string name="yt_views">%1$s views</string>
+    <string name="yt_downloaded">Downloaded</string>
+    <string name="yt_play_downloaded">Play</string>
+    <string name="yt_downloaded_missing">The file is no longer on your device. Download it again</string>
 </resources>

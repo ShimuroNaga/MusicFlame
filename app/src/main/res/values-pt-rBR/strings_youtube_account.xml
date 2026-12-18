@@ -8,4 +8,7 @@
     <string name="yt_account_logout">Sair do YouTube</string>
     <string name="yt_refresh_error">Não foi possível atualizar. Verifique sua conexão</string>
     <string name="yt_views">%1$s visualizações</string>
+    <string name="yt_downloaded">Baixada</string>
+    <string name="yt_play_downloaded">Reproduzir</string>
+    <string name="yt_downloaded_missing">O arquivo não está mais no seu dispositivo. Baixe novamente</string>
 </resources>

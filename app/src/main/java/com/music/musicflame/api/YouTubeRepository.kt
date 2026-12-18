@@ -37,4 +37,50 @@ object YouTubeRepository {
         synchronized(cache) { cache[key] = Entry(now, response) }
         return response
     }
+
+    // ---------- Detalles (duración, vistas, fecha de publicación) ----------
+
+    private const val DETAILS_MAX = 300
+    private const val DETAILS_TTL_MS = 6 * 60 * 60_000L
+
+    private class DetailsEntry(val at: Long, val item: VideoDetailsItem)
+
+    private val detailsCache = object : LinkedHashMap<String, DetailsEntry>(DETAILS_MAX, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DetailsEntry>?): Boolean = size > DETAILS_MAX
+    }
+
+    /**
+     * Detalles de los videos [ids] en UNA sola llamada a videos.list (1 unidad de cuota), con caché de 6 h.
+     * search.list no trae duración ni vistas, así que las tarjetas de búsqueda los piden aquí. Si falla,
+     * devuelve lo que haya en caché: las tarjetas se muestran igual, solo sin esos datos.
+     */
+    suspend fun details(ids: List<String>): Map<String, VideoDetailsItem> {
+        val wanted = ids.filter { it.isNotBlank() }.distinct()
+        if (wanted.isEmpty()) return emptyMap()
+        val now = SystemClock.elapsedRealtime()
+        val out = HashMap<String, VideoDetailsItem>()
+        val missing = ArrayList<String>()
+        synchronized(detailsCache) {
+            for (id in wanted) {
+                val hit = detailsCache[id]?.takeIf { now - it.at < DETAILS_TTL_MS }
+                if (hit != null) out[id] = hit.item else missing.add(id)
+            }
+        }
+        for (chunk in missing.chunked(50)) {
+            try {
+                val resp = RetrofitClient.instance.getVideosDetails(ids = chunk.joinToString(","))
+                synchronized(detailsCache) {
+                    resp.items.forEach { item ->
+                        val id = item.id ?: return@forEach
+                        detailsCache[id] = DetailsEntry(now, item)
+                        out[id] = item
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.w("YOUTUBE_API", "No se pudieron cargar los detalles", e)
+            }
+        }
+        return out
+    }
 }

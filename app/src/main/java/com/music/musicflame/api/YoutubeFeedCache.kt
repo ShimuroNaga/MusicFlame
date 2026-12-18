@@ -35,7 +35,10 @@ object YoutubeFeedCache {
                         title = o.optString("title"),
                         channel = o.optString("channel"),
                         channelId = o.optString("channelId").ifBlank { null },
-                        thumb = o.optString("thumb")
+                        thumb = o.optString("thumb"),
+                        durationText = o.optString("duration"),
+                        viewsText = o.optString("views"),
+                        publishedText = o.optString("published")
                     )
                 )
             }
@@ -58,6 +61,9 @@ object YoutubeFeedCache {
                         .put("channel", v.channel)
                         .put("channelId", v.channelId ?: "")
                         .put("thumb", v.thumb)
+                        .put("duration", v.durationText)
+                        .put("views", v.viewsText)
+                        .put("published", v.publishedText)
                 )
             }
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

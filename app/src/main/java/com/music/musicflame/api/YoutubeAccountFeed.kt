@@ -29,7 +29,11 @@ object YoutubeAccountFeed {
         val title: String,
         val channel: String,
         val channelId: String?,
-        val thumb: String
+        val thumb: String,
+        /** Textos ya localizados por YouTube ("3:45", "1,2 M de vistas", "hace 3 días"); vacíos si no vinieron. */
+        val durationText: String = "",
+        val viewsText: String = "",
+        val publishedText: String = ""
     )
 
     data class Page(val videos: List<FeedVideo>, val continuation: String?, val avatar: String? = null)
@@ -179,12 +183,24 @@ object YoutubeAccountFeed {
         val channelId = owner?.optJSONArray("runs")?.optJSONObject(0)
             ?.path("navigationEndpoint", "browseEndpoint")?.optString("browseId")?.ifBlank { null }
         val thumbs = o.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        // Duración: lengthText, o la insignia de tiempo sobre la miniatura (los directos no tienen).
+        var duration = text(o.optJSONObject("lengthText"))
+        if (duration.isBlank()) {
+            val overlays = o.optJSONArray("thumbnailOverlays")
+            if (overlays != null) for (i in 0 until overlays.length()) {
+                val t = overlays.optJSONObject(i)?.path("thumbnailOverlayTimeStatusRenderer")?.optJSONObject("text")
+                if (t != null) { duration = text(t); break }
+            }
+        }
         return FeedVideo(
             videoId = id,
             title = text(o.optJSONObject("title")),
             channel = text(owner),
             channelId = channelId,
-            thumb = thumbs?.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+            thumb = thumbs?.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty(),
+            durationText = duration,
+            viewsText = text(o.optJSONObject("viewCountText")),
+            publishedText = text(o.optJSONObject("publishedTimeText"))
         )
     }
 
@@ -201,12 +217,38 @@ object YoutubeAccountFeed {
         val channelId = meta.path("image", "decoratedAvatarViewModel", "rendererContext", "commandContext", "onTap", "innertubeCommand", "browseEndpoint")
             ?.optString("browseId")?.ifBlank { null }
         val sources = o.path("contentImage", "thumbnailViewModel", "image")?.optJSONArray("sources")
+
+        // Filas de metadatos: la 0 trae el canal; la siguiente, [vistas, tiempo]. Se lee de forma defensiva
+        // porque YouTube cambia este árbol con frecuencia.
+        val rows = meta.path("metadata", "contentMetadataViewModel")?.optJSONArray("metadataRows")
+        val extra = ArrayList<String>()
+        if (rows != null) for (r in 1 until rows.length()) {
+            val parts = rows.optJSONObject(r)?.optJSONArray("metadataParts") ?: continue
+            for (p in 0 until parts.length()) {
+                val s = parts.optJSONObject(p)?.path("text")?.optString("content").orEmpty()
+                if (s.isNotBlank()) extra.add(s)
+            }
+        }
+
+        // Duración: insignia en la esquina de la miniatura.
+        var duration = ""
+        val overlays = o.path("contentImage", "thumbnailViewModel")?.optJSONArray("overlays")
+        if (overlays != null) outer@ for (i in 0 until overlays.length()) {
+            val badges = overlays.optJSONObject(i)?.path("thumbnailBottomOverlayViewModel")?.optJSONArray("badges") ?: continue
+            for (b in 0 until badges.length()) {
+                val s = badges.optJSONObject(b)?.path("thumbnailBadgeViewModel")?.optString("text").orEmpty()
+                if (s.isNotBlank()) { duration = s; break@outer }
+            }
+        }
         return FeedVideo(
             videoId = id,
             title = title,
             channel = channel,
             channelId = channelId,
-            thumb = sources?.optJSONObject(sources.length() - 1)?.optString("url").orEmpty()
+            thumb = sources?.optJSONObject(sources.length() - 1)?.optString("url").orEmpty(),
+            durationText = duration,
+            viewsText = extra.getOrNull(0).orEmpty(),
+            publishedText = extra.getOrNull(1).orEmpty()
         )
     }
 

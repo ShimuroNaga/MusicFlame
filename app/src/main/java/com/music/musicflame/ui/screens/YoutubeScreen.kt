@@ -43,12 +43,15 @@ import coil.compose.AsyncImage
 import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.R
 import com.music.musicflame.api.RetrofitClient
+import com.music.musicflame.api.VideoDetailsItem
 import com.music.musicflame.api.VideoItem
 import com.music.musicflame.api.YouTubeRepository
 import com.music.musicflame.api.YouTubeSuggestRepository
 import com.music.musicflame.api.YoutubeAccountFeed
 import com.music.musicflame.api.YoutubeFeedCache
 import com.music.musicflame.api.bestUrl
+import com.music.musicflame.api.isoDurationSeconds
+import com.music.musicflame.api.isoToMillis
 import com.music.musicflame.data.YoutubeDownloader
 import com.music.musicflame.data.YoutubeSettings
 import com.music.musicflame.ui.components.SongListSkeleton
@@ -64,22 +67,56 @@ private data class YtVideo(
     val title: String,
     val channel: String,
     val channelId: String?,
-    val thumb: String
+    val thumb: String,
+    // Datos de la tarjeta. De la API de YouTube llegan crudos (se formatean al dibujar, según el idioma);
+    // del feed de la cuenta llegan ya como texto localizado por YouTube.
+    val durationSec: Long? = null,
+    val views: Long? = null,
+    val publishedMillis: Long? = null,
+    val durationText: String? = null,
+    val viewsText: String? = null,
+    val publishedText: String? = null
 )
 
-private fun VideoItem.toYtVideo(untitled: String, unknown: String): YtVideo? {
+private fun VideoItem.toYtVideo(untitled: String, unknown: String, details: Map<String, VideoDetailsItem>): YtVideo? {
     val vid = id?.videoId ?: return null
+    val d = details[vid]
     return YtVideo(
         videoId = vid,
         title = snippet?.title ?: untitled,
         channel = snippet?.channelTitle ?: unknown,
         channelId = snippet?.channelId,
-        thumb = snippet?.thumbnails?.bestUrl() ?: ""
+        thumb = snippet?.thumbnails?.bestUrl() ?: "",
+        durationSec = d?.contentDetails?.duration.isoDurationSeconds(),
+        views = d?.statistics?.viewCount?.toLongOrNull(),
+        publishedMillis = d?.snippet?.publishedAt.isoToMillis()
     )
 }
 
-private fun YoutubeAccountFeed.FeedVideo.toYt(untitled: String, unknown: String) =
-    YtVideo(videoId, title.ifBlank { untitled }, channel.ifBlank { unknown }, channelId, thumb)
+private fun VideoDetailsItem.toYtVideo(untitled: String, unknown: String): YtVideo? {
+    val vid = id ?: return null
+    return YtVideo(
+        videoId = vid,
+        title = snippet?.title ?: untitled,
+        channel = snippet?.channelTitle ?: unknown,
+        channelId = snippet?.channelId,
+        thumb = snippet?.thumbnails?.bestUrl() ?: "",
+        durationSec = contentDetails?.duration.isoDurationSeconds(),
+        views = statistics?.viewCount?.toLongOrNull(),
+        publishedMillis = snippet?.publishedAt.isoToMillis()
+    )
+}
+
+private fun YoutubeAccountFeed.FeedVideo.toYt(untitled: String, unknown: String) = YtVideo(
+    videoId = videoId,
+    title = title.ifBlank { untitled },
+    channel = channel.ifBlank { unknown },
+    channelId = channelId,
+    thumb = thumb,
+    durationText = durationText.ifBlank { null },
+    viewsText = viewsText.ifBlank { null },
+    publishedText = publishedText.ifBlank { null }
+)
 
 /** Quita sufijos típicos de canales de música ("- Topic", "VEVO") para proponer un artista limpio. */
 private fun cleanChannel(name: String): String =
@@ -183,16 +220,7 @@ fun YoutubeScreen(
         trendingLoading = true
         try {
             val response = RetrofitClient.instance.getPopularMusicVideos()
-            val fresh = response.items.mapNotNull { item ->
-                val vid = item.id?.videoId ?: (item.id as? String) ?: return@mapNotNull null
-                YtVideo(
-                    vid,
-                    item.snippet?.title ?: untitled,
-                    item.snippet?.channelTitle ?: unknown,
-                    item.snippet?.channelId,
-                    item.snippet?.thumbnails?.bestUrl() ?: ""
-                )
-            }
+            val fresh = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
             if (fresh.isEmpty()) return false
             trending = fresh
             return true
@@ -210,8 +238,9 @@ fun YoutubeScreen(
         val q = query
         return try {
             val response = YouTubeRepository.search(q)
+            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
             if (q == query) {
-                results = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+                results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
                 error = null
             }
             true
@@ -246,7 +275,9 @@ fun YoutubeScreen(
         try {
             error = null
             val response = YouTubeRepository.search(query)
-            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+            // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
+            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
+            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
@@ -503,7 +534,7 @@ fun YoutubeScreen(
                                         val known = feed.map { it.videoId }.toHashSet()
                                         feed = feed + page.videos
                                             .filter { it.videoId !in known }
-                                            .map { YtVideo(it.videoId, it.title.ifBlank { untitled }, it.channel.ifBlank { unknown }, it.channelId, it.thumb) }
+                                            .map { it.toYt(untitled, unknown) }
                                         feedContinuation = page.continuation
                                     } catch (e: Exception) {
                                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -574,15 +605,42 @@ private fun VideoRow(
         shape = RoundedCornerShape(cardRadius)
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = video.thumb,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.width(96.dp).height(54.dp).clip(RoundedCornerShape(if (cardRadius > 0.dp) 10.dp else 0.dp))
-            )
+            val thumbShape = RoundedCornerShape(if (cardRadius > 0.dp) 10.dp else 0.dp)
+            val durationLabel = video.durationText ?: video.durationSec?.let { formatVideoDuration(it) }
+            Box(modifier = Modifier.width(96.dp).height(54.dp).clip(thumbShape)) {
+                AsyncImage(
+                    model = video.thumb,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                if (!durationLabel.isNullOrBlank()) {
+                    Text(
+                        durationLabel,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(3.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.78f))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
+            }
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(video.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(video.channel, fontSize = 13.sp, color = textColor.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val viewsPart = video.viewsText
+                    ?: video.views?.let { stringResource(R.string.yt_views, formatCompactCount(it)) }
+                val timePart = video.publishedText
+                    ?: video.publishedMillis?.let { formatTimeAgo(it) }
+                val meta = listOfNotNull(viewsPart, timePart).joinToString(" · ")
+                if (meta.isNotBlank()) {
+                    Text(meta, fontSize = 12.sp, color = textColor.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (downloading) {
                 CircularProgressIndicator(modifier = Modifier.padding(8.dp).size(22.dp), strokeWidth = 2.dp)

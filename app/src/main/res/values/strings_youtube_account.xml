@@ -7,4 +7,5 @@
     <string name="yt_account_login">Iniciar sesión en YouTube</string>
     <string name="yt_account_logout">Cerrar sesión de YouTube</string>
     <string name="yt_refresh_error">No se pudo actualizar. Revisa tu conexión</string>
+    <string name="yt_views">%1$s vistas</string>
 </resources>

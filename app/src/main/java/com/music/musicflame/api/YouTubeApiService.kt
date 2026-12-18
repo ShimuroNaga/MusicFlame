@@ -23,12 +23,21 @@ interface YouTubeApiService {
     // 2. Tendencias de música (Plan B: cuando NO hay cuenta)
     @GET("videos")
     suspend fun getPopularMusicVideos(
-        @Query("part") part: String = "snippet",
+        @Query("part") part: String = "snippet,contentDetails,statistics",
         @Query("chart") chart: String = "mostPopular",
         @Query("videoCategoryId") videoCategoryId: String = "10",
         @Query("maxResults") maxResults: Int = 10,
         @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
-    ): YouTubeResponse
+    ): VideoDetailsResponse
+
+    // 2b. Detalles (duración, vistas, fecha) de hasta 50 videos por ID: cuesta 1 unidad de cuota por llamada
+    @GET("videos")
+    suspend fun getVideosDetails(
+        @Query("id") ids: String,
+        @Query("part") part: String = "snippet,contentDetails,statistics",
+        @Query("maxResults") maxResults: Int = 50,
+        @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
+    ): VideoDetailsResponse
 
     // 3. Videos que le gustan al usuario (Plan A: cuando SÍ hay cuenta)
     @GET("videos")

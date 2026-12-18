@@ -479,4 +479,25 @@
     <string name="set_yt_tag_album">Álbum</string>
     <string name="set_yt_default_album">Álbum por defecto (vacío = YouTube)</string>
     <string name="set_yt_note">Descargar desde YouTube puede ir contra sus términos de servicio. Úsalo solo con contenido que tengas derecho a copiar.</string>
+    <!-- Modo YouTube / YouTube Music -->
+    <string name="yt_mode_title">Modo de YouTube</string>
+    <string name="yt_mode_youtube">YouTube</string>
+    <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga a MP3</string>
+    <string name="yt_mode_music">YouTube Music</string>
+    <string name="yt_mode_music_desc">Canciones y álbumes con título, artista, álbum y portada oficiales</string>
+    <string name="ytm_search_hint">Buscar en YouTube Music</string>
+    <string name="ytm_songs">Canciones</string>
+    <string name="ytm_albums">Álbumes</string>
+    <string name="ytm_empty">Busca canciones o álbumes para descargarlos en MP3</string>
+    <string name="ytm_no_results">Sin resultados</string>
+    <string name="ytm_error">No se pudo buscar en YouTube Music (%1$s)</string>
+    <string name="ytm_recent">Búsquedas recientes</string>
+    <string name="ytm_clear_recent">Borrar</string>
+    <string name="ytm_album_tracks">%1$d canciones</string>
+    <string name="ytm_album_empty">No se encontraron canciones en este álbum</string>
+    <string name="ytm_download_album">Descargar álbum</string>
+    <string name="ytm_album_started">Descargando %1$d canciones</string>
+    <string name="ytm_retry">Reintentar</string>
+    <string name="ytm_popular_songs">Canciones populares</string>
+    <string name="ytm_popular_albums">Álbumes populares</string>
 </resources>

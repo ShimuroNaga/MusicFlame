@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,12 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.musicflame.data.*
 import com.music.musicflame.navigation.bottomNavItems
+import com.music.musicflame.ui.components.longPressPassive
 import com.music.musicflame.ui.screens.*
 import com.music.musicflame.ui.theme.LocalAppPalette
 import kotlinx.coroutines.launch
@@ -98,6 +102,18 @@ internal fun MainState.MainBottomBar() {
                 }
 
                 val navBarStyleValue = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo).value
+                // Pulsación larga en la pestaña YouTube: abre el selector de modo (YouTube / YouTube Music)
+                val haptic = LocalHapticFeedback.current
+                val youtubeRoute = com.music.musicflame.navigation.Screen.Youtube.route
+                // Ícono de la pestaña YouTube según el modo elegido (YouTube / YouTube Music)
+                val ytMusicMode = YoutubeSettings.get(androidx.compose.ui.platform.LocalContext.current).mode == YoutubeSettings.MODE_MUSIC
+                val tabIcon: (com.music.musicflame.navigation.Screen) -> androidx.compose.ui.graphics.vector.ImageVector = { sc ->
+                    if (sc.route == youtubeRoute && ytMusicMode) androidx.compose.material.icons.Icons.Filled.LibraryMusic else sc.icon
+                }
+                val openYoutubeSheet: () -> Unit = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showYoutubeModeSheet = true
+                }
                 // Color de la barra clásica: ranura "Barra inferior" de la paleta (o surfaceContainer, como siempre)
                 val navExtras = LocalAppPalette.current
                 val navBarColor = if (navExtras.navBar.isSpecified) navExtras.navBar else MaterialTheme.colorScheme.surfaceContainer
@@ -125,7 +141,15 @@ internal fun MainState.MainBottomBar() {
                                         .padding(vertical = 4.dp)
                                 ) {
                                     itemsIndexed(bottomNavItems) { index, screen ->
-                                        Row(modifier = Modifier.width(navItemWidth)) {
+                                        Row(
+                                            modifier = Modifier
+                                                .width(navItemWidth)
+                                                .then(
+                                                    if (screen.route == youtubeRoute)
+                                                        Modifier.longPressPassive(openYoutubeSheet)
+                                                    else Modifier
+                                                )
+                                        ) {
                                             NavigationBarItem(
                                                 selected = pagerState.currentPage == index,
                                                 onClick = {
@@ -141,7 +165,7 @@ internal fun MainState.MainBottomBar() {
                                                     selectedPlaylists.clear(); manualPlaylistSelectionMode = false
                                                     coroutineScope.launch { pagerState.animateScrollToPage(index) }
                                                 },
-                                                icon = { Icon(screen.icon, stringResource(screen.labelRes)) },
+                                                icon = { Icon(tabIcon(screen), stringResource(screen.labelRes)) },
                                                 label = { Text(stringResource(screen.labelRes), maxLines = 1) },
                                                 // Íconos inactivos legibles si la barra tiene un color propio
                                                 colors = if (navExtras.navContent.isSpecified) {
@@ -178,7 +202,10 @@ internal fun MainState.MainBottomBar() {
                                     roundCorners = false, // barra cuadrada
                                     hasBackgroundImage = hasBackgroundImage,
                                     modifier = Modifier,
-                                    onItemClick = navItemClick
+                                    onItemClick = navItemClick,
+                                    longClickRoute = youtubeRoute,
+                                    onItemLongClick = { openYoutubeSheet() },
+                                    iconFor = tabIcon
                                 )
                             } else {
                                 com.music.musicflame.ui.components.GlassNavBar(
@@ -189,7 +216,10 @@ internal fun MainState.MainBottomBar() {
                                     roundCorners = false, // barra cuadrada
                                     hasBackgroundImage = hasBackgroundImage,
                                     modifier = Modifier,
-                                    onItemClick = navItemClick
+                                    onItemClick = navItemClick,
+                                    longClickRoute = youtubeRoute,
+                                    onItemLongClick = { openYoutubeSheet() },
+                                    iconFor = tabIcon
                                 )
                             }
                         }

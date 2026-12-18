@@ -8,7 +8,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,6 +102,7 @@ object NavBarStyleHolder {
  * se ven 5 pestañas a la vez (NAV_VISIBLE_ITEMS) y la lista se desliza ([listState] es el mismo de MainActivity).
  * [style] debe ser GLASS_NOTCH o GLASS_BUBBLE.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GlassNavBar(
     style: NavBarStyle,
@@ -109,7 +112,12 @@ fun GlassNavBar(
     roundCorners: Boolean,
     hasBackgroundImage: Boolean,
     onItemClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Pulsación larga solo en el ítem cuya ruta sea [longClickRoute] (null = desactivada)
+    longClickRoute: String? = null,
+    onItemLongClick: ((Int) -> Unit)? = null,
+    // Ícono de cada pestaña (la pestaña YouTube cambia de ícono según el modo)
+    iconFor: (Screen) -> ImageVector = { it.icon }
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
@@ -314,10 +322,14 @@ fun GlassNavBar(
                     modifier = Modifier
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .clickable(
+                        .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onItemClick(index) },
+                            indication = null,
+                            onLongClick = if (onItemLongClick != null && screen.route == longClickRoute) {
+                                { onItemLongClick(index) }
+                            } else null,
+                            onClick = { onItemClick(index) }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -325,7 +337,7 @@ fun GlassNavBar(
                         modifier = Modifier.offset(y = lift)
                     ) {
                         Icon(
-                            imageVector = screen.icon,
+                            imageVector = iconFor(screen),
                             contentDescription = label,
                             // En el estilo burbuja el ícono activo lo dibuja la burbuja.
                             tint = if (isBubble && selected) Color.Transparent else tint,
@@ -367,7 +379,7 @@ fun GlassNavBar(
                     val screen = items.getOrNull(i)
                     if (screen != null) {
                         Icon(
-                            imageVector = screen.icon,
+                            imageVector = iconFor(screen),
                             contentDescription = stringResource(screen.labelRes),
                             tint = colors.onPrimary,
                             modifier = Modifier.size(24.dp)

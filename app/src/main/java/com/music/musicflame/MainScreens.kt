@@ -158,22 +158,35 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
 
                     }
 
-                    Screen.Youtube -> YoutubeScreen(
-                        hasBackgroundImage = hasBackgroundImage,
-                        isActive = pagerState.settledPage == page && !showSettings && !showTogether,
-                        onPlayDownloaded = { title, artist, durationMs, uri ->
+                    Screen.Youtube -> {
+                        // Modo elegido con pulsación larga en la pestaña (YoutubeModeSheet)
+                        val youtubeMode = com.music.musicflame.data.YoutubeSettings.get(context).mode
+                        val playDownloaded: (String, String, Long, String) -> Unit = { title, artist, durationMs, uri ->
                             val song = Song(
                                 id = MainActivity.EXTERNAL_SONG_ID_BASE - kotlin.math.abs(uri.hashCode().toLong()),
                                 title = title,
                                 artist = artist,
-                                album = "YouTube",
+                                album = if (youtubeMode == com.music.musicflame.data.YoutubeSettings.MODE_MUSIC) "YouTube Music" else "YouTube",
                                 duration = durationMs,
                                 path = uri
                             )
                             songList = listOf(song)
                             playerManager.playSong(song, listOf(song))
                         }
-                    )
+                        if (youtubeMode == com.music.musicflame.data.YoutubeSettings.MODE_MUSIC) {
+                            YoutubeMusicScreen(
+                                hasBackgroundImage = hasBackgroundImage,
+                                isActive = pagerState.settledPage == page && !showSettings && !showTogether,
+                                onPlayDownloaded = playDownloaded
+                            )
+                        } else {
+                            YoutubeScreen(
+                                hasBackgroundImage = hasBackgroundImage,
+                                isActive = pagerState.settledPage == page && !showSettings && !showTogether,
+                                onPlayDownloaded = playDownloaded
+                            )
+                        }
+                    }
 
                     Screen.Playlists -> if (selectedPlaylist != null) {
                         PlaylistDetailScreen(

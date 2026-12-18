@@ -479,4 +479,25 @@
     <string name="set_yt_tag_album">Album</string>
     <string name="set_yt_default_album">Default album (empty = YouTube)</string>
     <string name="set_yt_note">Downloading from YouTube may go against its terms of service. Use it only with content you have the right to copy.</string>
+    <!-- Modo YouTube / YouTube Music -->
+    <string name="yt_mode_title">YouTube mode</string>
+    <string name="yt_mode_youtube">YouTube</string>
+    <string name="yt_mode_youtube_desc">Videos, recommendations from your account and MP3 download</string>
+    <string name="yt_mode_music">YouTube Music</string>
+    <string name="yt_mode_music_desc">Songs and albums with official title, artist, album and cover art</string>
+    <string name="ytm_search_hint">Search YouTube Music</string>
+    <string name="ytm_songs">Songs</string>
+    <string name="ytm_albums">Albums</string>
+    <string name="ytm_empty">Search songs or albums to download them as MP3</string>
+    <string name="ytm_no_results">No results</string>
+    <string name="ytm_error">Couldn\'t search YouTube Music (%1$s)</string>
+    <string name="ytm_recent">Recent searches</string>
+    <string name="ytm_clear_recent">Clear</string>
+    <string name="ytm_album_tracks">%1$d songs</string>
+    <string name="ytm_album_empty">No songs found in this album</string>
+    <string name="ytm_download_album">Download album</string>
+    <string name="ytm_album_started">Downloading %1$d songs</string>
+    <string name="ytm_retry">Retry</string>
+    <string name="ytm_popular_songs">Popular songs</string>
+    <string name="ytm_popular_albums">Popular albums</string>
 </resources>

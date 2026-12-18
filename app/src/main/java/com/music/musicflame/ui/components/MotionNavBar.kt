@@ -7,7 +7,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -78,6 +79,7 @@ import kotlin.math.sqrt
  * con [listState] (el mismo de MainActivity, que sigue al pager). Todos los colores salen de
  * MaterialTheme.colorScheme, o sea del tema de la app (Material You cuando el color es "Adaptativo").
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MotionNavBar(
     style: NavBarStyle,
@@ -87,7 +89,12 @@ fun MotionNavBar(
     roundCorners: Boolean,
     hasBackgroundImage: Boolean,
     onItemClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Pulsación larga solo en el ítem cuya ruta sea [longClickRoute] (null = desactivada)
+    longClickRoute: String? = null,
+    onItemLongClick: ((Int) -> Unit)? = null,
+    // Ícono de cada pestaña (la pestaña YouTube cambia de ícono según el modo)
+    iconFor: (Screen) -> ImageVector = { it.icon }
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
@@ -343,16 +350,20 @@ fun MotionNavBar(
                     modifier = Modifier
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .clickable(
+                        .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onItemClick(index) },
+                            indication = null,
+                            onLongClick = if (onItemLongClick != null && screen.route == longClickRoute) {
+                                { onItemLongClick(index) }
+                            } else null,
+                            onClick = { onItemClick(index) }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (isFill) {
                             FillIcon(
-                                icon = screen.icon,
+                                icon = iconFor(screen),
                                 progress = fill,
                                 scale = pop,
                                 baseTint = navInactive,
@@ -361,7 +372,7 @@ fun MotionNavBar(
                             )
                         } else {
                             Icon(
-                                imageVector = screen.icon,
+                                imageVector = iconFor(screen),
                                 contentDescription = label,
                                 tint = contentColor,
                                 modifier = Modifier

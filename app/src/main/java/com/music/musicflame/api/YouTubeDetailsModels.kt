@@ -21,7 +21,7 @@ data class DetailsSnippet(
     val thumbnails: Thumbnails? = null
 )
 
-/** Duración en ISO 8601 (p. ej. "PT3M45S"). En directos viene "P0D". */
+/** Duracón en ISO 8601 (p. ej. "PT3M45S"). En directos viene "P0D". */
 data class ContentDetails(val duration: String? = null)
 
 /** La API devuelve los contadores como String; falta si el creador ocultó las vistas. */

@@ -34,6 +34,9 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
         private set
     var defaultAlbum by mutableStateOf(prefs.getString(K_ALBUM, "") ?: "")
         private set
+    /** Modo de la pestaña YouTube: [MODE_VIDEO] (YouTube de siempre) o [MODE_MUSIC] (YouTube Music). */
+    var mode by mutableStateOf(prefs.getString(K_MODE, MODE_VIDEO).let { if (it == MODE_MUSIC) MODE_MUSIC else MODE_VIDEO })
+        private set
 
     fun updateQuality(v: Int) { quality = v; prefs.edit().putInt(K_QUALITY, v).apply() }
     fun updateFolderName(v: String) {
@@ -54,6 +57,10 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
     fun updateTagArtist(v: Boolean) { tagArtist = v; prefs.edit().putBoolean(K_TAG_ARTIST, v).apply() }
     fun updateTagAlbum(v: Boolean) { tagAlbum = v; prefs.edit().putBoolean(K_TAG_ALBUM, v).apply() }
     fun updateDefaultAlbum(v: String) { defaultAlbum = v; prefs.edit().putString(K_ALBUM, v).apply() }
+    fun updateMode(v: String) {
+        mode = if (v == MODE_MUSIC) MODE_MUSIC else MODE_VIDEO
+        prefs.edit().putString(K_MODE, mode).apply()
+    }
 
     /** Primera palabra excluida que aparece en [title] (sin distinguir mayúsculas), o null si no hay. */
     fun excludedWordIn(title: String): String? {
@@ -78,6 +85,9 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
         private const val K_TAG_ARTIST = "tag_artist"
         private const val K_TAG_ALBUM = "tag_album"
         private const val K_ALBUM = "album"
+        private const val K_MODE = "mode"
+        const val MODE_VIDEO = "video"
+        const val MODE_MUSIC = "music"
 
         @Volatile private var instance: YoutubeSettings? = null
 

@@ -26,6 +26,17 @@ import com.music.musicflame.R
 @Composable
 internal fun MainState.MainDialogs() {
     with(activity) {
+        if (showYoutubeModeSheet) {
+            com.music.musicflame.ui.components.YoutubeModeSheet(
+                onDismiss = { showYoutubeModeSheet = false },
+                onSelect = {
+                    // Ir a la pestaña YouTube para ver el modo recién elegido
+                    val idx = com.music.musicflame.navigation.bottomNavItems.indexOf(com.music.musicflame.navigation.Screen.Youtube)
+                    if (idx >= 0 && pagerState.currentPage != idx) coroutineScope.launch { pagerState.animateScrollToPage(idx) }
+                }
+            )
+        }
+
         if (showAddToPlaylist && songToAddToPlaylist != null) AddToPlaylistDialog(song = songToAddToPlaylist!!, onDismiss = { showAddToPlaylist = false; songToAddToPlaylist = null })
 
         if (showMultiPlaylistDialog) {

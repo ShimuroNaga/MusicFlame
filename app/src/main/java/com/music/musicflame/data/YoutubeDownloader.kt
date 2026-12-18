@@ -54,7 +54,9 @@ object YoutubeDownloader {
         val title: String,
         val artist: String,
         val album: String,
-        val quality: Int
+        val quality: Int,
+        /** Carátula propia (YouTube Music: portada del álbum). Si es null se usa la miniatura del video. */
+        val coverUrl: String? = null
     )
 
     val jobs = MutableStateFlow<List<Job>>(emptyList())
@@ -175,7 +177,7 @@ object YoutubeDownloader {
             if (cfg.tagArtist && req.artist.isNotBlank()) tag.setField(FieldKey.ARTIST, req.artist)
             if (cfg.tagAlbum && req.album.isNotBlank()) tag.setField(FieldKey.ALBUM, req.album)
             if (cfg.coverHd) {
-                fetchCover(req.videoId, cfg.coverSquare)?.let { bytes ->
+                fetchCover(req.videoId, cfg.coverSquare, req.coverUrl)?.let { bytes ->
                     val art = ArtworkFactory.getNew()
                     art.binaryData = bytes
                     art.mimeType = "image/jpeg"
@@ -190,25 +192,31 @@ object YoutubeDownloader {
         }
     }
 
-    /** Miniatura de mayor resolución disponible (maxres > sd > hq), opcionalmente recortada al centro en 1:1. */
-    private fun fetchCover(videoId: String, square: Boolean): ByteArray? {
-        for (name in listOf("maxresdefault", "sddefault", "hqdefault")) {
-            val bytes = try {
-                val r = okhttp3.Request.Builder().url("https://i.ytimg.com/vi/$videoId/$name.jpg").build()
-                AppHttp.client.newCall(r).execute().use { resp ->
-                    if (resp.isSuccessful) resp.body?.bytes() else null
-                }
-            } catch (e: Exception) { null }
-            if (bytes == null || bytes.size < 2000) continue
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
-            val out = if (square) {
-                val side = minOf(bmp.width, bmp.height)
-                Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
-            } else bmp
-            return ByteArrayOutputStream().use { bos ->
-                out.compress(Bitmap.CompressFormat.JPEG, 95, bos)
-                bos.toByteArray()
+    /** Descarga [url], la recorta al centro en 1:1 si [square] y la devuelve como JPEG; null si falla o es muy chica. */
+    private fun fetchCoverFrom(url: String, square: Boolean): ByteArray? {
+        val bytes = try {
+            val r = okhttp3.Request.Builder().url(url).build()
+            AppHttp.client.newCall(r).execute().use { resp ->
+                if (resp.isSuccessful) resp.body?.bytes() else null
             }
+        } catch (e: Exception) { null }
+        if (bytes == null || bytes.size < 2000) return null
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val out = if (square) {
+            val side = minOf(bmp.width, bmp.height)
+            Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+        } else bmp
+        return ByteArrayOutputStream().use { bos ->
+            out.compress(Bitmap.CompressFormat.JPEG, 95, bos)
+            bos.toByteArray()
+        }
+    }
+
+    /** [coverUrl] si hay (YouTube Music); si no, miniatura de mayor resolución disponible (maxres > sd > hq). */
+    private fun fetchCover(videoId: String, square: Boolean, coverUrl: String? = null): ByteArray? {
+        if (!coverUrl.isNullOrBlank()) fetchCoverFrom(coverUrl, square)?.let { return it }
+        for (name in listOf("maxresdefault", "sddefault", "hqdefault")) {
+            fetchCoverFrom("https://i.ytimg.com/vi/$videoId/$name.jpg", square)?.let { return it }
         }
         return null
     }

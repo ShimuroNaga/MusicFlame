@@ -129,6 +129,9 @@ internal class MainState(val activity: MainActivity) {
 
     var showTogether by run { mutableStateOf(false) }
 
+    // Selector de modo YouTube / YouTube Music (pulsación larga en la pestaña YouTube)
+    var showYoutubeModeSheet by run { mutableStateOf(false) }
+
     var showWrapped by run { mutableStateOf(false) }
 
     // Fase 1: sidebar de vidrio

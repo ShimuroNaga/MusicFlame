@@ -700,7 +700,7 @@ private fun VideoRow(
 }
 
 @Composable
-private fun DownloadJobCard(job: YoutubeDownloader.Job, cardRadius: androidx.compose.ui.unit.Dp, hasBackgroundImage: Boolean) {
+internal fun DownloadJobCard(job: YoutubeDownloader.Job, cardRadius: androidx.compose.ui.unit.Dp, hasBackgroundImage: Boolean) {
     val status = when (job.phase) {
         YoutubeDownloader.Phase.QUEUED -> stringResource(R.string.yt_dl_queued)
         YoutubeDownloader.Phase.PREPARING -> stringResource(R.string.yt_dl_preparing)

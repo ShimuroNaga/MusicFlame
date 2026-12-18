@@ -18,11 +18,11 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v4
 
-      - name: Instalar Java 21
+      - name: Instalar Java 25 (lo exige el emulador)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       # El servidor ya trae el SDK de Android; solo hay que aceptar las licencias
       # para que Gradle pueda descargar lo que le falte (plataforma 36, etc.).

@@ -6,4 +6,5 @@
     <string name="yt_feed_error">Couldn\'t load your recommendations. Tap to sign in again</string>
     <string name="yt_account_login">Sign in to YouTube</string>
     <string name="yt_account_logout">Sign out of YouTube</string>
+    <string name="yt_refresh_error">Couldn\'t refresh. Check your connection</string>
 </resources>

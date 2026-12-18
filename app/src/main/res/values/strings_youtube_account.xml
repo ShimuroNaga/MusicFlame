@@ -6,4 +6,5 @@
     <string name="yt_feed_error">No se pudieron cargar tus recomendaciones. Toca para iniciar sesión de nuevo</string>
     <string name="yt_account_login">Iniciar sesión en YouTube</string>
     <string name="yt_account_logout">Cerrar sesión de YouTube</string>
+    <string name="yt_refresh_error">No se pudo actualizar. Revisa tu conexión</string>
 </resources>

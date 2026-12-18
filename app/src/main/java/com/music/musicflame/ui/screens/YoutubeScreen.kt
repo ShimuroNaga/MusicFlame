@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ import com.music.musicflame.api.VideoItem
 import com.music.musicflame.api.YouTubeRepository
 import com.music.musicflame.api.YouTubeSuggestRepository
 import com.music.musicflame.api.YoutubeAccountFeed
+import com.music.musicflame.api.YoutubeFeedCache
 import com.music.musicflame.api.bestUrl
 import com.music.musicflame.data.YoutubeDownloader
 import com.music.musicflame.data.YoutubeSettings
@@ -51,6 +56,7 @@ import com.music.musicflame.ui.components.YoutubeLoginWebView
 import com.music.musicflame.ui.components.YoutubePlayerScreen
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Video de YouTube tal como lo muestra esta pantalla (independiente de Song, que es de la biblioteca local). */
 private data class YtVideo(
@@ -71,6 +77,9 @@ private fun VideoItem.toYtVideo(untitled: String, unknown: String): YtVideo? {
         thumb = snippet?.thumbnails?.bestUrl() ?: ""
     )
 }
+
+private fun YoutubeAccountFeed.FeedVideo.toYt(untitled: String, unknown: String) =
+    YtVideo(videoId, title.ifBlank { untitled }, channel.ifBlank { unknown }, channelId, thumb)
 
 /** Quita sufijos típicos de canales de música ("- Topic", "VEVO") para proponer un artista limpio. */
 private fun cleanChannel(name: String): String =
@@ -113,64 +122,117 @@ fun YoutubeScreen(
 
     // Cuenta de YouTube: la sesión vive en las cookies del WebView (ver YoutubeAccountFeed).
     var loggedIn by remember { mutableStateOf(YoutubeAccountFeed.isLoggedIn()) }
-    var feed by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    // Última primera página guardada: la pestaña abre al instante con esto y se refresca en segundo plano.
+    val cachedFeed = remember { if (YoutubeAccountFeed.isLoggedIn()) YoutubeFeedCache.load(context) else null }
+    var feed by remember { mutableStateOf(cachedFeed?.videos?.map { it.toYt(untitled, unknown) }.orEmpty()) }
+    var feedStale by remember { mutableStateOf(cachedFeed != null) }
     var feedContinuation by remember { mutableStateOf<String?>(null) }
     var feedLoading by remember { mutableStateOf(false) }
     var feedFailed by remember { mutableStateOf(false) }
     var showLogin by remember { mutableStateOf(false) }
-    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    var avatarUrl by remember { mutableStateOf(cachedFeed?.avatar) }
     var accountMenu by remember { mutableStateOf(false) }
 
     var selected by remember { mutableStateOf<YtVideo?>(null) }
     var downloadTarget by remember { mutableStateOf<YtVideo?>(null) }
 
-    // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña (antes de buscar nada).
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
+    val listState = remember(query.isBlank()) { LazyListState() }
+
+    /** Pide la primera página del feed. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
+    suspend fun loadFeed(): Boolean {
+        if (feedLoading) return false
+        feedLoading = true
+        val hadFeed = feed.isNotEmpty()
+        if (!hadFeed) feedFailed = false
+        try {
+            val page = YoutubeAccountFeed.fetch()
+            if (page.videos.isEmpty()) {
+                if (!hadFeed) feedFailed = true
+                return false
+            }
+            feed = page.videos.map { it.toYt(untitled, unknown) }
+            feedContinuation = page.continuation
+            avatarUrl = page.avatar ?: avatarUrl
+            feedFailed = false
+            feedStale = false
+            YoutubeFeedCache.save(context, page.videos, avatarUrl)
+            return true
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
+            if (e is YoutubeAccountFeed.NotLoggedInException) {
+                loggedIn = false
+                feed = emptyList()
+                feedContinuation = null
+                YoutubeFeedCache.clear(context)
+            } else if (!hadFeed) {
+                feedFailed = true
+            }
+            return false
+        } finally {
+            feedLoading = false
+        }
+    }
+
+    /** Pide las tendencias. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
+    suspend fun loadTrending(): Boolean {
+        if (trendingLoading) return false
+        trendingLoading = true
+        try {
+            val response = RetrofitClient.instance.getPopularMusicVideos()
+            val fresh = response.items.mapNotNull { item ->
+                val vid = item.id?.videoId ?: (item.id as? String) ?: return@mapNotNull null
+                YtVideo(
+                    vid,
+                    item.snippet?.title ?: untitled,
+                    item.snippet?.channelTitle ?: unknown,
+                    item.snippet?.channelId,
+                    item.snippet?.thumbnails?.bestUrl() ?: ""
+                )
+            }
+            if (fresh.isEmpty()) return false
+            trending = fresh
+            return true
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("YOUTUBE_API", "Error al cargar tendencias", e)
+            return false
+        } finally {
+            trendingLoading = false
+        }
+    }
+
+    /** Vuelve a lanzar la búsqueda actual sin pasar por el esqueleto ni el debounce. */
+    suspend fun refreshSearch(): Boolean {
+        val q = query
+        return try {
+            val response = YouTubeRepository.search(q)
+            if (q == query) {
+                results = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+                error = null
+            }
+            true
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("YOUTUBE_DEBUG", "Error al refrescar búsqueda", e)
+            false
+        }
+    }
+
+    // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña. Si se abrió con la caché, se
+    // refrescan en segundo plano (la lista vieja se queda visible hasta que llega la nueva).
     LaunchedEffect(isActive, loggedIn) {
         if (!isActive) return@LaunchedEffect
         loggedIn = YoutubeAccountFeed.isLoggedIn()
-        if (loggedIn && feed.isEmpty() && !feedLoading) {
-            feedLoading = true
-            feedFailed = false
-            try {
-                val page = YoutubeAccountFeed.fetch()
-                feed = page.videos.map { YtVideo(it.videoId, it.title.ifBlank { untitled }, it.channel.ifBlank { unknown }, it.channelId, it.thumb) }
-                feedContinuation = page.continuation
-                avatarUrl = page.avatar ?: avatarUrl
-                if (feed.isEmpty()) feedFailed = true
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                android.util.Log.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
-                feedFailed = true
-                if (e is YoutubeAccountFeed.NotLoggedInException) loggedIn = false
-            } finally {
-                feedLoading = false
-            }
-        }
+        if (loggedIn && (feed.isEmpty() || feedStale)) loadFeed()
     }
 
     // Tendencias: se cargan al ENTRAR a la pestaña (el pager mantiene las pantallas compuestas).
     LaunchedEffect(isActive) {
-        if (isActive && trending.isEmpty() && !trendingLoading) {
-            trendingLoading = true
-            try {
-                val response = RetrofitClient.instance.getPopularMusicVideos()
-                trending = response.items.mapNotNull { item ->
-                    val vid = item.id?.videoId ?: (item.id as? String) ?: return@mapNotNull null
-                    YtVideo(
-                        vid,
-                        item.snippet?.title ?: untitled,
-                        item.snippet?.channelTitle ?: unknown,
-                        item.snippet?.channelId,
-                        item.snippet?.thumbnails?.bestUrl() ?: ""
-                    )
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                android.util.Log.e("YOUTUBE_API", "Error al cargar tendencias", e)
-            } finally {
-                trendingLoading = false
-            }
-        }
+        if (isActive && trending.isEmpty()) loadTrending()
     }
 
     // Búsqueda con debounce (no satura la cuota de la API).
@@ -294,7 +356,9 @@ fun YoutubeScreen(
                             onClick = {
                                 accountMenu = false
                                 YoutubeAccountFeed.logout()
+                                YoutubeFeedCache.clear(context)
                                 loggedIn = false
+                                feedStale = false
                                 feed = emptyList()
                                 feedContinuation = null
                                 feedFailed = false
@@ -316,14 +380,53 @@ fun YoutubeScreen(
                 Spacer(Modifier.height(6.dp))
             }
 
-            // --- Contenido ---
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            // --- Contenido (tirar hacia abajo para refrescar) ---
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = {
+                    if (!refreshing) scope.launch {
+                        refreshing = true
+                        try {
+                            val ok = when {
+                                query.isNotBlank() -> refreshSearch()
+                                loggedIn -> loadFeed()
+                                else -> loadTrending()
+                            }
+                            if (ok) {
+                                // Solo si la lista está en pantalla: animar sobre un LazyColumn sin componer se quedaría esperando.
+                                if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
+                            } else {
+                                Toast.makeText(context, context.getString(R.string.yt_refresh_error), Toast.LENGTH_SHORT).show()
+                            }
+                        } finally {
+                            refreshing = false
+                        }
+                    }
+                },
+                state = pullState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullState,
+                        isRefreshing = refreshing,
+                        color = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                }
+            ) {
                 when {
                     showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
                     error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(error!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                     }
-                    list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    list.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val minHeight = maxHeight
+                        // Desplazable (aunque no haya nada que mover) para que el gesto de refrescar también funcione aquí.
+                        Box(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
+                            contentAlignment = Alignment.Center
+                        ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
                                 Icons.Filled.OndemandVideo, contentDescription = null, modifier = Modifier.size(64.dp),
@@ -346,8 +449,10 @@ fun YoutubeScreen(
                                 }
                             }
                         }
+                        }
                     }
                     else -> LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -426,6 +531,8 @@ fun YoutubeScreen(
                     showLogin = false
                     feed = emptyList()
                     feedContinuation = null
+                    feedStale = false
+                    YoutubeFeedCache.clear(context)
                     loggedIn = true
                 },
                 onClose = { showLogin = false }

@@ -11,4 +11,7 @@
     <string name="yt_downloaded">Downloaded</string>
     <string name="yt_play_downloaded">Play</string>
     <string name="yt_downloaded_missing">The file is no longer on your device. Download it again</string>
+    <string name="yt_refresh_failed">Couldn\'t refresh. YouTube didn\'t respond, try again in a while</string>
+    <string name="ytm_stream_play">Listen without downloading</string>
+    <string name="ytm_open_external">Open in YouTube Music (this track can\'t be played here)</string>
 </resources>

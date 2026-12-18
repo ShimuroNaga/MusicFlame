@@ -45,6 +45,7 @@ import com.music.musicflame.R
 import com.music.musicflame.api.RetrofitClient
 import com.music.musicflame.api.VideoDetailsItem
 import com.music.musicflame.api.VideoItem
+import com.music.musicflame.api.NetworkStatus
 import com.music.musicflame.api.YouTubeRepository
 import com.music.musicflame.api.YouTubeSuggestRepository
 import com.music.musicflame.api.YoutubeAccountFeed
@@ -196,7 +197,12 @@ fun YoutubeScreen(
 
     /** Pide la primera página del feed. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
     suspend fun loadFeed(): Boolean {
-        if (feedLoading) return false
+        // Ya hay una carga en curso (p. ej. la de al entrar a la pestaña): se espera su resultado en vez de
+        // devolver false, que mostraba el aviso de "revisa tu conexión" aunque todo estuviera bien.
+        if (feedLoading) {
+            while (feedLoading) delay(100)
+            return feed.isNotEmpty()
+        }
         feedLoading = true
         val hadFeed = feed.isNotEmpty()
         if (!hadFeed) feedFailed = false
@@ -232,7 +238,10 @@ fun YoutubeScreen(
 
     /** Pide las tendencias. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
     suspend fun loadTrending(): Boolean {
-        if (trendingLoading) return false
+        if (trendingLoading) {
+            while (trendingLoading) delay(100)
+            return trending.isNotEmpty()
+        }
         trendingLoading = true
         try {
             val response = RetrofitClient.instance.getPopularMusicVideos()
@@ -443,7 +452,9 @@ fun YoutubeScreen(
                                 // Solo si la lista está en pantalla: animar sobre un LazyColumn sin componer se quedaría esperando.
                                 if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
                             } else {
-                                Toast.makeText(context, context.getString(R.string.yt_refresh_error), Toast.LENGTH_SHORT).show()
+                                // Solo se culpa a la conexión si el sistema realmente no tiene internet.
+                                val msg = if (NetworkStatus.isOnline(context)) R.string.yt_refresh_failed else R.string.yt_refresh_error
+                                Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
                             }
                         } finally {
                             refreshing = false

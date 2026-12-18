@@ -126,7 +126,10 @@ object YoutubeDownloader {
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
         try {
-            val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
+            fun buildRequest(androidVr: Boolean) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
+                // yt-dlp reciente pide un runtime de JavaScript (deno) que en Android no existe. El cliente
+                // "android_vr" de YouTube no lo necesita, así que se usa como segundo intento.
+                if (androidVr) addOption("--extractor-args", "youtube:player_client=android_vr")
                 addOption("-x")
                 addOption("--audio-format", "mp3")
                 addOption("--audio-quality", "${req.quality}K")
@@ -136,12 +139,23 @@ object YoutubeDownloader {
                 addOption("-o", "${work.absolutePath}/audio.%(ext)s")
             }
             var lastUi = 0L
-            YoutubeDL.getInstance().execute(request, id) { progress, _, _ ->
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastUi < 250L) return@execute
-                lastUi = now
-                val p = (progress / 100f).coerceIn(0f, 1f)
-                set(id) { it.copy(phase = if (p >= 0.999f) Phase.CONVERTING else Phase.DOWNLOADING, progress = p) }
+            fun exec(r: YoutubeDLRequest) {
+                YoutubeDL.getInstance().execute(r, id) { progress, _, _ ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastUi < 250L) return@execute
+                    lastUi = now
+                    val p = (progress / 100f).coerceIn(0f, 1f)
+                    set(id) { it.copy(phase = if (p >= 0.999f) Phase.CONVERTING else Phase.DOWNLOADING, progress = p) }
+                }
+            }
+            try {
+                exec(buildRequest(false))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Primer intento falló, reintento con android_vr", e)
+                set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
+                exec(buildRequest(true))
             }
 
             val mp3 = File(work, "audio.mp3")

@@ -11,4 +11,7 @@
     <string name="yt_downloaded">Descargada</string>
     <string name="yt_play_downloaded">Reproducir</string>
     <string name="yt_downloaded_missing">El archivo ya no está en tu dispositivo. Vuelve a descargarlo</string>
+    <string name="yt_refresh_failed">No se pudo actualizar. YouTube no respondió, intenta de nuevo en un rato</string>
+    <string name="ytm_stream_play">Escuchar sin descargar</string>
+    <string name="ytm_open_external">Abrir en YouTube Music (este tema no permite reproducirse aquí)</string>
 </resources>

@@ -64,13 +64,13 @@ object YouTubeMusicRepository {
 
     fun normalize(query: String): String = query.trim().lowercase().replace(Regex("\\s+"), " ")
 
-    suspend fun search(query: String, kind: Kind): List<Item> {
+    suspend fun search(query: String, kind: Kind, force: Boolean = false): List<Item> {
         val q = normalize(query)
         if (q.isEmpty()) return emptyList()
         val key = "${kind.name}|$q"
         val now = SystemClock.elapsedRealtime()
         synchronized(cache) {
-            cache[key]?.takeIf { now - it.at < TTL_MS }?.let { return it.items }
+            if (!force) cache[key]?.takeIf { now - it.at < TTL_MS }?.let { return it.items }
         }
         val body = baseBody().put("query", q).put("params", if (kind == Kind.SONG) PARAMS_SONGS else PARAMS_ALBUMS)
         val root = post("search", body)

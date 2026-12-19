@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.google.firebase.FirebaseNetworkException
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
 import com.music.musicflame.ui.theme.MusicFlameTheme
@@ -65,11 +66,7 @@ class FriendsActivity : ComponentActivity() {
                 try {
                     block()
                 } catch (e: Exception) {
-                    val message = when ((e as? FriendsException)?.code) {
-                        "not_found" -> R.string.friends_error_not_found
-                        "limit" -> R.string.friends_error_limit
-                        else -> R.string.friends_error_generic
-                    }
+                    val message = friendsErrorMessage(e)
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
                 busy = false
@@ -269,4 +266,18 @@ class FriendsActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/** Texto del aviso según qué falló: código del servidor, red del teléfono o inicio de sesión de Firebase. */
+private fun friendsErrorMessage(e: Exception): Int = when {
+    e is FriendsException -> when (e.code) {
+        "not_found" -> R.string.friends_error_not_found
+        "limit" -> R.string.friends_error_limit
+        "invalid_token", "auth" -> R.string.friends_error_session
+        "server", "not_configured", "not_registered" -> R.string.friends_error_server
+        else -> R.string.friends_error_generic
+    }
+    // Sin internet, DNS caído o tiempo agotado (todas son IOException) y fallo de red de Firebase Auth.
+    e is java.io.IOException || e is FirebaseNetworkException -> R.string.friends_error_network
+    else -> R.string.friends_error_generic
 }

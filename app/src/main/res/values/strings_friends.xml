@@ -19,6 +19,9 @@
     <string name="friends_error_not_found">No existe ese código</string>
     <string name="friends_error_limit">Límite de 5 amigos alcanzado</string>
     <string name="friends_error_generic">No se pudo conectar</string>
+    <string name="friends_error_network">Sin conexión a internet</string>
+    <string name="friends_error_server">Error del servidor, intenta más tarde</string>
+    <string name="friends_error_session">No se pudo iniciar sesión, vuelve a intentar</string>
     <string name="friends_widget_empty">Toca para agregar un amigo</string>
     <string name="friends_widget_description">Qué está escuchando tu amigo</string>
     <string name="friends_listening">%1$s está escuchando · %2$s</string>

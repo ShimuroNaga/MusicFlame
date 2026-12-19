@@ -44,7 +44,9 @@ object YoutubeDownloader {
         val phase: Phase = Phase.QUEUED,
         val progress: Float = 0f,
         /** DONE: ruta/nombre guardado. ERROR: motivo. */
-        val message: String? = null
+        val message: String? = null,
+        /** ERROR por la verificación anti-bot / PO Token de YouTube: la UI muestra un texto corto traducido. */
+        val blocked: Boolean = false
     ) {
         val active: Boolean get() = phase != Phase.DONE && phase != Phase.ERROR
     }
@@ -83,7 +85,13 @@ object YoutubeDownloader {
                     throw e
                 } catch (e: Throwable) {
                     Log.e(TAG, "Descarga fallida", e)
-                    set(req.videoId) { it.copy(phase = Phase.ERROR, message = e.message?.trim()?.takeLast(350) ?: e.javaClass.simpleName) }
+                    set(req.videoId) {
+                        it.copy(
+                            phase = Phase.ERROR,
+                            message = e.message?.trim()?.takeLast(350) ?: e.javaClass.simpleName,
+                            blocked = looksBlocked(e)
+                        )
+                    }
                 }
             }
         }
@@ -101,7 +109,10 @@ object YoutubeDownloader {
         }
     }
 
-    /** YouTube rompe yt-dlp seguido: se actualiza una vez por proceso, y como mucho una vez cada 24 h. */
+    /**
+     * YouTube rompe yt-dlp seguido: se actualiza una vez por proceso, y como mucho una vez cada 24 h.
+     * Canal NIGHTLY: los arreglos para YouTube salen ahí días antes que en STABLE.
+     */
     private fun updateYtDlpIfNeeded(ctx: Context) {
         if (updateTried) return
         updateTried = true
@@ -109,12 +120,38 @@ object YoutubeDownloader {
         val last = prefs.getLong("ytdlp_updated_at", 0L)
         val now = System.currentTimeMillis()
         if (now - last < 24L * 60 * 60 * 1000) return
-        try {
-            YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.STABLE)
-            prefs.edit().putLong("ytdlp_updated_at", now).apply()
-        } catch (e: Throwable) {
-            Log.w(TAG, "No se pudo actualizar yt-dlp", e)
-        }
+        updateYtDlp(ctx, prefs, now)
+    }
+
+    /**
+     * Se llama cuando YouTube bloqueó la descarga: baja la versión más nueva de yt-dlp aunque no hayan pasado
+     * 24 h (como mucho una vez por hora). true si se pudo actualizar y vale la pena reintentar.
+     */
+    private fun forceUpdateYtDlp(ctx: Context): Boolean {
+        val prefs = ctx.getSharedPreferences("youtube_settings", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("ytdlp_updated_at", 0L) < 60L * 60 * 1000) return false
+        return updateYtDlp(ctx, prefs, now)
+    }
+
+    private fun updateYtDlp(ctx: Context, prefs: android.content.SharedPreferences, now: Long): Boolean = try {
+        YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.NIGHTLY)
+        prefs.edit().putLong("ytdlp_updated_at", now).apply()
+        true
+    } catch (e: Throwable) {
+        Log.w(TAG, "No se pudo actualizar yt-dlp", e)
+        false
+    }
+
+    /** Errores de la verificación anti-bot de YouTube (inicio de sesión "no soy un bot", PO Token, 403). */
+    private fun looksBlocked(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "not a bot" in m || "po token" in m || "http error 403" in m || "sign in to confirm" in m
+    }
+
+    private fun looksOffline(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "unable to resolve host" in m || "network is unreachable" in m || "no address associated" in m
     }
 
     private fun run(ctx: Context, req: Request) {
@@ -126,10 +163,12 @@ object YoutubeDownloader {
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
         try {
-            fun buildRequest(androidVr: Boolean) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
-                // yt-dlp reciente pide un runtime de JavaScript (deno) que en Android no existe. El cliente
-                // "android_vr" de YouTube no lo necesita, así que se usa como segundo intento.
-                if (androidVr) addOption("--extractor-args", "youtube:player_client=android_vr")
+            // Clientes de YouTube que se prueban en orden. yt-dlp reciente pide un runtime de JavaScript (deno)
+            // que en Android no existe: el cliente por defecto suele fallar con "PO Token" o "Sign in to
+            // confirm you're not a bot". "android_vr" y "tv_simply" no lo necesitan, así que van de respaldo.
+            val clients = listOf<String?>(null, "android_vr", "tv_simply")
+            fun buildRequest(client: String?) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
+                if (client != null) addOption("--extractor-args", "youtube:player_client=$client")
                 addOption("-x")
                 addOption("--audio-format", "mp3")
                 addOption("--audio-quality", "${req.quality}K")
@@ -148,15 +187,31 @@ object YoutubeDownloader {
                     set(id) { it.copy(phase = if (p >= 0.999f) Phase.CONVERTING else Phase.DOWNLOADING, progress = p) }
                 }
             }
-            try {
-                exec(buildRequest(false))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Primer intento falló, reintento con android_vr", e)
-                set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
-                exec(buildRequest(true))
+            /** Prueba cada cliente hasta que uno funcione. null = descargó; si no, el error del último intento. */
+            fun tryClients(): Exception? {
+                var last: Exception? = null
+                for (client in clients) {
+                    try {
+                        set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
+                        exec(buildRequest(client))
+                        Log.i(TAG, "Descarga lista con cliente ${client ?: "por defecto"}")
+                        return null
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Falló el cliente ${client ?: "por defecto"}", e)
+                        last = e
+                        if (looksOffline(e)) break // sin internet no sirve probar otro cliente
+                    }
+                }
+                return last
             }
+            var failure = tryClients()
+            if (failure != null && looksBlocked(failure) && forceUpdateYtDlp(ctx)) {
+                Log.i(TAG, "YouTube bloqueó la descarga: yt-dlp actualizado, reintento")
+                failure = tryClients()
+            }
+            if (failure != null) throw failure
 
             val mp3 = File(work, "audio.mp3")
             if (!mp3.exists() || mp3.length() == 0L) {

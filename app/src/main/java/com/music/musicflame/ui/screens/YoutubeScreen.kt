@@ -719,7 +719,8 @@ internal fun DownloadJobCard(job: YoutubeDownloader.Job, cardRadius: androidx.co
         YoutubeDownloader.Phase.CONVERTING -> stringResource(R.string.yt_dl_converting)
         YoutubeDownloader.Phase.SAVING -> stringResource(R.string.yt_dl_saving)
         YoutubeDownloader.Phase.DONE -> stringResource(R.string.yt_dl_done, job.message ?: "")
-        YoutubeDownloader.Phase.ERROR -> stringResource(R.string.yt_dl_error, job.message ?: "")
+        YoutubeDownloader.Phase.ERROR ->
+            if (job.blocked) stringResource(R.string.yt_dl_blocked) else stringResource(R.string.yt_dl_error, job.message ?: "")
     }
     Card(
         modifier = Modifier.fillMaxWidth(),

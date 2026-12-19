@@ -462,6 +462,7 @@
     <string name="yt_dl_saving">Saving…</string>
     <string name="yt_dl_done">Saved to %1$s</string>
     <string name="yt_dl_error">Error: %1$s</string>
+    <string name="yt_dl_blocked">YouTube blocked the download (anti-bot check). Try again in a while.</string>
     <string name="set_yt_quality_default">Default MP3 quality</string>
     <string name="set_yt_destination">Where songs go</string>
     <string name="set_yt_folder_name">Folder inside Music</string>

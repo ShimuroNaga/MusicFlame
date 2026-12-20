@@ -1229,28 +1229,36 @@ class MusicPlaybackService : MediaSessionService() {
         try {
             val gainScale = computeSafeGainScale()
 
+            // Un efecto nativo ENCENDIDO corre DSP en audioserver todo el tiempo aunque no se note (en las
+            // mediciones de batería era el mayor consumo con la pantalla apagada). Por eso cada efecto solo se
+            // enciende si su ajuste no es neutro; en 0 se apaga del todo.
             bassBoost?.let { boost ->
                 if (boost.strengthSupported) {
-                    boost.enabled = true
-                    boost.setStrength((currentBass * gainScale * 10).toInt().toShort())
+                    val on = currentBass > 0f
+                    boost.enabled = on
+                    if (on) boost.setStrength((currentBass * gainScale * 10).toInt().toShort())
                 }
             }
 
             virtualizer?.let { virt ->
                 if (virt.strengthSupported) {
-                    virt.enabled = true
-                    virt.setStrength((currentVirtualizer * 10).toInt().toShort())
+                    val on = currentVirtualizer > 0f
+                    virt.enabled = on
+                    if (on) virt.setStrength((currentVirtualizer * 10).toInt().toShort())
                 }
             }
 
             loudnessEnhancer?.let { loud ->
-                loud.enabled = true
-                val scaledLoudness = if (currentLoudness > 0f) currentLoudness * gainScale else currentLoudness
-                loud.setTargetGain((scaledLoudness * 20).toInt())
+                val on = currentLoudness != 0f
+                loud.enabled = on
+                if (on) {
+                    val scaledLoudness = if (currentLoudness > 0f) currentLoudness * gainScale else currentLoudness
+                    loud.setTargetGain((scaledLoudness * 20).toInt())
+                }
             }
 
             presetReverb?.let { reverb ->
-                reverb.enabled = true
+                reverb.enabled = currentReverb != 0
                 val presetValue = when (currentReverb) {
                     0 -> PresetReverb.PRESET_NONE
                     1 -> PresetReverb.PRESET_SMALLROOM
@@ -1269,7 +1277,8 @@ class MusicPlaybackService : MediaSessionService() {
                 // modo exclusivo activado (default), el nativo de 5 bandas se apaga por
                 // completo y solo queda sonando el motor Pro de 10 bandas (ver
                 // isProExclusiveModeActive). Si no, se comporta exactamente como siempre.
-                eq.enabled = !isProExclusiveModeActive()
+                // Además, con todas las bandas en 0 (plano) se apaga: un EQ plano no cambia el sonido pero gasta CPU.
+                eq.enabled = !isProExclusiveModeActive() && currentBands.any { it != 0f }
                 // ARREGLO GRATIS: antes este for iba hasta eq.numberOfBands sin límite,
                 // pero currentBands solo tiene 5 casillas. En celulares (ej. algunos
                 // Samsung/Xiaomi con DSP propio) que reportan MÁS de 5 bandas reales,

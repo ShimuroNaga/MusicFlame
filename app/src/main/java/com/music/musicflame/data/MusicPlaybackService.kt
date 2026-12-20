@@ -104,6 +104,11 @@ class MusicPlaybackService : MediaSessionService() {
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var presetReverb: PresetReverb? = null
 
+    // El Honor (y otros) no puede crear PresetReverb ("Cannot initialize effect engine ... Error: -3").
+    // Una vez que falla se recuerda para este proceso y ya no se reintenta en cada canción / cada cola de
+    // crossfade (cada intento cuesta una excepción y un registro de log).
+    @Volatile private var reverbUnsupported = false
+
     // MEMORIA DE VALORES
     private var currentBass = 0f
     private var currentVirtualizer = 0f
@@ -775,6 +780,7 @@ class MusicPlaybackService : MediaSessionService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                ScreenTracker.musicPlaying = isPlaying
                 syncWidgetState()
                 if (isPlaying) startLyricsTickingIfNeeded() else stopLyricsTicking()
             }
@@ -1169,7 +1175,7 @@ class MusicPlaybackService : MediaSessionService() {
         bassBoost = tryCreateEffect { BassBoost(1000, audioSessionId) }
         virtualizer = tryCreateEffect { Virtualizer(1000, audioSessionId) }
         loudnessEnhancer = tryCreateEffect { LoudnessEnhancer(audioSessionId) }
-        presetReverb = tryCreateEffect { PresetReverb(1000, audioSessionId) }
+        presetReverb = createReverbOrNull(audioSessionId)
 
         currentAudioSessionId = audioSessionId
         try {
@@ -1177,6 +1183,13 @@ class MusicPlaybackService : MediaSessionService() {
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
         }
+    }
+
+    private fun createReverbOrNull(sessionId: Int): PresetReverb? {
+        if (reverbUnsupported) return null
+        val r = tryCreateEffect { PresetReverb(1000, sessionId) }
+        if (r == null) reverbUnsupported = true
+        return r
     }
 
     private inline fun <T> tryCreateEffect(create: () -> T): T? =
@@ -1223,7 +1236,7 @@ class MusicPlaybackService : MediaSessionService() {
         val bassBoost: BassBoost? = try { BassBoost(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
         val virtualizer: Virtualizer? = try { Virtualizer(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
         val loudness: LoudnessEnhancer? = try { LoudnessEnhancer(sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
-        val reverb: PresetReverb? = try { PresetReverb(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
+        val reverb: PresetReverb? = createReverbOrNull(sessionId)
 
         override fun close() {
             if (tailEffects === this) tailEffects = null

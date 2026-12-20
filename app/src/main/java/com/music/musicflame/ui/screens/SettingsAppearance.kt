@@ -332,7 +332,6 @@ internal fun LazyListScope.settingsAppearanceSection(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_player_style)) },
                 supportingContent = {
-                    Column {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -354,9 +353,6 @@ internal fun LazyListScope.settingsAppearanceSection(
                                 label = { Text(stringResource(labelRes)) }
                             )
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    com.music.musicflame.ui.screens.PlayerStylePreview(playerStyleState.value)
                     }
                 },
                 colors = style.listItemColors
@@ -656,7 +652,6 @@ internal fun LazyListScope.settingsAppearanceSection(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_nav_bar_style)) },
                 supportingContent = {
-                    Column {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -679,9 +674,6 @@ internal fun LazyListScope.settingsAppearanceSection(
                             )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    com.music.musicflame.ui.screens.NavBarStylePreview(navBarStyleState.value)
-                    }
                 },
                 colors = style.listItemColors
             )
@@ -694,7 +686,6 @@ internal fun LazyListScope.settingsAppearanceSection(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_mini_player_style)) },
                 supportingContent = {
-                    Column {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -716,9 +707,6 @@ internal fun LazyListScope.settingsAppearanceSection(
                                 label = { Text(stringResource(labelRes)) }
                             )
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    com.music.musicflame.ui.screens.MiniPlayerStylePreview(miniStyleState.value)
                     }
                 },
                 colors = style.listItemColors

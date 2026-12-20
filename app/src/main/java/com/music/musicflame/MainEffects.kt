@@ -21,6 +21,34 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MainState.MainEffects() {
     with(activity) {
+        // Pantalla actual para Ajustes > Logs (ver ScreenTracker): pestaña, reproductor expandido, Ajustes, etc.
+        val playerStyleForLog = PlayerStyleHolder.state(settingsRepo)
+        LaunchedEffect(Unit) {
+            snapshotFlow {
+                val tab = when (bottomNavItems.getOrNull(pagerState.currentPage)?.route) {
+                    "songs" -> "Canciones"
+                    "playlists" -> "Playlists"
+                    "album" -> "Álbumes"
+                    "youtube" -> "YouTube"
+                    "mix" -> "Mix"
+                    "ai" -> "IA"
+                    "trash" -> "Papelera"
+                    else -> "Principal"
+                }
+                val name = when {
+                    showFullScreenPlayer -> "Reproductor expandido"
+                    showSettings -> "Ajustes"
+                    showTogether -> "Together"
+                    showWrapped -> "Wrapped"
+                    showOnboarding -> "Bienvenida"
+                    else -> tab
+                }
+                val play = if (isPlaying) "reproduciendo" else "en pausa"
+                val detail = if (showFullScreenPlayer) "estilo ${playerStyleForLog.value.name}, $play" else play
+                name to detail
+            }.collect { (name, detail) -> ScreenTracker.setScreen(name, detail) }
+        }
+
         LaunchedEffect(Unit) {
             val account = GoogleSignIn.getLastSignedInAccount(context)
             if (account != null) {

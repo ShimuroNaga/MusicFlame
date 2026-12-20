@@ -2,8 +2,11 @@
 
 package com.music.musicflame.ui.screens
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -11,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -19,16 +21,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,14 +40,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * VINYL (tocadiscos): el disco es la propia carátula (picture disc) con surcos translúcidos encima, grande y
- * asomando por el borde izquierdo; brazo a la derecha que avanza según posición / duración. El disco gira
- * solo mientras suena. No pinta ningún fondo propio: se ve el fondo normal de la app (o la imagen/GIF/blur
- * que el usuario haya elegido). Controles ordenados en dos líneas: transporte + grupo de accesos.
- * FullScreenPlayer le quita el padding lateral a este estilo (como FULL_COVER) para que el disco pueda salirse.
- *
- * Fusión con el diseño anterior: se conserva el lenguaje de tocadiscos clásico (etiqueta central con eje, brazo con
- * cabezal del color del tema, sombra del plato) y se suma un reflejo de luz fijo que no gira con el disco.
+ * VINYL (siempre en vertical): disco arriba y controles abajo. El disco gira mientras suena y se frena
+ * en pausa; el brazo se mueve de afuera hacia adentro según posición / duración.
  */
 @Composable
 internal fun PlayerStyleVinyl(p: PlayerStyleParams) {
@@ -55,211 +50,166 @@ internal fun PlayerStyleVinyl(p: PlayerStyleParams) {
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Disco en la esquina superior izquierda: caja de proporción fija (ya no ocupa todo el alto sobrante),
-            // así los controles quedan pegados debajo y el ecualizador gráfico del fondo queda libre abajo.
-            VinylTurntable(p, modifier = Modifier.fillMaxWidth().aspectRatio(1.05f))
-            VinylControls(p, modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerContentHPad))
+            VinylTurntable(p, modifier = Modifier.weight(1f).fillMaxWidth())
+            VinylControls(p, modifier = Modifier.fillMaxWidth())
         }
-        // Ocultar reproductor, sobre un círculo translúcido para que se lea sobre la carátula.
-        StyleHideButton(
-            p,
-            tint = rememberOverlayTextColor(),
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 8.dp, top = 4.dp)
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f), CircleShape)
-        )
+        // Ocultar reproductor, encima de todo.
+        StyleHideButton(p, modifier = Modifier.align(Alignment.TopStart).offset(x = (-12).dp))
     }
 }
 
-/** Plato: disco grande que se sale por la izquierda + brazo a la derecha. */
+/** Plato: disco que gira + brazo. El cuadrado de dibujo es el mayor que cabe en el espacio disponible. */
 @Composable
 private fun VinylTurntable(p: PlayerStyleParams, modifier: Modifier) {
-    BoxWithConstraints(modifier = modifier.clipToBounds()) {
-        val w = maxWidth
-        val h = maxHeight
-        val diameter = minOf(w * 1.3f, h)
-        // Borde derecho del disco al 86% del ancho; el centro queda a la izquierda y parte del disco se recorta.
-        val discX = w * 0.86f - diameter
-        val discY = 0.dp // pegado arriba (antes centrado en vertical)
-        val discModifier = Modifier
-            .requiredSize(diameter)
-            .offset(x = discX, y = discY)
-        // Sombra del plato (fija, no gira): da profundidad al disco sobre cualquier fondo.
-        Box(modifier = discModifier.shadow(16.dp, CircleShape, clip = false))
-        VinylDisc(p, modifier = discModifier)
-        // Reflejo de luz fijo encima del disco giratorio (como un disco real bajo una lámpara).
-        VinylSheen(modifier = discModifier)
-        VinylTonearm(p, modifier = Modifier.fillMaxSize())
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight)
+        Box(modifier = Modifier.size(side)) {
+            VinylDisc(p, modifier = Modifier.align(Alignment.Center).size(side * 0.92f))
+            VinylTonearm(p, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 
 @Composable
 private fun VinylDisc(p: PlayerStyleParams, modifier: Modifier) {
-    // Giro con Animatable: mientras suena da vueltas de 6 s; en pausa la animación se cancela y el disco queda
-    // quieto donde estaba (no gasta nada en pausa y al reanudar sigue desde el mismo ángulo).
-    val angle = remember { Animatable(0f) }
+    // Giro continuo con rememberInfiniteTransition. En pausa se congela el ángulo (frozen) y al
+    // reanudar se continúa desde ahí (resume), así el disco no salta de posición.
+    val infinite = rememberInfiniteTransition(label = "vinylSpin")
+    val spin = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "vinylAngle"
+    )
+    var frozen by remember { mutableFloatStateOf(0f) }
+    var resume by remember { mutableFloatStateOf(0f) }
     val playing = p.isPlaying
     LaunchedEffect(playing) {
-        if (playing) {
-            while (true) {
-                val remaining = 360f - angle.value
-                angle.animateTo(360f, tween((6000 * remaining / 360f).toInt().coerceAtLeast(1), easing = LinearEasing))
-                angle.snapTo(0f)
-            }
-        }
+        if (playing) resume = (((frozen - spin.value) % 360f) + 360f) % 360f
+        else frozen = (spin.value + resume) % 360f
     }
 
+    val vinylBlack = Color(0xFF111114)
     BoxWithConstraints(
         modifier = modifier
-            .graphicsLayer { rotationZ = angle.value }
-            .clip(CircleShape),
+            .graphicsLayer { rotationZ = if (playing) (spin.value + resume) % 360f else frozen }
+            .clip(CircleShape)
+            .background(vinylBlack)
+            .drawBehind {
+                val r = size.minDimension / 2f
+                var f = 0.40f
+                while (f < 0.98f) {
+                    drawCircle(Color.White.copy(alpha = 0.06f), radius = r * f, style = Stroke(width = 1.dp.toPx()))
+                    f += 0.035f
+                }
+                drawCircle(Color.White.copy(alpha = 0.12f), radius = r * 0.985f, style = Stroke(width = 1.5.dp.toPx()))
+            },
         contentAlignment = Alignment.Center
     ) {
-        // La carátula ocupa TODO el disco (picture disc).
+        // Etiqueta central: la carátula recortada en círculo.
         AlbumArt(
             albumArtUri = p.song.albumArtUri,
-            size = maxWidth,
-            cornerRadius = 0.dp,
+            size = maxWidth * 0.34f,
+            cornerRadius = 8.dp,
             shape = AlbumArtShapeType.CIRCLE,
             filePath = p.song.path,
             isCustomCover = p.song.hasCustomCover
         )
-        // Surcos translúcidos + borde + agujero del eje, encima de la carátula y girando con ella.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val r = size.minDimension / 2f
-            var f = 0.30f
-            while (f < 0.97f) {
-                drawCircle(Color.White.copy(alpha = 0.16f), radius = r * f, style = Stroke(width = 1.dp.toPx()))
-                f += 0.045f
-            }
-            drawCircle(Color.White.copy(alpha = 0.35f), radius = r * 0.985f, style = Stroke(width = 2.dp.toPx()))
-            // Etiqueta central (anillo oscuro translúcido) + agujero del eje, como en el vinilo clásico.
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = r * 0.16f)
-            drawCircle(Color.White.copy(alpha = 0.30f), radius = r * 0.16f, style = Stroke(width = 1.dp.toPx()))
-            drawCircle(Color.White.copy(alpha = 0.85f), radius = r * 0.045f)
-            drawCircle(Color.Black.copy(alpha = 0.35f), radius = r * 0.045f, style = Stroke(width = 1.dp.toPx()))
-        }
-    }
-}
-
-/** Reflejo de luz: dos destellos opuestos que NO giran (el disco gira por debajo). */
-@Composable
-private fun VinylSheen(modifier: Modifier) {
-    Canvas(modifier = modifier.clip(CircleShape)) {
-        val shine = Color.White.copy(alpha = 0.14f)
-        val clear = Color.Transparent
-        drawCircle(
-            brush = Brush.sweepGradient(
-                0.00f to clear, 0.07f to shine, 0.14f to clear,
-                0.50f to clear, 0.57f to shine, 0.64f to clear,
-                1.00f to clear
-            )
+        // Agujero del eje.
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.background)
         )
     }
 }
 
-/** Brazo: ángulo proporcional a posición / duración (9° = surco exterior, 24° = surco interior). */
+/** Brazo: ángulo proporcional a posición / duración (5° = surco exterior, 32° = surco interior). */
 @Composable
 private fun VinylTonearm(p: PlayerStyleParams, modifier: Modifier) {
     val total = styleTotalDuration(p)
     val positionState = p.currentPositionMsState
-    val armColor = Color(0xFFE6E6EA)
-    val baseColor = Color(0xFF2A2A2E)
-    // Cabezal con el color del tema (como el diseño anterior), para que combine con el resto de la app.
+    val armColor = p.adaptiveContentColor
+    val baseColor = MaterialTheme.colorScheme.surfaceVariant
     val headColor = MaterialTheme.colorScheme.primary
 
     Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
+        val s = size.minDimension
         // La posición se lee ACÁ (fase de dibujo): cada tick solo redibuja el brazo.
         val progress = if (total > 0) (positionState.longValue.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-        val angle = Math.toRadians((9f + 15f * progress).toDouble())
-        val pivot = Offset(w * 0.93f, h * 0.06f)
-        // Largo: la aguja cae sobre el surco exterior al principio y avanza hacia adentro.
-        val length = h * 0.72f
+        val angle = Math.toRadians((5f + 27f * progress).toDouble())
+        val pivot = Offset(size.width * 0.88f, size.height * 0.08f)
+        val length = s * 0.72f
         val needle = Offset(
             pivot.x - length * sin(angle).toFloat(),
             pivot.y + length * cos(angle).toFloat()
         )
         val head = Offset(
-            pivot.x - length * 0.90f * sin(angle).toFloat(),
-            pivot.y + length * 0.90f * cos(angle).toFloat()
+            pivot.x - length * 0.88f * sin(angle).toFloat(),
+            pivot.y + length * 0.88f * cos(angle).toFloat()
         )
-        // Sombra suave del brazo sobre el disco.
-        val sh = Offset(w * 0.006f, h * 0.010f)
-        drawLine(Color.Black.copy(alpha = 0.25f), pivot + sh, needle + sh, strokeWidth = w * 0.018f, cap = StrokeCap.Round)
-        // Base redondeada y pivote.
-        drawRoundRect(
-            baseColor,
-            topLeft = Offset(pivot.x - w * 0.07f, pivot.y - h * 0.035f),
-            size = androidx.compose.ui.geometry.Size(w * 0.14f, h * 0.10f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.05f)
-        )
-        drawLine(armColor, pivot, needle, strokeWidth = w * 0.018f, cap = StrokeCap.Round)
-        drawLine(headColor, head, needle, strokeWidth = w * 0.04f, cap = StrokeCap.Round)
-        drawCircle(armColor, radius = w * 0.03f, center = pivot)
-        drawCircle(baseColor, radius = w * 0.012f, center = pivot)
+        drawCircle(baseColor, radius = s * 0.07f, center = pivot)
+        drawLine(armColor.copy(alpha = 0.9f), pivot, needle, strokeWidth = s * 0.018f, cap = StrokeCap.Round)
+        drawLine(headColor, head, needle, strokeWidth = s * 0.04f, cap = StrokeCap.Round)
+        drawCircle(armColor.copy(alpha = 0.9f), radius = s * 0.035f, center = pivot)
     }
 }
 
 @Composable
 private fun VinylControls(p: PlayerStyleParams, modifier: Modifier) {
     val formatInfo = rememberAudioFormatInfo(p.song)
-    val content = p.adaptiveContentColor
     Column(
-        modifier = modifier.padding(top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Título y artista, alineados a la izquierda como en el tocadiscos de referencia.
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = p.song.title,
-                fontSize = 22.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = content,
+                color = p.adaptiveContentColor,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().basicMarquee(velocity = (-30).dp)
             )
             Text(
                 text = p.song.artist,
-                fontSize = 15.sp,
-                color = content.copy(alpha = 0.7f),
+                fontSize = 16.sp,
+                color = p.adaptiveContentColor.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        // Formato/frecuencia, no interactivo (si MediaExtractor falla, no se muestra).
-        val info = formatInfo?.infoText
-        if (!info.isNullOrBlank()) {
-            Text(
-                text = info,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = content.copy(alpha = 0.7f),
-                maxLines = 1
-            )
+        // Etiqueta de formato no interactiva (si MediaExtractor falla, no se muestra).
+        val label = formatInfo?.codecLabel
+        if (!label.isNullOrBlank()) {
+            StyleFormatChip(label, p.adaptiveContentColor.copy(alpha = 0.8f))
         }
 
         StyleProgress(p, showTimes = true, thin = true, bottomSpacing = 0.dp)
 
-        // Línea 1 · transporte: favorito · anterior · play/pausa (con el aro del ecualizador) · siguiente · modo.
+        // Fila 1 · transporte: anterior · play/pausa (con el aro del ecualizador) · siguiente.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            StyleFavoriteButton(p)
             StyleIconButton(
                 onClick = p.onSkipPrevious,
                 icon = Icons.Filled.SkipPrevious,
                 contentDescription = stringResource(R.string.fp_previous),
-                tint = content,
-                iconSize = 34.dp
+                tint = p.adaptiveContentColor,
+                iconSize = 36.dp,
+                boxSize = 56.dp
             )
             StyleHalo(p, baseSize = 64.dp) {
                 Surface(
@@ -282,26 +232,31 @@ private fun VinylControls(p: PlayerStyleParams, modifier: Modifier) {
                 onClick = p.onSkipNext,
                 icon = Icons.Filled.SkipNext,
                 contentDescription = stringResource(R.string.fp_next),
-                tint = content,
-                iconSize = 34.dp
+                tint = p.adaptiveContentColor,
+                iconSize = 36.dp,
+                boxSize = 56.dp
             )
-            StyleCycleButton(p)
         }
 
-        // Línea 2 · el resto de accesos agrupados en una sola píldora:
-        // playlist · momentos · highlights · letra · cola · ecualizador.
+        // Fila 2 (5): favorito · ciclo · playlist · momentos · highlights.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(content.copy(alpha = 0.08f))
-                .padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            StyleFavoriteButton(p)
+            StyleCycleButton(p)
             StylePlaylistButton(p)
             StyleMomentButton(p)
             StyleHighlightsButton(p)
+        }
+
+        // Fila 3: letra · cola · ecualizador.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             StyleLyricsButton(p)
             StyleQueueButton(p)
             StyleEqButton(p)

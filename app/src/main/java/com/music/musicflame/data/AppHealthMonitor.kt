@@ -13,6 +13,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.system.Os
+import android.system.OsConstants
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -55,6 +58,10 @@ object AppHealthMonitor {
     private var lastWall = 0L
     private var lastCpu = 0L
     private val cpuWindow = ArrayList<Double>()
+    // Mismo tamaño de ventana que cpuWindow: qué pantallas se usaron y qué hilos gastaron CPU cada minuto.
+    private val screenWindow = ArrayList<Map<String, Long>>()
+    private val threadWindow = ArrayList<Map<String, Double>>()
+    private val lastThreadTicks = HashMap<Int, Long>()
     private var windowState = ""
     private var lastCpuAlertAt = -ALERT_COOLDOWN_MS
     private var refLevel = -1
@@ -142,7 +149,7 @@ object AppHealthMonitor {
         val stack = frames.take(40).joinToString("\n") { "    at $it" }
         AppLog.event(
             LogKind.FREEZE, where,
-            "La interfaz no respondió durante ${blockedMs / 1000} s o más",
+            "La interfaz no respondió durante ${blockedMs / 1000} s o más. Pantalla: ${ScreenTracker.describe()}",
             stack, key = "FREEZE|$where"
         )
     }
@@ -159,6 +166,97 @@ object AppHealthMonitor {
                 AppLog.caught(e)
             }
             mainHandler.postDelayed(this, SAMPLE_PERIOD_MS)
+        }
+    }
+
+    private var lastWallForThreads = 0L
+
+    /** Une los minutos de screenWindow: "Reproductor expandido 2 min 10 s, Ajustes > Apariencia 50 s". */
+    private fun describeScreens(): String {
+        val total = LinkedHashMap<String, Long>()
+        for (m in screenWindow) for ((k, v) in m) total[k] = (total[k] ?: 0L) + v
+        val parts = total.entries.filter { it.value >= 3_000L }.sortedByDescending { it.value }.take(4)
+            .joinToString(", ") { "${it.key} ${fmtDuration(it.value)}" }
+        return parts.ifBlank { ScreenTracker.describe() }
+    }
+
+    /** Componentes en segundo plano que pueden explicar CPU aunque no haya pantalla (música, escucha de voz). */
+    private fun describeActive(): String {
+        val wake = try { com.music.musicflame.voice.wake.WakeWord.state.value.name } catch (_: Throwable) { "?" }
+        val listening = when (wake) {
+            "OFF" -> "escucha de palabra de activación apagada"
+            "LISTENING" -> "escucha de palabra de activación ENCENDIDA y oyendo (micrófono + análisis de voz)"
+            else -> "escucha de palabra de activación en pausa ($wake)"
+        }
+        return "música ${if (ScreenTracker.musicPlaying) "sonando" else "sin sonar"}, $listening"
+    }
+
+    private fun fmtDuration(ms: Long): String {
+        val s = ms / 1000
+        return if (s >= 60) "${s / 60} min ${s % 60} s" else "$s s"
+    }
+
+    /** Promedia threadWindow y deja los 4 hilos con más CPU, con una pista de a qué componente pertenecen. */
+    private fun describeThreads(): String {
+        val sum = HashMap<String, Double>()
+        for (m in threadWindow) for ((k, v) in m) sum[k] = (sum[k] ?: 0.0) + v
+        val n = threadWindow.size.coerceAtLeast(1)
+        val top = sum.entries.map { it.key to it.value / n }.filter { it.second >= 2.0 }.sortedByDescending { it.second }.take(4)
+        if (top.isEmpty()) return "ninguno destaca"
+        return top.joinToString(", ") { (name, pct) ->
+            val hint = threadHint(name)
+            "$name ${pct.toInt()}%" + if (hint != null) " ($hint)" else ""
+        }
+    }
+
+    private fun threadHint(name: String): String? = when {
+        name == "main" -> "interfaz / Compose en el hilo principal"
+        name.startsWith("RenderThread") -> "dibujo de pantalla (GPU/HWUI): animaciones, blur, ecualizador"
+        name.startsWith("hwuiTask") -> "dibujo de pantalla (HWUI)"
+        name.startsWith("AudioVisualizer") -> "ecualizador en vivo (Visualizer/FFT)"
+        name.startsWith("ExoPlayer") || name.startsWith("exo") -> "reproductor de audio (ExoPlayer)"
+        name.startsWith("AudioTrack") || name.startsWith("AudioOut") -> "salida de audio"
+        name.startsWith("DefaultDispatch") -> "corrutinas de Kotlin (Dispatchers.Default/IO): análisis, descargas, carátulas"
+        name.startsWith("pool-") || name.startsWith("OkHttp") -> "red / tareas en segundo plano"
+        name.startsWith("Binder") -> "llamadas al sistema (Binder)"
+        name.startsWith("applog") -> "el propio registro de logs"
+        else -> null
+    }
+
+    /**
+     * CPU por hilo del propio proceso desde la lectura anterior (/proc/self/task/<tid>/stat), agrupado por nombre
+     * ("DefaultDispatcher-worker-1" y "-2" suman como uno). Devuelve % de un núcleo; vacío en la primera lectura.
+     */
+    private fun sampleThreads(dWallMs: Long): Map<String, Double> {
+        return try {
+            val tick = (Os.sysconf(OsConstants._SC_CLK_TCK).takeIf { it > 0 } ?: 100L)
+            val msPerTick = 1000.0 / tick
+            val dirs = File("/proc/self/task").listFiles() ?: return emptyMap()
+            val firstRead = lastThreadTicks.isEmpty()
+            val now = HashMap<Int, Long>()
+            val out = HashMap<String, Double>()
+            for (d in dirs) {
+                val tid = d.name.toIntOrNull() ?: continue
+                val stat = try { File(d, "stat").readText() } catch (_: Throwable) { continue }
+                val open = stat.indexOf('(')
+                val close = stat.lastIndexOf(')')
+                if (open < 0 || close < open) continue
+                val comm = stat.substring(open + 1, close)
+                val rest = stat.substring(close + 2).split(' ')
+                if (rest.size < 13) continue
+                val ticks = (rest[11].toLongOrNull() ?: 0L) + (rest[12].toLongOrNull() ?: 0L)
+                now[tid] = ticks
+                if (firstRead || dWallMs <= 0) continue
+                val delta = ticks - (lastThreadTicks[tid] ?: 0L)
+                if (delta <= 0) continue
+                val name = comm.replace(Regex("[-_ #]?\\d+$"), "")
+                out[name] = (out[name] ?: 0.0) + 100.0 * delta * msPerTick / dWallMs
+            }
+            lastThreadTicks.clear()
+            lastThreadTicks.putAll(now)
+            out
+        } catch (_: Throwable) {
+            emptyMap()
         }
     }
 
@@ -191,13 +289,23 @@ object AppHealthMonitor {
         }
         lastWall = nowWall
         lastCpu = cpu
+        // Se leen SIEMPRE (aunque la muestra no sirva) para que los deltas por hilo y por pantalla no se acumulen.
+        val minuteScreens = ScreenTracker.drainMinute()
+        val minuteThreads = sampleThreads(if (lastWallForThreads != 0L) nowWall - lastWallForThreads else 0L)
+        lastWallForThreads = nowWall
         if (state != windowState || pct < 0) {
             cpuWindow.clear()
+            screenWindow.clear()
+            threadWindow.clear()
             windowState = state
         }
         if (pct >= 0) {
             cpuWindow.add(pct)
+            screenWindow.add(minuteScreens)
+            threadWindow.add(minuteThreads)
             while (cpuWindow.size > HIGH_CPU_SAMPLES) cpuWindow.removeAt(0)
+            while (screenWindow.size > HIGH_CPU_SAMPLES) screenWindow.removeAt(0)
+            while (threadWindow.size > HIGH_CPU_SAMPLES) threadWindow.removeAt(0)
             val limit = if (fg && screenOn) HIGH_CPU_FOREGROUND_PCT else HIGH_CPU_BACKGROUND_PCT
             if (cpuWindow.size == HIGH_CPU_SAMPLES && cpuWindow.all { it > limit } &&
                 nowWall - lastCpuAlertAt >= ALERT_COOLDOWN_MS
@@ -206,7 +314,10 @@ object AppHealthMonitor {
                 AppLog.event(
                     LogKind.BATTERY, "CPU",
                     "CPU alta sostenida: ${cpuWindow.average().toInt()}% de un núcleo durante $HIGH_CPU_SAMPLES min ($state). " +
-                        "Normal: menos de ${limit.toInt()}%.",
+                        "Normal: menos de ${limit.toInt()}%.\n" +
+                        "Pantallas en ese lapso: ${describeScreens()}. Ahora: ${ScreenTracker.describe()}.\n" +
+                        "Hilos que más CPU usaron (% de un núcleo, promedio): ${describeThreads()}.\n" +
+                        "Activo ahora: ${describeActive()}.",
                     key = "BATTERY|cpu|$state"
                 )
             }
@@ -235,6 +346,7 @@ object AppHealthMonitor {
                 LogKind.BATTERY, "Batería",
                 "La batería bajó $drop% en ${dt / 60_000} min con la pantalla apagada ($ratePerHour%/h). " +
                     "CPU de la app en ese lapso: $appCpu% de un núcleo (si es baja, el consumo viene de otra cosa). " +
+                    "Última pantalla usada: ${ScreenTracker.describe()}. " +
                     "Temperatura: ${b.tempC} °C.",
                 key = "BATTERY|drain"
             )

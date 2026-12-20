@@ -249,7 +249,7 @@ fun FullScreenPlayer(
                 modifier = Modifier
                     .fillMaxSize()
                     // FULL_COVER va de borde a borde: sin padding lateral (la letra se lo pone abajo).
-                    .padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER || playerStyle == PlayerStyle.VINYL) 0.dp else 24.dp, vertical = 8.dp),
+                    .padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER) 0.dp else 24.dp, vertical = 8.dp),
                 transitionSpec = {
                     if (targetState) {
                         // Abrir Letra (swipe derecha): entra desde la izquierda.
@@ -264,7 +264,7 @@ fun FullScreenPlayer(
                 label = "fullscreen_lyrics_toggle"
             ) { lyricsVisible ->
                 if (lyricsVisible) {
-                    Box(modifier = Modifier.fillMaxSize().padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER || playerStyle == PlayerStyle.VINYL) 24.dp else 0.dp)) {
+                    Box(modifier = Modifier.fillMaxSize().padding(horizontal = if (playerStyle == PlayerStyle.FULL_COVER) 24.dp else 0.dp)) {
                     PlayerLyricsPage(
                         song = song,
                         adaptiveContentColor = adaptiveContentColor,

@@ -283,7 +283,16 @@ fun rememberAudioSpectrum(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(barCount) {
+    // Ahorro de CPU/batería: este loop pedía un frame (y redibujaba todo el Canvas del ecualizador con
+    // state.tick++) en CADA vsync, siempre, aunque la música estuviera en pausa, no hubiera permiso de
+    // micrófono o no hubiera sesión de audio: las barras ya estaban en 0 y se redibujaba lo mismo a
+    // 60-120 fps (con el reproductor expandido abierto, a veces con dos ecualizadores espejados).
+    // Ahora solo anima mientras hay algo que animar; al pausar queda un último tick (barras en reposo).
+    LaunchedEffect(barCount, isPlaying, hasRecordAudioPermission, audioSessionId) {
+        if (!isPlaying || !hasRecordAudioPermission || audioSessionId == 0) {
+            state.tick++
+            return@LaunchedEffect
+        }
         var lastFrameNanos = 0L
         while (true) {
             if (!isAppInForeground.value) {

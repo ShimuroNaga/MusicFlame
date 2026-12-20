@@ -190,6 +190,7 @@ object AppLog {
                 if (note != null) append(note).append(" — ")
                 append(e.javaClass.simpleName)
                 e.message?.let { append(": ").append(it) }
+                append("  [pantalla: ").append(ScreenTracker.describe()).append("]")
             }
             val stack = e.stackTraceToString()
             synchronized(lock) {

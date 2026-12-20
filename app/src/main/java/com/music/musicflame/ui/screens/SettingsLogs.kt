@@ -177,7 +177,8 @@ private fun LogRow(entry: LogEntry, expanded: Boolean, style: SettingsStyle, onC
             text = entry.message,
             fontSize = 13.sp,
             color = style.highEmphasis,
-            maxLines = if (expanded) Int.MAX_VALUE else 1,
+            // 2 líneas contraído: la 1.ª dice qué pasó y la 2.ª (CPU, bloqueos) en qué pantalla / hilos.
+            maxLines = if (expanded) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(

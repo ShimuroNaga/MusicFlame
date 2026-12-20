@@ -189,6 +189,17 @@ object YoutubeDownloader {
                 "http error 5" in m || "incompleteread" in m
     }
 
+    /**
+     * "Video unavailable / This video is not available": el video se borró, es privado o está bloqueado en tu
+     * región. No es un bloqueo anti-bot, así que probar los 7 clientes de yt-dlp solo gasta CPU/batería
+     * (en el log salían 6-7 intentos idénticos por canción) y alarga la cola.
+     */
+    private fun looksUnavailable(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "video unavailable" in m || "this video is not available" in m ||
+                "private video" in m || "video has been removed" in m
+    }
+
     private fun looksOffline(e: Throwable): Boolean {
         val m = e.message?.lowercase().orEmpty()
         return "unable to resolve host" in m || "network is unreachable" in m || "no address associated" in m
@@ -240,6 +251,7 @@ object YoutubeDownloader {
             /** Prueba cada cliente hasta que uno funcione. null = descargó; si no, el error del último intento. */
             fun tryClients(): Exception? {
                 var last: Exception? = null
+                var unavailableHits = 0
                 for (client in clients) {
                     try {
                         set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
@@ -252,6 +264,9 @@ object YoutubeDownloader {
                         Log.w(TAG, "Falló el cliente ${client ?: "por defecto"}", e)
                         last = e
                         if (looksOffline(e)) break // sin internet no sirve probar otro cliente
+                        // Si 2 clientes distintos (p. ej. por defecto y android_vr) dicen "no disponible", el video
+                        // de verdad no está disponible: no se siguen probando los demás.
+                        if (looksUnavailable(e) && ++unavailableHits >= 2) break
                     }
                 }
                 return last

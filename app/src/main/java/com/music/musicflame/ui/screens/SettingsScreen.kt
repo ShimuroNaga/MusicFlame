@@ -284,6 +284,9 @@ fun SettingsScreen(
     // --- NAVEGACIÓN POR SUB-PÁGINAS: null = muestra las cards de categorías, si no, muestra solo esa sección ---
     // initialSection permite abrir una sección directamente desde GlassSettingsSidebar.
     val activeSection = remember { mutableStateOf<String?>(initialSection) }
+    // Para Ajustes > Logs: en qué sección de Ajustes se está (ver ScreenTracker).
+    LaunchedEffect(activeSection.value) { com.music.musicflame.data.ScreenTracker.setSection(activeSection.value) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.music.musicflame.data.ScreenTracker.setSection(null) } }
 
     // Si estás dentro de una sub-sección (Cuenta, Apariencia, etc.), el botón de
     // volver (gesto o botón físico) te regresa a la pantalla principal de

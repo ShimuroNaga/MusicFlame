@@ -5,7 +5,6 @@ package com.music.musicflame.ui.screens
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,15 +28,9 @@ import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.R
 
 /**
- * FULL_COVER: carátula de borde a borde en la parte de arriba con título/artista y la fila principal de
- * 5 botones redondos encima (sobre un degradado oscuro para que se lean con cualquier carátula), y debajo
- * un panel TRANSPARENTE (se ve el fondo normal de la app, o la imagen/GIF/blur elegidos) con tiempos, barra,
- * una fila de 6 botones (Cola a la izquierda y Letra a la derecha). Solo botones que la app ya tiene.
+ * FULL_COVER: carátula limpia de borde a borde en la mitad superior (solo con el botón de ocultar) y un
+ * panel inferior con título/artista, la fila principal de 5 botones, tiempos, barra y una fila de 6 botones.
  * FullScreenPlayer le quita el padding horizontal a este estilo para que la carátula llegue a los bordes.
- *
- * Fusión con el diseño anterior: se conserva el borde inferior redondeado de la carátula (respeta el ajuste
- * "Usar redondeado de cuadros"), el ecualizador doble espejado colgando del borde y los botones cuadrados, que
- * ahora son translúcidos (mismo lenguaje que la píldora del Vinilo) para integrarse con cualquier fondo.
  */
 @Composable
 internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
@@ -45,34 +38,24 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
     val formatInfo = rememberAudioFormatInfo(p.song)
     val onCover = rememberOverlayTextColor()
     val scrim = MaterialTheme.colorScheme.scrim
-    val content = p.adaptiveContentColor
-    val tileColor = content.copy(alpha = 0.10f)
-    val tileTint = content
-    val coverShape = if (rounded) RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp) else RectangleShape
+    val panelColor = MaterialTheme.colorScheme.surface
+    val onPanel = MaterialTheme.colorScheme.onSurface
+    val tileColor = MaterialTheme.colorScheme.surfaceVariant
+    val overlap = if (rounded) 24.dp else 0.dp
+    val panelShape = if (rounded) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RectangleShape
     val tileShape = RoundedCornerShape(if (rounded) 16.dp else 4.dp)
-    val roundBtnColor = Color.White.copy(alpha = 0.92f)
-    val roundBtnIcon = Color(0xFF1B1B1F)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // ~60% para la carátula, dejando siempre al menos 250dp al panel (pantallas bajas).
-        val coverHeight = minOf(maxHeight * 0.60f, maxHeight - 250.dp).coerceAtLeast(180.dp)
+        // Mitad superior, pero dejando siempre al menos 340dp al panel (pantallas bajas).
+        val coverHeight = minOf(maxHeight * 0.5f, maxHeight - 340.dp).coerceAtLeast(160.dp)
 
-        // ── Carátula + textos y botones encima ──
-        Box(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().height(coverHeight).clip(coverShape)) {
+        // ── Carátula limpia (sin scrim ni textos encima) ──
+        Box(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().height(coverHeight)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 StyleCover(p, coverFill = true, shapeOverride = RectangleShape)
             }
 
-            // Degradado oscuro en la parte baja de la carátula (legibilidad de título y botones).
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(coverHeight * 0.6f)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = 0.75f))))
-            )
-
-            // Ocultar reproductor, sobre un círculo translúcido.
+            // Ocultar reproductor, sobre un círculo translúcido para que se lea con cualquier carátula.
             StyleHideButton(
                 p,
                 tint = onCover,
@@ -81,141 +64,149 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
                     .padding(start = 8.dp, top = 4.dp)
                     .background(scrim.copy(alpha = 0.35f), CircleShape)
             )
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = PlayerContentHPad, end = PlayerContentHPad, bottom = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = p.song.title,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = onCover,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().basicMarquee(velocity = (-30).dp)
-                )
-                Text(
-                    text = p.song.artist,
-                    fontSize = 16.sp,
-                    color = onCover.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Favorito · anterior · play/pausa grande · siguiente · ecualizador.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(roundBtnColor), contentAlignment = Alignment.Center) {
-                        StyleFavoriteButton(p, tint = roundBtnIcon)
-                    }
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(roundBtnColor), contentAlignment = Alignment.Center) {
-                        StyleIconButton(
-                            onClick = p.onSkipPrevious,
-                            icon = Icons.Filled.SkipPrevious,
-                            contentDescription = stringResource(R.string.fp_previous),
-                            tint = roundBtnIcon,
-                            iconSize = 30.dp
-                        )
-                    }
-                    StyleHalo(p, baseSize = 72.dp) {
-                        Surface(
-                            onClick = p.onPlayPause,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                            }
-                        }
-                    }
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(roundBtnColor), contentAlignment = Alignment.Center) {
-                        StyleIconButton(
-                            onClick = p.onSkipNext,
-                            icon = Icons.Filled.SkipNext,
-                            contentDescription = stringResource(R.string.fp_next),
-                            tint = roundBtnIcon,
-                            iconSize = 30.dp
-                        )
-                    }
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(roundBtnColor), contentAlignment = Alignment.Center) {
-                        StyleEqButton(p, tint = roundBtnIcon)
-                    }
-                }
-            }
         }
 
-        // ── Panel inferior TRANSPARENTE: sin color propio, se ve el fondo de la app ──
+        // ── Panel inferior (claro/oscuro según el tema), montado sobre el borde de la carátula ──
+        // Opaco arriba (tapa el borde de la carátula) y se desvanece hacia abajo para que el
+        // ecualizador de fondo (que vive detrás de todo) se vea, igual que en ACORDE.
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(maxHeight - coverHeight)
+                .height(maxHeight - coverHeight + overlap)
+                .clip(panelShape)
+                .background(
+                    Brush.verticalGradient(
+                        0f to panelColor,
+                        0.45f to panelColor,
+                        0.75f to panelColor.copy(alpha = 0f)
+                    )
+                )
         ) {
-            // Doble espejado, fila que mira hacia abajo: cuelga del borde de la carátula.
-            PlayerMirroredHangingRow(
-                eq = p.equalizer,
-                modifier = Modifier.align(Alignment.TopCenter).height(64.dp)
+        // Doble espejado, fila que mira hacia abajo: cuelga del borde curvo del panel (el Box ya recorta con panelShape,
+        // así que sigue la curva). La que mira hacia arriba es la de siempre, en el borde de abajo.
+        PlayerMirroredHangingRow(
+            eq = p.equalizer,
+            modifier = Modifier.align(Alignment.TopCenter).height(64.dp)
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Contenido pegado a la carátula (el título casi la toca) para dejar libre abajo el ecualizador.
+                .padding(start = PlayerContentHPad, end = PlayerContentHPad, top = 2.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top)
+        ) {
+            Text(
+                text = p.song.title,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = onPanel,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().basicMarquee(velocity = (-30).dp)
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = PlayerContentHPad, end = PlayerContentHPad, top = 6.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
+            Text(
+                text = p.song.artist,
+                fontSize = 16.sp,
+                color = onPanel.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Favorito · anterior · play/pausa circular grande · siguiente · ecualizador (5 × ≥48dp).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Tiempo actual · formato/frecuencia (no interactivo) · tiempo total.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StylePositionText(p.currentPositionMsState, content.copy(alpha = 0.7f))
-                    if (formatInfo != null && formatInfo.infoText.isNotBlank()) {
-                        StyleFormatChip(formatInfo.infoText, content.copy(alpha = 0.7f))
+                StyleFavoriteButton(p, tint = onPanel)
+                StyleIconButton(
+                    onClick = p.onSkipPrevious,
+                    icon = Icons.Filled.SkipPrevious,
+                    contentDescription = stringResource(R.string.fp_previous),
+                    tint = onPanel,
+                    iconSize = 32.dp
+                )
+                StyleHalo(p, baseSize = 72.dp) {
+                    Surface(
+                        onClick = p.onPlayPause,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
                     }
+                }
+                StyleIconButton(
+                    onClick = p.onSkipNext,
+                    icon = Icons.Filled.SkipNext,
+                    contentDescription = stringResource(R.string.fp_next),
+                    tint = onPanel,
+                    iconSize = 32.dp
+                )
+                StyleEqButton(p, tint = onPanel)
+            }
+
+            // Tiempo actual · formato/frecuencia (no interactivo; si MediaExtractor falla, no aparece) · tiempo total.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StylePositionText(p.currentPositionMsState, onPanel.copy(alpha = 0.7f))
+                if (formatInfo != null && formatInfo.infoText.isNotBlank()) {
                     Text(
-                        text = formatDuration(styleTotalDuration(p)),
+                        text = formatInfo.infoText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = content.copy(alpha = 0.7f)
+                        color = onPanel.copy(alpha = 0.7f),
+                        maxLines = 1
                     )
                 }
+                Text(
+                    text = formatDuration(styleTotalDuration(p)),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = onPanel.copy(alpha = 0.7f)
+                )
+            }
 
-                StyleProgress(p, showTimes = false, thin = true, bottomSpacing = 0.dp)
+            StyleProgress(
+                p,
+                showTimes = false,
+                thin = true,
+                bottomSpacing = 0.dp
+            )
 
-                // 6 botones cuadrados redondeados: cola (izquierda) · modo · playlist · momentos · highlights · letra (derecha).
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tile = ((maxWidth - 20.dp) / 6).coerceIn(44.dp, 56.dp)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleQueueButton(p, tint = tileTint) }
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleCycleButton(p, tint = tileTint) }
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StylePlaylistButton(p, tint = tileTint) }
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleMomentButton(p, tint = tileTint) }
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleHighlightsButton(p, tint = tileTint) }
-                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleLyricsButton(p, tint = tileTint) }
-                    }
+            // 6 botones cuadrados redondeados en una sola fila:
+            // ciclo · playlist · momentos · highlights · letra · cola.
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val tile = ((maxWidth - 20.dp) / 6).coerceIn(44.dp, 56.dp)
+                val tileTint = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleCycleButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StylePlaylistButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleMomentButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleHighlightsButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleLyricsButton(p, tint = tileTint) }
+                    Box(Modifier.size(tile).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleQueueButton(p, tint = tileTint) }
                 }
             }
+        }
         }
     }
 }

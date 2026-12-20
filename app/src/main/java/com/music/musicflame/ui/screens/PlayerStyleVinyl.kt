@@ -55,7 +55,9 @@ internal fun PlayerStyleVinyl(p: PlayerStyleParams) {
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            VinylTurntable(p, modifier = Modifier.weight(1f).fillMaxWidth())
+            // Disco en la esquina superior izquierda: caja de proporción fija (ya no ocupa todo el alto sobrante),
+            // así los controles quedan pegados debajo y el ecualizador gráfico del fondo queda libre abajo.
+            VinylTurntable(p, modifier = Modifier.fillMaxWidth().aspectRatio(1.05f))
             VinylControls(p, modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerContentHPad))
         }
         // Ocultar reproductor, sobre un círculo translúcido para que se lea sobre la carátula.
@@ -79,7 +81,7 @@ private fun VinylTurntable(p: PlayerStyleParams, modifier: Modifier) {
         val diameter = minOf(w * 1.3f, h)
         // Borde derecho del disco al 86% del ancho; el centro queda a la izquierda y parte del disco se recorta.
         val discX = w * 0.86f - diameter
-        val discY = (h - diameter) / 2f
+        val discY = 0.dp // pegado arriba (antes centrado en vertical)
         val discModifier = Modifier
             .requiredSize(diameter)
             .offset(x = discX, y = discY)

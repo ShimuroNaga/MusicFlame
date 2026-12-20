@@ -32,7 +32,7 @@ import com.music.musicflame.R
  * FULL_COVER: carátula de borde a borde en la parte de arriba con título/artista y la fila principal de
  * 5 botones redondos encima (sobre un degradado oscuro para que se lean con cualquier carátula), y debajo
  * un panel TRANSPARENTE (se ve el fondo normal de la app, o la imagen/GIF/blur elegidos) con tiempos, barra,
- * una fila de 4 botones y una barra con etiquetas (Cola · Letra). Solo botones que la app ya tiene.
+ * una fila de 6 botones (Cola a la izquierda y Letra a la derecha). Solo botones que la app ya tiene.
  * FullScreenPlayer le quita el padding horizontal a este estilo para que la carátula llegue a los bordes.
  *
  * Fusión con el diseño anterior: se conserva el borde inferior redondeado de la carátula (respeta el ajuste
@@ -199,51 +199,23 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
 
                 StyleProgress(p, showTimes = false, thin = true, bottomSpacing = 0.dp)
 
-                // 4 botones cuadrados redondeados: modo · playlist · momentos · highlights.
+                // 6 botones cuadrados redondeados: cola (izquierda) · modo · playlist · momentos · highlights · letra (derecha).
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tile = ((maxWidth - 20.dp) / 4).coerceIn(48.dp, 64.dp)
+                    val tile = ((maxWidth - 20.dp) / 6).coerceIn(44.dp, 56.dp)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleQueueButton(p, tint = tileTint) }
                         Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleCycleButton(p, tint = tileTint) }
                         Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StylePlaylistButton(p, tint = tileTint) }
                         Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleMomentButton(p, tint = tileTint) }
                         Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleHighlightsButton(p, tint = tileTint) }
+                        Box(Modifier.size(tile, 52.dp).clip(tileShape).background(tileColor), contentAlignment = Alignment.Center) { StyleLyricsButton(p, tint = tileTint) }
                     }
-                }
-
-                // Barra inferior con etiquetas (solo lo que la app ya tiene): Cola · Letra.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FullCoverLabeledAction(Icons.Filled.QueueMusic, stringResource(R.string.q_title), content) { p.showQueueScreenState.value = true }
-                    FullCoverLabeledAction(Icons.Filled.Lyrics, stringResource(R.string.fp_lyrics), content) { p.showLyricsState.value = true }
                 }
             }
         }
-    }
-}
-
-/** Icono con etiqueta debajo (estilo barra inferior de la referencia). */
-@Composable
-private fun FullCoverLabeledAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
-        Text(text = label, fontSize = 11.sp, color = tint.copy(alpha = 0.8f), maxLines = 1)
     }
 }

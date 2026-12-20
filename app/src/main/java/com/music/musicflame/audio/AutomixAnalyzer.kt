@@ -181,9 +181,20 @@ object AutomixAnalyzer {
                 AutomixStatus.set("Error: ${File(filePath).name} — ${e.javaClass.simpleName}: ${e.message}")
                 null
             } finally {
-                Process.setThreadPriority(tid, oldPriority)
+                // Tras suspenderse (mutex.withLock) la coroutine puede reanudar en OTRO hilo del pool, y el
+                // hilo original (tid) puede haber muerto: setThreadPriority(tid, ...) lanzaba
+                // IllegalArgumentException("Given thread ... does not exist") y tumbaba la app.
+                restoreThreadPriority(tid, oldPriority)
                 scheduleIdleClose()
             }
+        }
+    }
+
+    /** Restaura la prioridad solo si seguimos en el mismo hilo; nunca lanza (el hilo pudo morir). */
+    private fun restoreThreadPriority(tid: Int, priority: Int) {
+        try {
+            if (Process.myTid() == tid) Process.setThreadPriority(priority)
+        } catch (_: Throwable) {
         }
     }
 

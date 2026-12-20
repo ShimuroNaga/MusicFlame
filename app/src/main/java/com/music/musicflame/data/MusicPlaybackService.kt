@@ -498,7 +498,10 @@ class MusicPlaybackService : MediaSessionService() {
                 try {
                     VolumeNormalizationAnalyzer.analyze(filePath)
                 } finally {
-                    android.os.Process.setThreadPriority(oldPriority)
+                    try {
+                        if (android.os.Process.myTid() == tid) android.os.Process.setThreadPriority(oldPriority)
+                    } catch (_: Throwable) {
+                    }
                 }
             }
 

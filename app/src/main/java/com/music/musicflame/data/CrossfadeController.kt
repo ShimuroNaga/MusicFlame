@@ -127,6 +127,11 @@ class CrossfadeController(
         private const val MAX_SECONDS = 12
 
         private const val IDLE_TICK_MS = 250L
+        // Tick lento cuando no hay nada que hacer: crossfade apagado, sin siguiente canción, etc.
+        // Antes el hilo principal se despertaba 4 veces por segundo todo el rato que sonaba música.
+        private const val SLOW_IDLE_TICK_MS = 2000L
+        // Tope de espera cuando todavía falta para la ventana de preparación de la cola.
+        private const val FAR_IDLE_TICK_MS = 1000L
         private const val WARM_TICK_MS = 100L
         private const val FADE_TICK_MS = 40L
 
@@ -293,6 +298,7 @@ class CrossfadeController(
     private var settleTailFrom = 0f
 
     private var ticking = false
+    private var idleDelayMs = IDLE_TICK_MS
     private var released = false
 
     // Diagnóstico: último texto publicado (solo se escribe cuando cambia).
@@ -389,7 +395,7 @@ class CrossfadeController(
             triggerTailPos >= 0L && tail != null ->
                 (triggerTailPos - (tail?.currentPosition ?: 0L)).coerceIn(2L, FADE_TICK_MS)
             tail != null -> WARM_TICK_MS
-            else -> IDLE_TICK_MS
+            else -> idleDelayMs
         }
         handler.postDelayed(tickRunnable, delay)
     }
@@ -567,15 +573,21 @@ class CrossfadeController(
     // ---------------------------------------------------------------------------------------
 
     private fun onIdleTick() {
+        // Por defecto, ritmo normal; cada salida temprana de abajo lo alarga si no hay prisa.
+        idleDelayMs = IDLE_TICK_MS
         val reason = blockReason()
         if (reason != null) {
+            idleDelayMs = SLOW_IDLE_TICK_MS
             publishStatus("No aplica: $reason")
             discardTail()
             return
         }
         val item = player.currentMediaItem ?: return
         val key = keyFor(item)
-        if (key == giveUpKey) return
+        if (key == giveUpKey) {
+            idleDelayMs = SLOW_IDLE_TICK_MS
+            return
+        }
         if (tailKey != null && tailKey != key) discardTail()
 
         val dur = player.duration
@@ -583,6 +595,9 @@ class CrossfadeController(
         val fadeMs = effectiveFadeMs(dur)
         val remaining = dur - pos
         if (remaining > fadeMs + PREPARE_AHEAD_MS) {
+            // Despierta como mucho 1 s después de lo necesario; nunca más tarde de entrar a la
+            // ventana de preparación (si el usuario salta a otra posición, el tick siguiente lo ve).
+            idleDelayMs = (remaining - (fadeMs + PREPARE_AHEAD_MS)).coerceIn(IDLE_TICK_MS, FAR_IDLE_TICK_MS)
             publishStatus("Listo: mezclará al final de esta canción (fundido de ${fadeMs / 1000f} s)")
             return
         }

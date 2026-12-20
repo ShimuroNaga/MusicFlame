@@ -27,7 +27,9 @@ import com.music.musicflame.ui.utils.CoverPathSink
 import com.music.musicflame.ui.utils.CoverShapeGeometry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -77,6 +79,22 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
         // lo escala igual que cualquier otro bitmap dentro del ImageView.
         private const val PLACEHOLDER_ART_SIZE_PX = 200
 
+        // Lado mayor máximo (px) de la carátula que se manda al launcher. La carátula original
+        // puede venir de ~1200 px (5.76 MB por bitmap); el widget la muestra en unos cientos de
+        // px, así que mandarla completa solo gasta CPU, memoria y recolección de basura en
+        // cada repintado (cambio de canción y cada línea de letra).
+        private const val WIDGET_ART_MAX_PX = 512
+
+        private const val REFRESH_DEBOUNCE_MS = 150L
+        private val refreshLock = Any()
+        private var pendingRefresh: Job? = null
+
+        // Caché de UNA entrada: el recorte a forma ya hecho de la última carátula. Los repintados
+        // por línea de letra reusan el mismo bitmap en vez de decodificar y recortar de nuevo.
+        private val artCacheLock = Any()
+        private var cachedArtKey: String? = null
+        private var cachedArt: Bitmap? = null
+
         /**
          * Llamado por MusicPlaybackService cada vez que cambia la canción o el
          * estado de play/pause. Si no hay ningún widget añadido al home screen,
@@ -89,10 +107,17 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(componentName)
             if (ids.isEmpty()) return
 
-            refreshScope.launch {
-                val state = WidgetPrefs.read(appContext)
-                val views = buildRemoteViews(appContext, state)
-                ids.forEach { id -> manager.updateAppWidget(id, views) }
+            // Un cambio de canción dispara varios pedidos casi juntos (transición, play/pause,
+            // favorita, letra): en el log eran ~5 repintados completos en 0.3 s. Se agrupan: solo
+            // corre el último, que lee el estado ya actualizado.
+            synchronized(refreshLock) {
+                pendingRefresh?.cancel()
+                pendingRefresh = refreshScope.launch {
+                    delay(REFRESH_DEBOUNCE_MS)
+                    val state = WidgetPrefs.read(appContext)
+                    val views = buildRemoteViews(appContext, state)
+                    ids.forEach { id -> manager.updateAppWidget(id, views) }
+                }
             }
         }
 
@@ -463,6 +488,12 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
         ): Bitmap? {
             if (artUriString.isNullOrEmpty()) return null
 
+            val cacheKey = "$artUriString|$shape|${design?.hashCode()}"
+            synchronized(artCacheLock) {
+                val hit = cachedArt
+                if (cacheKey == cachedArtKey && hit != null && !hit.isRecycled) return hit
+            }
+
             return withContext(Dispatchers.IO) {
                 try {
                     // NOTA: usamos SongArtLoader en vez de leer la Uri a mano acá,
@@ -470,13 +501,35 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
                     // carátula embebida real con fallback (ver SongArtLoader.kt);
                     // el content resolver directo ya no alcanza para ese caso.
                     val source = SongArtLoader.loadBitmap(context, artUriString) ?: return@withContext null
-                    clipToShape(source, shape, cornerRadiusPx = 20f, design = design)
+                    val small = downscaleForWidget(source)
+                    // El radio de esquina estaba pensado para la carátula a tamaño completo:
+                    // se escala igual para que el widget se vea exactamente igual que antes.
+                    val radius = 20f * small.width.toFloat() / source.width.toFloat()
+                    val clipped = clipToShape(small, shape, cornerRadiusPx = radius, design = design)
+                    synchronized(artCacheLock) {
+                        cachedArtKey = cacheKey
+                        cachedArt = clipped
+                    }
+                    clipped
                 } catch (e: IOException) {
                     null
                 } catch (e: SecurityException) {
                     null
                 }
             }
+        }
+
+        /** Reduce la carátula para el widget (nunca la modifica ni la recicla: viene de SongArtLoader.artCache). */
+        private fun downscaleForWidget(src: Bitmap): Bitmap {
+            val longest = maxOf(src.width, src.height)
+            if (longest <= WIDGET_ART_MAX_PX) return src
+            val ratio = WIDGET_ART_MAX_PX.toFloat() / longest
+            return Bitmap.createScaledBitmap(
+                src,
+                (src.width * ratio).toInt().coerceAtLeast(1),
+                (src.height * ratio).toInt().coerceAtLeast(1),
+                true
+            )
         }
 
         /**

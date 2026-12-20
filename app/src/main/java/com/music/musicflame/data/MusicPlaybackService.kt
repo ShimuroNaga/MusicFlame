@@ -606,11 +606,24 @@ class MusicPlaybackService : MediaSessionService() {
     // ACTION_SCREEN_OFF/ON son "implicit broadcasts": Android ya no los entrega a
     // receivers declarados en el Manifest desde la API 26, así que SÍ o SÍ hay que
     // registrarlos así, en runtime, igual que noisyReceiver de arriba.
+    // Con la pantalla apagada nadie ve el widget, así que no se repinta por cada línea de letra
+    // (cada repintado decodifica/recorta/envía la carátula). Se refresca una vez al encender.
+    @Volatile private var isScreenOn = true
+
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> MusicFlameVinylWidgetProvider.onScreenStateChanged(this@MusicPlaybackService, isScreenOnNow = false)
-                Intent.ACTION_SCREEN_ON -> MusicFlameVinylWidgetProvider.onScreenStateChanged(this@MusicPlaybackService, isScreenOnNow = true)
+                Intent.ACTION_SCREEN_OFF -> {
+                    isScreenOn = false
+                    stopLyricsTicking()
+                    MusicFlameVinylWidgetProvider.onScreenStateChanged(this@MusicPlaybackService, isScreenOnNow = false)
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    isScreenOn = true
+                    MusicFlameVinylWidgetProvider.onScreenStateChanged(this@MusicPlaybackService, isScreenOnNow = true)
+                    startLyricsTickingIfNeeded()
+                    updateLyricLinesIfNeeded(player.currentMediaItem?.mediaId, force = true)
+                }
             }
         }
     }
@@ -650,6 +663,7 @@ class MusicPlaybackService : MediaSessionService() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
         }
+        isScreenOn = (getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive ?: true
         registerReceiver(screenStateReceiver, screenFilter)
         FavoritesRepository.addOnChangeListener(favoritesChangeListener)
 
@@ -895,6 +909,7 @@ class MusicPlaybackService : MediaSessionService() {
         if (!currentParsedLyrics.isSynced || currentParsedLyrics.lines.isEmpty()) return
         if (!lyricsSettingsRepo.isLyricsInWidgetEnabled()) return
         if (!MusicFlameWidgetProvider.hasWidgets(this)) return
+        if (!isScreenOn && !force) return
 
         val activeIndex = currentParsedLyrics.activeIndex(player.currentPosition)
         if (!force && activeIndex == lastAppliedLyricIndex) return
@@ -918,6 +933,7 @@ class MusicPlaybackService : MediaSessionService() {
     /** Arranca el tick de 400ms SOLO si de verdad hace falta (barato de llamar seguido). */
     private fun startLyricsTickingIfNeeded() {
         if (lyricsTickingActive) return
+        if (!isScreenOn) return
         if (!player.isPlaying) return
         if (!currentParsedLyrics.isSynced || currentParsedLyrics.lines.isEmpty()) return
         if (!lyricsSettingsRepo.isLyricsInWidgetEnabled()) return
@@ -1137,20 +1153,37 @@ class MusicPlaybackService : MediaSessionService() {
         virtualizer?.release()
         loudnessEnhancer?.release()
         presetReverb?.release()
+        equalizer = null
+        bassBoost = null
+        virtualizer = null
+        loudnessEnhancer = null
+        presetReverb = null
 
+        // Cada efecto se crea por separado: algunos celulares no soportan alguno (en el Honor
+        // falla PresetReverb, error -38). Antes esa excepción cortaba todo el bloque, así que
+        // nunca se guardaba el sessionId ni se aplicaban los ajustes, y se reintentaba (release +
+        // crear 5 efectos) en CADA cambio de canción. Ahora un efecto que falla queda en null y
+        // los demás funcionan.
+        equalizer = tryCreateEffect { Equalizer(1000, audioSessionId) }
+        bassBoost = tryCreateEffect { BassBoost(1000, audioSessionId) }
+        virtualizer = tryCreateEffect { Virtualizer(1000, audioSessionId) }
+        loudnessEnhancer = tryCreateEffect { LoudnessEnhancer(audioSessionId) }
+        presetReverb = tryCreateEffect { PresetReverb(1000, audioSessionId) }
+
+        currentAudioSessionId = audioSessionId
         try {
-            equalizer = Equalizer(1000, audioSessionId)
-            bassBoost = BassBoost(1000, audioSessionId)
-            virtualizer = Virtualizer(1000, audioSessionId)
-            loudnessEnhancer = LoudnessEnhancer(audioSessionId)
-            presetReverb = PresetReverb(1000, audioSessionId)
-
-            currentAudioSessionId = audioSessionId
             applyAudioSettings()
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
+
+    private inline fun <T> tryCreateEffect(create: () -> T): T? =
+        try {
+            create()
+        } catch (e: Exception) {
+            null
+        }
 
     /**
      * ARREGLO GRATIS: antes BassBoost + la banda de graves del EQ + LoudnessEnhancer

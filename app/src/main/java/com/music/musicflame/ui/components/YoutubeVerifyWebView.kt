@@ -142,7 +142,7 @@ fun YoutubeVerifyWebView(
                                     isLoading = false
                                     val description = error?.description?.toString() ?: unknownErrorText
                                     loadErrorMessage = description
-                                    android.util.Log.e("YOUTUBE_VERIFY_DEBUG", "Falló la carga de YouTube: $description (url=${request.url})")
+                                    com.music.musicflame.data.AppLog.e("YOUTUBE_VERIFY_DEBUG", "Falló la carga de YouTube: $description (url=${request.url})")
                                 }
                             }
 

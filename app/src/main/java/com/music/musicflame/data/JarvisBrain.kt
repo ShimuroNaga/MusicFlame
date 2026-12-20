@@ -274,7 +274,7 @@ object JarvisBrain {
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
         if (start < 0 || end <= start) return null
-        val root = try { JSONObject(raw.substring(start, end + 1)) } catch (e: Exception) { return null }
+        val root = try { JSONObject(raw.substring(start, end + 1)) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); return null }
         val say = root.str("say")
         val arr = root.optJSONArray("actions")
         val calls = ArrayList<JarvisCall>()
@@ -604,7 +604,7 @@ object JarvisBrain {
                 dispatch(st, s)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 st.lines += st.s(Msg.ACTION_FAILED, e.javaClass.simpleName)
             }
         }

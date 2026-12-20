@@ -68,7 +68,7 @@ internal fun MainActivity.handleIncomingMusicIntent(intent: Intent?) {
     // Si CUALQUIERA de los métodos (intent.type, MIME del ContentResolver, extensión del
     // path) indica .orbita, se trata como tal.
     val resolvedMime = if (uri.scheme == "content") {
-        try { contentResolver.getType(uri) } catch (_: Throwable) { null }
+        try { contentResolver.getType(uri) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
     } else null
     if (com.music.musicflame.data.OrbitaInbox.looksLikeOrbita(uri, intent.type)
         || com.music.musicflame.data.OrbitaInbox.looksLikeOrbita(uri, resolvedMime)) {
@@ -84,7 +84,7 @@ internal fun MainActivity.handleIncomingMusicIntent(intent: Intent?) {
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION
         )
-    } catch (e: SecurityException) {
+    } catch (e: SecurityException) { com.music.musicflame.data.AppLog.caught(e);
         // Permiso de solo esta sesión; no hay nada más que hacer.
     }
 
@@ -146,12 +146,12 @@ internal fun MainActivity.buildSongFromExternalUri(uri: Uri): Song? {
             path = uri.toString(),
             albumArtUri = albumArtUri
         )
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         // MediaMetadataRetriever no pudo abrirlo: pese al intent-filter, el
         // archivo puede no ser un audio válido (o estar corrupto/protegido).
         null
     } finally {
-        try { retriever.release() } catch (e: Exception) {}
+        try { retriever.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
     }
 }
 
@@ -163,7 +163,7 @@ internal fun MainActivity.saveEmbeddedArtToCache(bytes: ByteArray): String? {
         val file = java.io.File(cacheDir, "external_art_${System.currentTimeMillis()}.jpg")
         file.outputStream().use { it.write(bytes) }
         Uri.fromFile(file).toString()
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         null
     }
 }

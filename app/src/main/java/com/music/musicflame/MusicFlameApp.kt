@@ -15,6 +15,9 @@ import com.music.musicflame.data.SettingsStore
 class MusicFlameApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Registro de errores (Ajustes > Logs): primero, para captar hasta fallos del arranque.
+        com.music.musicflame.data.AppLog.init(this)
+        com.music.musicflame.data.AppHealthMonitor.start(this)
         com.music.musicflame.api.AppHttp.init(this)
         SettingsStore.preload(this)
         ProStatusHolder.preload(this)

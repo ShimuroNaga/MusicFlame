@@ -141,22 +141,22 @@ object VolumeNormalizationAnalyzer {
                 gainDb = minOf(gainDb, headroomDb.coerceAtLeast(0f))
             }
             return gainDb.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             return null
         } finally {
             try {
                 codec?.stop()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Puede tronar si el codec nunca llegó a arrancar bien; no pasa nada, igual
                 // se libera abajo.
             }
             try {
                 codec?.release()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             }
             try {
                 extractor?.release()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             }
         }
     }

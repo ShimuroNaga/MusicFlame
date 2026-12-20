@@ -163,7 +163,7 @@ private fun Color.toGray(): Color {
 /** Con "Escala de duración de animación" en 0 (opciones de desarrollador / ahorro), la figura no se anima. */
 private fun systemAnimationsOff(context: Context): Boolean = try {
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-} catch (_: Throwable) {
+} catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
     false
 }
 

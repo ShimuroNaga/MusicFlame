@@ -18,7 +18,7 @@ object Id3LyricsReader {
 
     fun read(input: InputStream): Id3Lyrics? = try {
         readInternal(input)
-    } catch (_: Exception) {
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         null
     }
 

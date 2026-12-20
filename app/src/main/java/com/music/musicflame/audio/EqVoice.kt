@@ -100,7 +100,7 @@ object EqVoice {
     /** true si el que SUENA es el EQ PRO de 10 bandas (el servicio apaga el nativo en ese caso). */
     fun proActive(ctx: Context): Boolean = try {
         LicenseRepository(ctx).isItemUnlocked("pro_eq_10band") && SettingsStore.get(ctx).getBoolean("pro_eq_exclusive", true)
-    } catch (e: Exception) { Log.w(TAG, "No pude leer la licencia del EQ PRO", e); false }
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); Log.w(TAG, "No pude leer la licencia del EQ PRO", e); false }
 
     private fun readPro(ctx: Context): ProState {
         val p = SettingsStore.get(ctx)

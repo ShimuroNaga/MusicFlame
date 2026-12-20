@@ -87,13 +87,13 @@ class OnlineAiStore(context: Context) {
         secureCache?.let { return it }
         return try {
             createSecure().also { secureCache = it }
-        } catch (first: Throwable) {
+        } catch (first: Throwable) { com.music.musicflame.data.AppLog.caught(first);
             // Archivo cifrado que ya no coincide con la llave (p. ej. restaurado): se borra y se intenta una vez más.
             try {
                 appContext.deleteSharedPreferences(SECURE_FILE)
-                runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("musicflame_ai_online_key") }
+                com.music.musicflame.data.runLogged { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("musicflame_ai_online_key") }
                 createSecure().also { secureCache = it }
-            } catch (second: Throwable) { null }
+            } catch (second: Throwable) { com.music.musicflame.data.AppLog.caught(second); null }
         }
     }
 

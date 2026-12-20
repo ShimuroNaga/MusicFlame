@@ -158,7 +158,7 @@ class MusicPlayerManager(context: Context) {
         future.addListener({
             try {
                 applySleepState(future.get().extras)
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w("MusicPlayerManager", "No se pudo leer el estado del temporizador", e)
             }
         }, MoreExecutors.directExecutor())
@@ -528,7 +528,7 @@ class MusicPlayerManager(context: Context) {
                 if (sessionId != 0) {
                     _audioSessionId.intValue = sessionId
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 e.printStackTrace()
             }
         }, MoreExecutors.directExecutor())

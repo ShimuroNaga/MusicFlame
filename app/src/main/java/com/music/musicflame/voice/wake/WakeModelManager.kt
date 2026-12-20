@@ -57,7 +57,7 @@ object WakeModelManager {
                     download(m, target)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Log.w(TAG, "No se pudo descargar ${m.name}", e)
                     false
                 }

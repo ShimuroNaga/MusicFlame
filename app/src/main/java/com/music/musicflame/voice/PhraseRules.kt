@@ -194,7 +194,7 @@ object PhraseMatcher {
 
     fun parseWhitelist(json: String?): List<PhraseEntry> {
         if (json.isNullOrBlank()) return emptyList()
-        val arr = try { JSONArray(json) } catch (_: Exception) { return emptyList() }
+        val arr = try { JSONArray(json) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); return emptyList() }
         val out = ArrayList<PhraseEntry>()
         val seen = HashSet<String>()
         for (i in 0 until arr.length()) {
@@ -216,7 +216,7 @@ object PhraseMatcher {
 
     fun parseBlacklist(json: String?): List<String> {
         if (json.isNullOrBlank()) return emptyList()
-        val arr = try { JSONArray(json) } catch (_: Exception) { return emptyList() }
+        val arr = try { JSONArray(json) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); return emptyList() }
         val out = ArrayList<String>()
         val seen = HashSet<String>()
         for (i in 0 until arr.length()) {

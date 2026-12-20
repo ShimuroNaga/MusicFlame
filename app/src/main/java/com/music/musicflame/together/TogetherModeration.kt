@@ -76,14 +76,14 @@ internal fun TogetherManager.scheduleOverflowEnforcement(code: String) {
             updates["owners/$extra"] = null
             updates["skipVotes/$extra"] = null
         }
-        try { db.getReference("rooms/$code").updateChildren(updates).await() } catch (t: Throwable) {
+        try { db.getReference("rooms/$code").updateChildren(updates).await() } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             Log.w(TAG, "No se pudo aplicar el tope de miembros", t)
         }
     }
 }
 
 internal suspend fun TogetherManager.isBanned(code: String, uid: String): Boolean =
-    try { db.getReference("rooms/$code/banned/$uid").get().await().exists() } catch (_: Throwable) { false }
+    try { db.getReference("rooms/$code/banned/$uid").get().await().exists() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); false }
 
 /** Al expulsarme pierdo el permiso de lectura: Firebase cancela el listener y aquí lo distingo de un fallo real. */
 internal suspend fun TogetherManager.handleMembersCancelled(code: String, uid: String, e: DatabaseError) {
@@ -111,7 +111,7 @@ internal fun TogetherManager.transferHostImpl(uid: String) {
             db.getReference("rooms/$code/meta/hostName").setValue(name)
             db.getReference("rooms/$code/meta/hostUid").setValue(uid).await()
             toast(appContext.getString(R.string.tgq_host_changed, name))
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             fail(t)
         }
     }

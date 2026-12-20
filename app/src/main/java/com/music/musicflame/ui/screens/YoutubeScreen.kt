@@ -219,9 +219,9 @@ fun YoutubeScreen(
             feedStale = false
             YoutubeFeedCache.save(context, page.videos, avatarUrl)
             return true
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            android.util.Log.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
             if (e is YoutubeAccountFeed.NotLoggedInException) {
                 loggedIn = false
                 feed = emptyList()
@@ -249,9 +249,9 @@ fun YoutubeScreen(
             if (fresh.isEmpty()) return false
             trending = fresh
             return true
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            android.util.Log.e("YOUTUBE_API", "Error al cargar tendencias", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_API", "Error al cargar tendencias", e)
             return false
         } finally {
             trendingLoading = false
@@ -269,9 +269,9 @@ fun YoutubeScreen(
                 error = null
             }
             true
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            android.util.Log.e("YOUTUBE_DEBUG", "Error al refrescar búsqueda", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", "Error al refrescar búsqueda", e)
             false
         }
     }
@@ -303,10 +303,10 @@ fun YoutubeScreen(
             // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
             val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
             results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
             error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
-            android.util.Log.e("YOUTUBE_DEBUG", "Error: ", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", "Error: ", e)
         }
         searching = false
     }
@@ -565,9 +565,9 @@ fun YoutubeScreen(
                                             .filter { it.videoId !in known }
                                             .map { it.toYt(untitled, unknown) }
                                         feedContinuation = page.continuation
-                                    } catch (e: Exception) {
+                                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                         if (e is kotlinx.coroutines.CancellationException) throw e
-                                        android.util.Log.e("YOUTUBE_FEED", "Error al cargar más", e)
+                                        com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", "Error al cargar más", e)
                                         feedContinuation = null
                                     } finally {
                                         feedLoading = false

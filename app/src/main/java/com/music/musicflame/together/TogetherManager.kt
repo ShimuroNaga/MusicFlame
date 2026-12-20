@@ -240,7 +240,7 @@ class TogetherManager(
 
     internal var overflowJob: Job? = null
 
-    internal fun myUid(): String? = try { auth.currentUser?.uid } catch (_: Throwable) { null }
+    internal fun myUid(): String? = try { auth.currentUser?.uid } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
     val isOwner: Boolean get() = myUid()?.let { me -> owners.any { it.uid == me } || (owners.isEmpty() && isHost) } == true
     val isController: Boolean get() = controllerUid != null && controllerUid == myUid()
     val ownersOnline: Int get() = owners.count { o -> members.any { it.uid == o.uid && it.online } }
@@ -347,8 +347,8 @@ class TogetherManager(
                 override fun onCancelled(e: DatabaseError) {}
             }
             db.getReference(".info/serverTimeOffset").addValueEventListener(offsetListener!!)
-        } catch (t: Throwable) {
-            Log.e(TAG, "Firebase no disponible", t)
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
+            com.music.musicflame.data.AppLog.e(TAG, "Firebase no disponible", t)
         }
     }
 
@@ -398,7 +398,7 @@ class TogetherManager(
                             )
                         ).await()
                         created = code
-                    } catch (t: Throwable) {
+                    } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                         Log.w(TAG, "No se pudo usar el código $code", t)
                     }
                 }
@@ -411,11 +411,11 @@ class TogetherManager(
                     db.getReference("rooms/$code/owners/${user.uid}").setValue(
                         mapOf("name" to displayName(), "since" to ServerValue.TIMESTAMP)
                     ).await()
-                } catch (t: Throwable) { Log.w(TAG, "No se pudo registrar al anfitrión como propietario", t) }
+                } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t); Log.w(TAG, "No se pudo registrar al anfitrión como propietario", t) }
                 persistRoom(code, true)
                 attach(code, user.uid)
                 toast(appContext.getString(R.string.tgm_room_created, code))
-            } catch (t: Throwable) {
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                 fail(t)
             } finally {
                 _busy.value = false
@@ -450,7 +450,7 @@ class TogetherManager(
                 persistRoom(code, hostUid == user.uid)
                 attach(code, user.uid)
                 toast(appContext.getString(R.string.tgm_connected_to, code))
-            } catch (t: Throwable) {
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                 fail(t)
             } finally {
                 _busy.value = false
@@ -481,7 +481,7 @@ class TogetherManager(
                 hostUid = meta.child("hostUid").getValue(String::class.java)
                 isHost = hostUid == user.uid
                 attach(code, user.uid)
-            } catch (t: Throwable) {
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                 fail(t)
             } finally {
                 _busy.value = false
@@ -500,7 +500,7 @@ class TogetherManager(
             try {
                 db.getReference("rooms/$code/members/$uid")
                     .updateChildren(mapOf<String, Any?>("online" to false, "missing" to null))
-            } catch (_: Throwable) {}
+            } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         }
         status = Status.DISCONNECTED
         statusDetail = appContext.getString(R.string.tgm_disconnected_hint)
@@ -536,7 +536,7 @@ class TogetherManager(
                 lastHostPlaying = null
                 attach(code, user.uid)
                 toast("Reconectado")
-            } catch (t: Throwable) {
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                 fail(t)
             } finally {
                 _busy.value = false
@@ -555,7 +555,7 @@ class TogetherManager(
         playerManager.onTrackEnded = null
         if (isController) releaseControlNow()
         detach()
-        offsetListener?.let { try { db.getReference(".info/serverTimeOffset").removeEventListener(it) } catch (_: Throwable) {} }
+        offsetListener?.let { try { db.getReference(".info/serverTimeOffset").removeEventListener(it) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);} }
         scope.cancel()
     }
 
@@ -746,7 +746,7 @@ class TogetherManager(
             ).await()
             if (!silent) toast(appContext.getString(R.string.tgq_added_to_queue, song.title))
             return true
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             fail(t)
             return false
         }
@@ -801,7 +801,7 @@ class TogetherManager(
         val code = roomCode ?: return
         val me = myUid() ?: return
         // Antes de soltar el control limpio lo publicado: nadie debe seguir una canción que ya terminó.
-        try { db.getReference("rooms/$code/state").removeValue() } catch (_: Throwable) {}
+        try { db.getReference("rooms/$code/state").removeValue() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         if (swapValue("rooms/$code/meta/controllerUid", me, toUid)) {
             iHaveTrack = false; lastHostPlaying = null; lastRequestedKey = null
             playerManager.pause()
@@ -818,7 +818,7 @@ class TogetherManager(
             db.getReference("rooms/$code/state").removeValue()
             db.getReference("rooms/$code/skipVotes").removeValue()
             db.getReference("rooms/$code/meta/controllerUid").removeValue()
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             Log.w(TAG, "No se pudo soltar el control", t)
         }
     }
@@ -876,7 +876,7 @@ class TogetherManager(
                 val cred = GoogleAuthProvider.getCredential(token, null)
                 auth.signInWithCredential(cred).await().user?.let { return it }
             }
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             Log.w(TAG, "Auth con Google falló, uso anónimo", t)
         }
         // 2) Respaldo: sesión anónima (hay que activarla en Firebase → Authentication).
@@ -902,7 +902,7 @@ class TogetherManager(
     }
 
     internal fun fail(t: Throwable, friendly: String? = null) {
-        Log.e(TAG, "Error en el modo En compañía", t)
+        com.music.musicflame.data.AppLog.e(TAG, "Error en el modo En compañía", t)
         val msg = friendly ?: when {
             t.message?.contains("permission denied", true) == true ->
                 appContext.getString(R.string.tgm_firebase_denied)

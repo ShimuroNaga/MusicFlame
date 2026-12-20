@@ -12,7 +12,7 @@ object VoiceTts {
         t.language = com.music.musicflame.data.JarvisLang.ttsLocale(lang)
         val saved = s.getTtsVoice()
         if (saved.isNotEmpty()) {
-            try { t.voices?.firstOrNull { it.name == saved }?.let { t.voice = it } } catch (_: Exception) {}
+            try { t.voices?.firstOrNull { it.name == saved }?.let { t.voice = it } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         }
         val m = s.getMode()
         t.setSpeechRate((m.speechRate * s.getTtsRate()).coerceIn(0.4f, 2.0f))
@@ -24,5 +24,5 @@ object VoiceTts {
         t.voices.orEmpty()
             .filter { it.locale.language == lang && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
             .sortedWith(compareByDescending<Voice> { lang == "pt" && it.locale.country == "BR" }.thenByDescending { it.quality }.thenBy { it.name })
-    } catch (_: Exception) { emptyList() }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); emptyList() }
 }

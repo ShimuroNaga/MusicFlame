@@ -210,7 +210,7 @@ internal fun SettingsEqualizerDialog(
                 val freqs = (0 until realBandCount).map { i -> probe.getCenterFreq(i.toShort()) / 1000 }
                 probe.release()
                 freqs
-            } catch (e: Exception) { emptyList<Int>() }
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); emptyList<Int>() }
         }
         val eqBandCount = if (realDeviceBandFreqsHz.isNotEmpty()) minOf(5, realDeviceBandFreqsHz.size) else 5
         val eqFreqsHz = List(5) { i -> if (i < realDeviceBandFreqsHz.size) realDeviceBandFreqsHz[i] else fallbackFreqsHz[i] }

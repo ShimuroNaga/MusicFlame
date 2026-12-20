@@ -173,7 +173,7 @@ fun TrashScreen(
             try {
                 val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
                 deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 awaitingSystem.value = emptyList()
                 Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
             }

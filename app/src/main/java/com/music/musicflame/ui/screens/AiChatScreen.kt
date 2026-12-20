@@ -352,7 +352,7 @@ fun AiChatScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 val why = if (e is OnlineAiException) onlineErrorText(context, e)
                 else context.getString(R.string.ai_error_message, e.message?.take(140) ?: e.javaClass.simpleName)
                 val existing = messages.firstOrNull { it.id == replyId }
@@ -472,7 +472,7 @@ fun AiChatScreen(
                 val answer = if (onlineMode) {
                     try {
                         OnlineLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                    } catch (e: OnlineAiException) {
+                    } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
                         // Sin internet, cuota agotada o Groq caído: si hay modelo offline descargado, responde ese.
                         val canFallBack = e.kind in setOf(OnlineErrorKind.RATE_LIMIT, OnlineErrorKind.NETWORK, OnlineErrorKind.SERVER) &&
                             LocalLlm.isReady(context)
@@ -487,7 +487,7 @@ fun AiChatScreen(
                 upsert(prefix + answer)   // texto final completo, siempre
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
                 val existing = messages.firstOrNull { it.id == replyId }
                 if (e is OnlineAiException) {
                     // Error de la IA online: se explica con un texto claro (y se conservan las tarjetas si las hay).

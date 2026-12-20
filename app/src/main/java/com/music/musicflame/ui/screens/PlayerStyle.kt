@@ -170,10 +170,10 @@ private fun readAudioFormatInfo(context: Context, path: String): AudioFormatInfo
             break
         }
         result
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         null
     } finally {
-        try { extractor.release() } catch (_: Exception) {}
+        try { extractor.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 }
 

@@ -174,7 +174,7 @@ fun MixScreen(
         com.music.musicflame.data.SongLibraryHolder.ensureLoaded(context)
         val allSongs = com.music.musicflame.data.SongLibraryHolder.songs
         val savedIds = settingsRepo.getMixSongs()
-        val lastGeneratedDate = try { settingsRepo.getLastMixDate() } catch (e: Exception) { "" }
+        val lastGeneratedDate = try { settingsRepo.getLastMixDate() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); "" }
 
         if (lastGeneratedDate == todayFormatted && savedIds.isNotEmpty()) {
             canGenerate = false
@@ -640,7 +640,7 @@ private fun MomentsMixPage(
         if (!forced && entries.isNotEmpty() && signature == signatureState.value) return@LaunchedEffect
         lastSeed = shuffleSeed
         signatureState.value = signature
-        val trashedIds = try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { emptySet() }
+        val trashedIds = try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); emptySet() }
         val built = com.music.musicflame.data.SongLibraryHolder.songs
             .filter { it.id !in trashedIds && all[it.path].orEmpty().isNotEmpty() }
             .map { song ->

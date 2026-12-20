@@ -1,6 +1,15 @@
 package com.music.musicflame.friends
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
@@ -22,6 +31,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 data class Friend(
     val uid: String,
@@ -62,6 +73,153 @@ object FriendsRepository {
     fun lockNotification(c: Context) = prefs(c).getBoolean("lock_notification", false)
     fun selectedUid(c: Context) = prefs(c).getString("selected", "").orEmpty()
 
+    // ---------------------------------------------------------------------------------------------------------
+    //  Estado En línea / Desactivado
+    //
+    //  En línea   = mis amigos ven lo que escucho.
+    //  Desactivado = no ven nada y la app no envía nada (menos red, menos batería).
+    //  Yo veo a un amigo solo si ESE amigo está en línea, esté yo como esté; los días de amistad se cargan siempre.
+    //
+    //  Es la misma opción "sharing" de siempre, pero ahora el cambio es instantáneo y local: no depende de tener
+    //  internet. Si no hay red queda "pendiente" y WorkManager lo manda solo cuando vuelve la conexión.
+    // ---------------------------------------------------------------------------------------------------------
+
+    /** Lo último que sonó, solo en memoria (sin red ni disco), para publicarlo al ponerme En línea. */
+    private class Playback(val title: String, val artist: String, val playing: Boolean, val posMs: Long, val at: Long)
+
+    @Volatile private var lastPlayback: Playback? = null
+
+    fun online(c: Context) = sharing(c)
+
+    /** true mientras el último cambio de estado no llegó al servidor (por ejemplo, sin internet). */
+    fun presencePending(c: Context) = prefs(c).getBoolean("presence_pending", false)
+
+    /** Avisa cuando cambia algo de Amigos para repintar Ajustes. Devuelve la función que deja de escuchar. */
+    fun observe(c: Context, onChange: () -> Unit): () -> Unit {
+        val p = prefs(c)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
+        p.registerOnSharedPreferenceChangeListener(listener)
+        return { p.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    /** Cambia mi estado ya mismo (sin esperar red). [phrase] es la frase que se publica junto con el cambio. */
+    @Synchronized
+    fun setOnline(c: Context, on: Boolean, phrase: String = phrase(c)) {
+        val app = c.applicationContext
+        val p = prefs(app)
+        p.edit()
+            .putBoolean("sharing", on)
+            .putBoolean("presence_pending", true)
+            .putLong("presence_rev", p.getLong("presence_rev", 0L) + 1)
+            .apply()
+        nowJob?.cancel()
+        if (on) {
+            // Al ponerme En línea se publica también lo que está sonando ahora.
+            lastPlayback?.takeIf { it.title.isNotBlank() }?.let {
+                storePendingNow(app, it.title, it.artist, it.playing, it.posMs, it.at)
+            }
+        } else {
+            clearPendingNow(app)
+        }
+        scope.launch { pushPending(app, phrase) }
+    }
+
+    /** Intenta ya; sin internet o si falla, WorkManager lo envía al volver la conexión (sin gastar batería esperando). */
+    private suspend fun pushPending(app: Context, phrase: String) {
+        if (!hasNetwork(app)) {
+            enqueueFlush(app)
+            return
+        }
+        val error = com.music.musicflame.data.runLogged { flush(app, phrase) }.exceptionOrNull() ?: return
+        if (error is CancellationException) throw error
+        if (PresenceLogic.isRetryable((error as? FriendsException)?.code)) {
+            enqueueFlush(app)
+        } else {
+            com.music.musicflame.data.AppLog.error("Amigos", "No se pudo aplicar el estado En línea / Desactivado (error permanente del servidor)", error)
+        }
+    }
+
+    /** Lleva al servidor lo pendiente: mi estado y, si estoy En línea, lo que suena. Lanza si falla (lo usa el Worker). */
+    suspend fun flush(c: Context, phrase: String = phrase(c)) {
+        val app = c.applicationContext
+        if (presencePending(app)) sync(app, phrase, sharing(app))
+        sendPendingNow(app)
+    }
+
+    private fun storePendingNow(c: Context, title: String, artist: String, playing: Boolean, posMs: Long, at: Long) {
+        val json = JSONObject().put("title", title).put("artist", artist).put("playing", playing).put("pos", posMs).put("at", at)
+        prefs(c).edit().putString("pending_now", json.toString()).apply()
+    }
+
+    private fun clearPendingNow(c: Context) {
+        prefs(c).edit().remove("pending_now").apply()
+    }
+
+    private suspend fun sendPendingNow(app: Context) {
+        val raw = prefs(app).getString("pending_now", null) ?: return
+        if (!sharing(app)) {
+            clearPendingNow(app)
+            return
+        }
+        val o = com.music.musicflame.data.runLogged { JSONObject(raw) }.getOrNull()
+        if (o == null || o.optString("title").isBlank()) {
+            clearPendingNow(app)
+            return
+        }
+        val playing = o.optBoolean("playing")
+        val pos = PresenceLogic.adjustedPosition(o.optLong("pos"), playing, o.optLong("at"), System.currentTimeMillis())
+        val fields = mapOf(
+            "title" to o.optString("title"), "artist" to o.optString("artist"),
+            "playing" to playing.toString(), "pos" to pos.toString()
+        )
+        var attempt = 0
+        while (true) {
+            try {
+                call(app, "now", fields)
+                break
+            } catch (e: FriendsException) {
+                com.music.musicflame.data.AppLog.caught(e)
+                if (e.code != "too_fast" || ++attempt > 3) throw e
+                delay(1_200L)
+            }
+        }
+        // Se borra solo si no llegó un estado más nuevo mientras tanto.
+        if (prefs(app).getString("pending_now", null) == raw) clearPendingNow(app)
+        lastSent = "${o.optString("title")}|${o.optString("artist")}|$playing"
+        lastSentAt = System.currentTimeMillis()
+    }
+
+    private fun hasNetwork(c: Context): Boolean {
+        val cm = c.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun enqueueFlush(c: Context) {
+        val request = OneTimeWorkRequestBuilder<FriendsFlushWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(c.applicationContext).enqueueUniqueWork("friends_flush", ExistingWorkPolicy.REPLACE, request)
+    }
+
+    /**
+     * El widget no gasta red en su sincronización periódica si estoy Desactivado y ningún amigo está En línea
+     * (los avisos push siguen llegando solos). El botón de refrescar del widget sincroniza siempre.
+     */
+    fun shouldSkipIdleSync(c: Context): Boolean {
+        val accepted = friends(c).filter { it.accepted }
+        return PresenceLogic.skipIdleSync(
+            online = sharing(c),
+            pending = presencePending(c),
+            acceptedFriends = accepted.size,
+            anyFriendVisible = accepted.any { it.playing || it.title.isNotBlank() },
+            lastSyncAt = prefs(c).getLong("last_sync_at", 0L),
+            now = System.currentTimeMillis()
+        )
+    }
+
     /** Qué icono quiero mostrar de mí: auto | google | icon | blobatar. */
     fun avatarPref(c: Context) = prefs(c).getString("avatar_pref", FriendAvatars.AUTO).orEmpty().ifBlank { FriendAvatars.AUTO }
 
@@ -86,11 +244,11 @@ object FriendsRepository {
         prefs(c).edit().putString("selected", uid).apply()
         FriendWidgetProvider.refresh(c)
         // La letra solo se baja del amigo que se ve en el widget: al cambiar de amigo hay que traer la suya.
-        scope.launch { if (runCatching { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
+        scope.launch { if (com.music.musicflame.data.runLogged { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
     }
 
     fun friends(c: Context): List<Friend> {
-        val array = runCatching { JSONArray(prefs(c).getString("friends", "[]")) }.getOrDefault(JSONArray())
+        val array = com.music.musicflame.data.runLogged { JSONArray(prefs(c).getString("friends", "[]")) }.getOrDefault(JSONArray())
         return (0 until array.length()).map { parse(array.getJSONObject(it)) }
     }
 
@@ -121,8 +279,8 @@ object FriendsRepository {
 
     private suspend fun user() = FirebaseAuth.getInstance().let { auth ->
         auth.currentUser
-            ?: runCatching {
-                val token = GoogleSignIn.getLastSignedInAccount(appContext!!)?.idToken ?: return@runCatching null
+            ?: com.music.musicflame.data.runLogged {
+                val token = GoogleSignIn.getLastSignedInAccount(appContext!!)?.idToken ?: return@runLogged null
                 auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user
             }.getOrNull()
             ?: auth.signInAnonymously().await().user
@@ -146,7 +304,7 @@ object FriendsRepository {
                 .post(body.toString().toRequestBody("application/json".toMediaType()))
                 .build()
             AppHttp.client.newCall(request).execute().use { response ->
-                val json = runCatching { JSONObject(response.body?.string().orEmpty()) }.getOrDefault(JSONObject())
+                val json = com.music.musicflame.data.runLogged { JSONObject(response.body?.string().orEmpty()) }.getOrDefault(JSONObject())
                 if (!response.isSuccessful) throw FriendsException(json.optString("error", response.code.toString()))
                 json
             }
@@ -189,6 +347,8 @@ object FriendsRepository {
 
     /** Registra/actualiza mi perfil y baja la lista de amigos. */
     suspend fun sync(c: Context, phrase: String = phrase(c), sharing: Boolean = sharing(c)) {
+        // Versión del estado En línea al empezar: si cambia mientras sincronizo, esta respuesta ya quedó vieja.
+        val presenceRev = prefs(c).getLong("presence_rev", 0L)
         val name = SettingsStore.get(c).getString("user_display_name", "")?.trim().orEmpty()
             .ifBlank { GoogleSignIn.getLastSignedInAccount(c)?.displayName ?: "MusicFlame" }
         val token = FirebaseMessaging.getInstance().token.await()
@@ -201,14 +361,17 @@ object FriendsRepository {
                 "avatar_icon" to avatar.icon, "avatar_seed" to avatar.seed
             )
         )
-        prefs(c).edit().putBoolean("enrolled", true).putString("phrase", phrase).putBoolean("sharing", sharing).apply()
+        val p = prefs(c)
+        val saved = p.edit().putBoolean("enrolled", true).putString("phrase", phrase).putLong("last_sync_at", System.currentTimeMillis())
+        if (p.getLong("presence_rev", 0L) == presenceRev) saved.putBoolean("sharing", sharing).putBoolean("presence_pending", false)
+        saved.apply()
         lastSent = ""
         save(c, state)
     }
 
     fun syncInBackground(c: Context) {
         val app = c.applicationContext
-        if (isEnrolled(app)) scope.launch { runCatching { sync(app) } }
+        if (isEnrolled(app)) scope.launch { com.music.musicflame.data.runLogged { sync(app) } }
     }
 
     suspend fun add(c: Context, code: String) = save(c, call(c, "add", mapOf("code" to code)))
@@ -221,6 +384,7 @@ object FriendsRepository {
     suspend fun deleteMyData(c: Context) {
         if (!isEnrolled(c)) return
         call(c, "delete")
+        WorkManager.getInstance(c.applicationContext).cancelUniqueWork("friends_flush")
         prefs(c).edit().clear().apply()
         FriendAvatars.clearAll(c)
         FriendLyrics.clearAll(c)
@@ -230,7 +394,7 @@ object FriendsRepository {
     /** Aviso push con lo que escucha un amigo ya conocido. */
     fun applyPush(c: Context, data: Map<String, String>) {
         val uid = data["uid"] ?: return
-        val array = runCatching { JSONArray(prefs(c).getString("friends", "[]")) }.getOrDefault(JSONArray())
+        val array = com.music.musicflame.data.runLogged { JSONArray(prefs(c).getString("friends", "[]")) }.getOrDefault(JSONArray())
         var found = false
         var iconChanged = false
         for (i in 0 until array.length()) {
@@ -263,7 +427,7 @@ object FriendsRepository {
         if (iconChanged) {
             syncInBackground(c)
         } else {
-            scope.launch { if (runCatching { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
+            scope.launch { if (com.music.musicflame.data.runLogged { warmCaches(c) }.getOrDefault(false)) FriendWidgetProvider.refresh(c) }
         }
     }
 
@@ -274,6 +438,8 @@ object FriendsRepository {
     @Synchronized
     fun onPlayback(c: Context, title: String, artist: String, playing: Boolean, positionMs: Long = 0L) {
         val app = c.applicationContext
+        // Solo memoria (sin red ni disco), también Desactivado: así al ponerme En línea se publica lo que suena.
+        lastPlayback = Playback(title, artist, playing, positionMs.coerceAtLeast(0L), System.currentTimeMillis())
         nowJob?.cancel()
         if (!isEnrolled(app) || !sharing(app)) return
         nowJob = scope.launch {
@@ -281,18 +447,25 @@ object FriendsRepository {
             val key = "$title|$artist|$playing"
             val now = System.currentTimeMillis()
             if (key == lastSent && now - lastSentAt < 10 * 60_000) return@launch
+            // La posición se tomó antes de la espera de 1.5 s: si sigue sonando, ya avanzó ese tiempo.
+            val pos = positionMs.coerceAtLeast(0L) + if (playing) 1_500L else 0L
             val fields = mapOf(
                 "title" to title, "artist" to artist, "playing" to playing.toString(),
-                // La posición se tomó antes de la espera de 1.5 s: si sigue sonando, ya avanzó ese tiempo.
-                "pos" to (positionMs.coerceAtLeast(0L) + if (playing) 1_500L else 0L).toString()
+                "pos" to pos.toString()
             )
-            runCatching {
+            // Sin internet no se gasta batería en reintentos: queda guardado y WorkManager lo manda al volver la conexión.
+            if (!hasNetwork(app)) {
+                storePendingNow(app, title, artist, playing, pos, now)
+                enqueueFlush(app)
+                return@launch
+            }
+            com.music.musicflame.data.runLogged {
                 var attempt = 0
                 while (true) {
                     try {
                         call(app, "now", fields)
                         break
-                    } catch (e: Exception) {
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                         // too_fast: el servidor frena avisos seguidos. Red/arranque en frío: reintenta
                         // hasta 3 veces en vez de dejar al amigo con el dato viejo.
                         val retry = (e is FriendsException && e.code == "too_fast") || e is IOException
@@ -303,6 +476,12 @@ object FriendsRepository {
             }.onSuccess {
                 lastSent = key
                 lastSentAt = now
+                clearPendingNow(app) // lo que esperaba internet quedó viejo
+            }.onFailure { e ->
+                if (e is IOException && PresenceLogic.isRetryable((e as? FriendsException)?.code)) {
+                    storePendingNow(app, title, artist, playing, pos, now)
+                    enqueueFlush(app)
+                }
             }
         }
     }

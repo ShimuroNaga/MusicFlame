@@ -9,7 +9,7 @@ import com.music.musicflame.together.TogetherManager.QueueItem
 internal fun TogetherManager.clearSkipVotes() {
     val code = roomCode ?: return
     if (!isController) return
-    try { db.getReference("rooms/$code/skipVotes").removeValue() } catch (_: Throwable) {}
+    try { db.getReference("rooms/$code/skipVotes").removeValue() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
 }
 
 /** Cuenta los votos válidos (propietarios conectados, para la canción actual) y salta si alcanzan. */
@@ -45,7 +45,7 @@ internal fun TogetherManager.removeQueueItem(id: String) {
     val code = roomCode ?: return
     queue.removeAll { it.id == id }
     myQueuedSongs.remove(id)
-    try { db.getReference("rooms/$code/queue/$id").removeValue() } catch (_: Throwable) {}
+    try { db.getReference("rooms/$code/queue/$id").removeValue() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
 }
 
 /** Arrastrar: mueve el elemento [from] al lugar [to] (solo propietarios). */
@@ -75,7 +75,7 @@ internal suspend fun TogetherManager.cleanupUpload(key: String?) {
     if (key == null) return
     val path = uploadedPaths.remove(key) ?: return
     persistUploadedPaths()
-    try { SupabaseSalas.delete(listOf(path)) } catch (t: Throwable) { Log.w(TAG, "No se pudo borrar el archivo", t) }
+    try { SupabaseSalas.delete(listOf(path)) } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t); Log.w(TAG, "No se pudo borrar el archivo", t) }
 }
 
 // ---------- Administración de propietarios (solo anfitrión) ----------

@@ -235,6 +235,6 @@ private fun dominantColorOf(bitmap: Bitmap): Color? = try {
         android.graphics.Color.colorToHSV(avg, hsv)
         Color.hsv(hsv[0], (hsv[1] * 1.15f).coerceIn(0f, 1f), hsv[2].coerceIn(0.35f, 0.8f))
     }
-} catch (e: Exception) {
+} catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
     null
 }

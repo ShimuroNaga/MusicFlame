@@ -108,8 +108,8 @@ object YoutubeDownloader {
                     run(app, req)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
-                } catch (e: Throwable) {
-                    Log.e(TAG, "Descarga fallida", e)
+                } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
+                    com.music.musicflame.data.AppLog.e(TAG, "Descarga fallida", e)
                     set(req.videoId) {
                         it.copy(
                             phase = Phase.ERROR,
@@ -163,7 +163,7 @@ object YoutubeDownloader {
         YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.NIGHTLY)
         prefs.edit().putLong("ytdlp_updated_at", now).apply()
         true
-    } catch (e: Throwable) {
+    } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
         Log.w(TAG, "No se pudo actualizar yt-dlp", e)
         false
     }
@@ -248,7 +248,7 @@ object YoutubeDownloader {
                         return null
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
-                    } catch (e: Exception) {
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                         Log.w(TAG, "Falló el cliente ${client ?: "por defecto"}", e)
                         last = e
                         if (looksOffline(e)) break // sin internet no sirve probar otro cliente
@@ -316,12 +316,12 @@ object YoutubeDownloader {
                     val art = ArtworkFactory.getNew()
                     art.binaryData = bytes
                     art.mimeType = "image/jpeg"
-                    try { tag.deleteArtworkField() } catch (_: Exception) { }
+                    try { tag.deleteArtworkField() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
                     tag.setField(art)
                 }
             }
             audio.commit()
-        } catch (e: Throwable) {
+        } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             // Sin etiquetas el MP3 sigue siendo válido: se guarda igual.
             Log.w(TAG, "No se pudieron escribir las etiquetas", e)
         }
@@ -334,7 +334,7 @@ object YoutubeDownloader {
             AppHttp.client.newCall(r).execute().use { resp ->
                 if (resp.isSuccessful) resp.body?.bytes() else null
             }
-        } catch (e: Exception) { null }
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
         if (bytes == null || bytes.size < 2000) return null
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         val out = if (square) {
@@ -387,7 +387,7 @@ object YoutubeDownloader {
             resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir el archivo")
             resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             resolver.delete(uri, null, null)
             throw e
         }
@@ -424,7 +424,7 @@ object YoutubeDownloader {
             val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
             val path = "$root/$rel"
             android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mpeg"), null)
-        } catch (e: Throwable) {
+        } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo indexar la canción en la carpeta elegida", e)
         }
     }

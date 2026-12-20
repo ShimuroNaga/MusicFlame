@@ -28,7 +28,7 @@ object YoutubeDownloads {
                 try {
                     val o = JSONObject(raw)
                     _map.value = o.keys().asSequence().associateWith { o.getString(it) }
-                } catch (_: Exception) { }
+                } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
             }
             loaded = true
         }
@@ -49,7 +49,7 @@ object YoutubeDownloads {
     /** true si el archivo guardado todavía se puede abrir (el usuario pudo borrarlo o moverlo). */
     fun isAvailable(ctx: Context, uri: String): Boolean = try {
         ctx.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { true } ?: false
-    } catch (_: Exception) { false }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); false }
 
     private fun persist(ctx: Context) {
         val o = JSONObject()

@@ -96,7 +96,7 @@ object LocalLlm {
     )
     private fun purgeLegacy(ctx: Context) {
         if (!legacyPurged.compareAndSet(false, true)) return
-        try { LEGACY_FILES.forEach { File(dir(ctx), it).delete(); File(dir(ctx), "$it.part").delete() } } catch (_: Throwable) {}
+        try { LEGACY_FILES.forEach { File(dir(ctx), it).delete(); File(dir(ctx), "$it.part").delete() } } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
     }
     fun isReady(ctx: Context): Boolean = installed(ctx) != null
     fun sizeOnDiskMb(ctx: Context): Long = installed(ctx)?.let { modelFile(ctx, it).length() / (1024 * 1024) } ?: 0L
@@ -111,14 +111,14 @@ object LocalLlm {
     private var ltConvTurns = 0
 
     private fun closeConv() {
-        try { ltConv?.close() } catch (_: Throwable) {}
+        try { ltConv?.close() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         ltConv = null; ltConvLang = null; ltConvTurns = 0
     }
 
     /** Libera la RAM del modelo (se vuelve a cargar solo en el siguiente mensaje). */
     fun unload() {
         closeConv()
-        try { ltEngine?.close() } catch (_: Throwable) {}
+        try { ltEngine?.close() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         ltEngine = null
     }
 
@@ -193,7 +193,7 @@ object LocalLlm {
                     cacheDir = ctx.applicationContext.cacheDir.path   // acelera la 2.ª carga
                 )
             )
-            try { e.initialize() } catch (t: Throwable) { try { e.close() } catch (_: Throwable) {}; throw t }
+            try { e.initialize() } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t); try { e.close() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}; throw t }
             return e
         }
         val prefs = enginePrefs(ctx)
@@ -201,7 +201,7 @@ object LocalLlm {
         // MTP necesita un modelo descargado después de mayo de 2026. Si falla, se carga normal y se recuerda
         // para ESTE archivo (si el usuario lo vuelve a descargar, se reintenta MTP).
         if (USE_MTP && prefs.getLong("lt_mtp_broken_stamp", -1L) != stamp) {
-            try { return create(true) } catch (_: Throwable) {}
+            try { return create(true) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
             val e = create(null)
             prefs.edit().putLong("lt_mtp_broken_stamp", stamp).apply()
             return e
@@ -232,7 +232,7 @@ object LocalLlm {
                 prefs.edit().putBoolean(lk, false).putBoolean(bk, false).apply()
                 engineIsGpu = true
                 return e
-            } catch (_: Throwable) {
+            } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
                 setGpuBroken(prefs, bk, lk)
             }
         }
@@ -253,7 +253,7 @@ object LocalLlm {
         val m = installed(ctx) ?: return@withContext
         try {
             mutex.withLock { ltEngineFor(ctx, m) }
-        } catch (_: Throwable) {}
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     /**
@@ -277,7 +277,7 @@ object LocalLlm {
             suspend fun run(): String = generateLt(ltEngineFor(ctx, m), system, context, turns, lang, onPartial)
             try {
                 run()
-            } catch (t: Throwable) {
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                 // La GPU cargó pero falló al generar (modelo/driver incompatible): reintento una vez en CPU.
                 if (t is kotlinx.coroutines.CancellationException || !engineIsGpu) throw t
                 markGpuBroken(ctx, m)
@@ -309,7 +309,7 @@ object LocalLlm {
 
         fun needsReset(c: Conversation): Boolean =
             ltConvLang != lang || prior.isEmpty() || ltConvTurns >= CONV_MAX_TURNS ||
-                try { c.getTokenCount() > CONV_MAX_TOKENS } catch (_: Throwable) { true }
+                try { c.getTokenCount() > CONV_MAX_TOKENS } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); true }
 
         suspend fun attempt(): String {
             ltConv?.let { if (needsReset(it)) closeConv() }
@@ -351,7 +351,7 @@ object LocalLlm {
         val reused = ltConv != null
         return try {
             attempt()
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             closeConv()   // tras cualquier fallo o cancelación el contexto queda a medias: se descarta
             if (t is kotlinx.coroutines.CancellationException || !reused) throw t
             attempt()     // contexto lleno o conversación dañada: una vez más con conversación nueva
@@ -403,7 +403,7 @@ object LocalLlm {
                             .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                             .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
                             .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
-                    } catch (_: Exception) { null }
+                    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
                     if (decoded != null) { out.append(decoded); i += need + 1; continue }
                 }
             }

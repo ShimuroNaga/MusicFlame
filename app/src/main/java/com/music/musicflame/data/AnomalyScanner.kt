@@ -162,13 +162,13 @@ object AnomalyScanner {
                 if (embedded != null) {
                     if (!isArtworkDecodable(embedded)) types.add(AnomalyType.CORRUPT_ARTWORK)
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // No se pudo ni siquiera abrir el archivo para leer sus metadatos:
                 // ya queda cubierto arriba por ZERO_OR_TRUNCATED_DURATION.
             } finally {
                 try {
                     retriever.release()
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     // no-op
                 }
             }

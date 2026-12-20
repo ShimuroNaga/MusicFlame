@@ -63,7 +63,7 @@ internal fun rememberPlayerCoverStyle(): PlayerCoverStyle {
     // Si la carga falla en runtime, fullBgFailed lo apaga y todo vuelve a verse como "Sin fondo".
 @Composable
 internal fun rememberFullPlayerBgConfig(context: Context) =
-    remember { try { com.music.musicflame.data.SettingsRepository(context).loadFullPlayerBg() } catch (e: Exception) { null } }
+    remember { try { com.music.musicflame.data.SettingsRepository(context).loadFullPlayerBg() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null } }
 
 
 @Stable

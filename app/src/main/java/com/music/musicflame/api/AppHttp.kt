@@ -57,7 +57,7 @@ object AppHttp {
                 val info = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
                 val sig = info.signingInfo?.apkContentsSigners?.firstOrNull()
                 sig?.let { MessageDigest.getInstance("SHA-1").digest(it.toByteArray()).joinToString("") { b -> "%02X".format(b) } }
-            } catch (_: Exception) { null }
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
         }
 
         override fun intercept(chain: Interceptor.Chain): Response {

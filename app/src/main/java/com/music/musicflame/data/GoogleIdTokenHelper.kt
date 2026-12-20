@@ -26,9 +26,9 @@ object GoogleIdTokenHelper {
             val account = Account(email.trim(), "com.google")
             val token = GoogleAuthUtil.getToken(context.applicationContext, account, "audience:server:client_id:$WEB_CLIENT_ID")
             if (token.isNullOrBlank()) Result.Failure else Result.Ok(token)
-        } catch (e: UserRecoverableAuthException) {
+        } catch (e: UserRecoverableAuthException) { com.music.musicflame.data.AppLog.caught(e);
             e.intent?.let { Result.NeedsConsent(it) } ?: Result.Failure
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Result.Failure
         }
     }

@@ -41,7 +41,7 @@ fun parseCustomTextColor(input: String): Color {
             val hex = if (trimmed.startsWith("#")) trimmed else "#$trimmed"
             Color(android.graphics.Color.parseColor(hex))
         }
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         Color.Black
     }
 }

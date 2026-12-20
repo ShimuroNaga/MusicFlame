@@ -71,7 +71,7 @@ class AutomixCacheRepository(context: Context) {
                     )
                 }
                 p.edit().putString(KEY_MAP, obj.toString()).apply()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Si no se pudo guardar, la canción se vuelve a analizar la próxima vez que suene.
             }
         }
@@ -95,7 +95,7 @@ class AutomixCacheRepository(context: Context) {
                         lastBeatMs = o.optLong("lastBeatMs", 0L)
                     )
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // JSON corrupto: se arranca en blanco; peor caso se re-analizan las canciones.
                 result.clear()
             }

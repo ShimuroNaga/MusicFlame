@@ -20,7 +20,7 @@ internal fun TogetherManager.syncUploadNotification(p: UploadPrompt?) {
     try {
         if (p == null) TogetherNotifications.cancelUploadPrompt(appContext)
         else TogetherNotifications.showUploadPrompt(appContext, p)
-    } catch (t: Throwable) {
+    } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
         Log.w(TAG, "No se pudo mostrar la notificación de subida", t)
     }
 }
@@ -80,15 +80,15 @@ internal fun TogetherManager.startUpload(key: String) {
             persistUploadedPaths()
             publishNow() // ahora el estado incluye filePath y los invitados la descargan
             toast(appContext.getString(R.string.tgm_song_shared, song.title))
-        } catch (t: Throwable) {
-            Log.e(TAG, "Falló la subida", t)
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
+            com.music.musicflame.data.AppLog.e(TAG, "Falló la subida", t)
             declinedKeys += key
             toast(appContext.getString(R.string.tgm_upload_failed, t.message ?: appContext.getString(R.string.tgm_unknown_error)))
         } finally {
             uploading = false
             transferText = null
             transferProgress = null
-            try { TogetherNotifications.cancelUploadProgress(appContext) } catch (_: Throwable) {}
+            try { TogetherNotifications.cancelUploadProgress(appContext) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         }
     }
 }
@@ -96,7 +96,7 @@ internal fun TogetherManager.startUpload(key: String) {
 internal fun TogetherManager.notifyUploadProgress(title: String, fraction: Float?) {
     try {
         TogetherNotifications.showUploadProgress(appContext, title, fraction)
-    } catch (t: Throwable) {
+    } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
         Log.w(TAG, "No se pudo mostrar la notificación de progreso", t)
     }
 }
@@ -133,8 +133,8 @@ internal fun TogetherManager.startDownload(st: HostState) {
             lastRequestedKey = null
             // Se aplica el ESTADO MÁS RECIENTE (la posición ya avanzó mientras se descargaba).
             latestHostState?.takeIf { it.key == st.key }?.let { applyHostState(it) }
-        } catch (t: Throwable) {
-            Log.e(TAG, "Falló la descarga", t)
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
+            com.music.musicflame.data.AppLog.e(TAG, "Falló la descarga", t)
             toast(appContext.getString(R.string.tgm_download_failed))
         } finally {
             downloadingKey = null
@@ -154,7 +154,7 @@ internal fun TogetherManager.clearDownloads() {
     val current = playerManager.currentSong.value
     if (current != null && current.path.contains("/$DOWNLOAD_DIR/")) playerManager.pause()
     downloaded.clear()
-    try { File(appContext.cacheDir, DOWNLOAD_DIR).deleteRecursively() } catch (_: Throwable) {}
+    try { File(appContext.cacheDir, DOWNLOAD_DIR).deleteRecursively() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
 }
 
 internal suspend fun TogetherManager.deleteUploadedFiles() {
@@ -162,7 +162,7 @@ internal suspend fun TogetherManager.deleteUploadedFiles() {
     uploadedPaths.clear()
     persistUploadedPaths()
     if (paths.isNotEmpty()) {
-        try { SupabaseSalas.delete(paths) } catch (t: Throwable) { Log.w(TAG, "No se pudieron borrar archivos", t) }
+        try { SupabaseSalas.delete(paths) } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t); Log.w(TAG, "No se pudieron borrar archivos", t) }
     }
 }
 
@@ -175,7 +175,7 @@ internal fun TogetherManager.cleanupOrphanUploads() {
     if (orphans.isEmpty()) return
     prefs.edit().remove(KEY_UPLOADED).apply()
     scope.launch {
-        try { SupabaseSalas.delete(orphans) } catch (_: Throwable) {}
+        try { SupabaseSalas.delete(orphans) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 }
 

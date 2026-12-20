@@ -31,7 +31,7 @@ class AiChatSettings(context: Context) {
 
     init {
         // Limpieza: versiones de prueba guardaban aquí una API key de Gemini; ya no se usa.
-        try { appContext.deleteSharedPreferences("ai_secure") } catch (_: Exception) {}
+        try { appContext.deleteSharedPreferences("ai_secure") } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     companion object {
@@ -88,7 +88,7 @@ class AiChatSettings(context: Context) {
             File(appContext.filesDir, "ai_chat_bg").deleteRecursively()
             if (prefs.contains("ai_bg_uri") || prefs.contains("ai_bg_dim"))
                 prefs.edit().remove("ai_bg_uri").remove("ai_bg_dim").apply()
-        } catch (_: Exception) {}
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     // ---------- Historial ----------
@@ -104,7 +104,7 @@ class AiChatSettings(context: Context) {
                 AiMessage(o.getLong("id"), o.getBoolean("user"), LocalLlm.repairText(o.getString("text")), o.optLong("t", 0L), o.optBoolean("err", false), ids)
             }
         }
-    } catch (e: Exception) { emptyList() }
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); emptyList() }
 
     fun saveHistory(messages: List<AiMessage>) {
         try {
@@ -115,7 +115,7 @@ class AiChatSettings(context: Context) {
                 arr.put(o)
             }
             historyFile().writeText(arr.toString())
-        } catch (e: Exception) { /* historial es best-effort */ }
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* historial es best-effort */ }
     }
 
     fun clearHistory() { historyFile().delete() }

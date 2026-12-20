@@ -26,6 +26,6 @@ object TogetherQr {
                 for (x in 0 until w) px[row + x] = if (m.get(x, y)) Color.BLACK else Color.WHITE
             }
             Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-        } catch (_: Throwable) { null }
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
     }
 }

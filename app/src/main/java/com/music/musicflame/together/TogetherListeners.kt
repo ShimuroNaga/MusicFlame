@@ -356,7 +356,7 @@ internal suspend fun TogetherManager.leaveInternal(removeRemote: Boolean) {
     // Si yo tenía el control, lo suelto para que el siguiente de la cola siga la música.
     if (isController) releaseControlNow()
     // Evita que un borrado de presencia pendiente ensucie la sala después de salir.
-    try { myPresenceRef?.onDisconnect()?.cancel() } catch (_: Throwable) {}
+    try { myPresenceRef?.onDisconnect()?.cancel() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
     myPresenceRef = null
     val myQueueIds = queue.filter { it.addedBy == uid }.map { it.id }
     detach()
@@ -373,10 +373,10 @@ internal suspend fun TogetherManager.leaveInternal(removeRemote: Boolean) {
                     db.getReference("rooms/$code/queue")
                         .updateChildren(myQueueIds.associateWith { null as Any? }).await()
                 }
-                try { db.getReference("rooms/$code/owners/$uid").removeValue().await() } catch (_: Throwable) {}
+                try { db.getReference("rooms/$code/owners/$uid").removeValue().await() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
                 db.getReference("rooms/$code/members/$uid").removeValue().await()
             }
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             Log.w(TAG, "No se pudo limpiar la sala", t)
         }
     }

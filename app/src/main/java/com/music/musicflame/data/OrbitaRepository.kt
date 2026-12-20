@@ -103,7 +103,7 @@ class OrbitaRepository(context: Context) {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 if (bounds.outWidth in 1..MAX_COVER_PX && bounds.outHeight in 1..MAX_COVER_PX) b64 else null
-            } catch (_: Exception) { null }
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
         }
         private const val COVER_SIZE = 100
         private const val COVER_QUALITY = 60
@@ -221,9 +221,9 @@ class OrbitaRepository(context: Context) {
                 try {
                     r.setDataSource(path)
                     r.embeddedPicture?.let { bmp = BitmapFactory.decodeByteArray(it, 0, it.size) }
-                } catch (_: Exception) {
+                } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
                 } finally {
-                    try { r.release() } catch (_: Exception) {}
+                    try { r.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                 }
             }
             if (bmp == null && song?.albumArtUri != null) {
@@ -231,7 +231,7 @@ class OrbitaRepository(context: Context) {
                     appContext.contentResolver.openInputStream(Uri.parse(song.albumArtUri))?.use {
                         bmp = BitmapFactory.decodeStream(it)
                     }
-                } catch (_: Exception) {
+                } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
                 }
             }
             val src = bmp ?: return null
@@ -241,7 +241,7 @@ class OrbitaRepository(context: Context) {
             val out = ByteArrayOutputStream()
             scaled.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, out)
             return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             return null
         }
     }
@@ -304,7 +304,7 @@ class OrbitaRepository(context: Context) {
                     canciones = songs
                 )
             )
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Log.w("OrbitaRepository", "Archivo de Órbita no válido", e)
             OrbitaReadResult.Invalid
         }

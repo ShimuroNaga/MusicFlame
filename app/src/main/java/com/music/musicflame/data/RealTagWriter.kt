@@ -103,7 +103,7 @@ object RealTagWriter {
                     val artwork = ArtworkFactory.getNew()
                     artwork.binaryData = jpegBytes
                     artwork.mimeType = "image/jpeg"
-                    try { tag.deleteArtworkField() } catch (e: Exception) { /* puede no haber ninguna */ }
+                    try { tag.deleteArtworkField() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* puede no haber ninguna */ }
                     tag.setField(artwork)
                 }
             }
@@ -118,7 +118,7 @@ object RealTagWriter {
 
             MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
             true
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (startedWriting) restoreOriginal(context, uri, original)
             false
         } finally {
@@ -135,7 +135,7 @@ object RealTagWriter {
                     original.inputStream().use { it.copyTo(out) }
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             // Último recurso: queda el respaldo de tag_backups (primera versión original de ese archivo).
         }
     }
@@ -153,7 +153,7 @@ object RealTagWriter {
             if (!backupFile.exists()) {
                 source.copyTo(backupFile, overwrite = false)
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             // El respaldo es un extra de seguridad; si falla no debe bloquear el guardado real.
         }
     }
@@ -168,7 +168,7 @@ object RealTagWriter {
             val out = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
             out.toByteArray()
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }

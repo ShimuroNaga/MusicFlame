@@ -57,13 +57,13 @@ object WhisperClient {
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             JSONObject(body).optString("text", "").trim()
-        } catch (e: OnlineAiException) { throw e }
-        catch (e: IOException) { throw OnlineAiException(OnlineErrorKind.NETWORK, e.message ?: "sin conexión") }
+        } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e); throw e }
+        catch (e: IOException) { com.music.musicflame.data.AppLog.caught(e); throw OnlineAiException(OnlineErrorKind.NETWORK, e.message ?: "sin conexión") }
         finally { conn.disconnect() }
     }
 
     private fun readError(conn: HttpURLConnection): String = try {
         val txt = (conn.errorStream ?: return "").bufferedReader().use { it.readText() }.take(1000)
         JSONObject(txt).optJSONObject("error")?.optString("message", txt) ?: txt
-    } catch (_: Exception) { "" }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); "" }
 }

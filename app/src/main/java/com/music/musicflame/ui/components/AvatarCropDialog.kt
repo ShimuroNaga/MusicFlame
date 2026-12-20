@@ -83,7 +83,7 @@ fun AvatarCropDialog(
     var loadFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(uri) {
-        val bmp = withContext(Dispatchers.IO) { runCatching { decodeSampled(context, uri, 1600) }.getOrNull() }
+        val bmp = withContext(Dispatchers.IO) { com.music.musicflame.data.runLogged { decodeSampled(context, uri, 1600) }.getOrNull() }
         if (bmp == null) loadFailed = true else source = bmp
     }
 

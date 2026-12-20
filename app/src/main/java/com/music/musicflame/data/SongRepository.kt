@@ -53,7 +53,7 @@ fun loadSongsFromDevice(context: Context, includeGenres: Boolean = true): List<S
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 baseProjection + MediaStore.Audio.Media.GENRE, selection, null, null
             )
-        } catch (e: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
             genreInline = false
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, baseProjection, selection, null, null
@@ -149,7 +149,7 @@ internal fun loadGenreMapFromDevice(context: Context): Map<Long, String> {
             }
         }
         result
-    } catch (e: IllegalArgumentException) {
+    } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
         loadGenreMapPerGenre(context)
     }
 }
@@ -190,7 +190,7 @@ internal fun loadGenreMapPerGenre(context: Context): Map<Long, String> {
                 }
             }
         }
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         // Si el dispositivo/fabricante no soporta bien esta tabla, simplemente
         // no habrá filtro de género disponible en vez de romper la carga de canciones.
         e.printStackTrace()

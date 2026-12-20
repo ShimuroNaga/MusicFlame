@@ -77,7 +77,7 @@ class LicenseRepository(context: Context) {
         return try {
             val arr = JSONArray(json)
             (0 until arr.length()).map { arr.getString(it) }.toSet()
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             emptySet()
         }
     }

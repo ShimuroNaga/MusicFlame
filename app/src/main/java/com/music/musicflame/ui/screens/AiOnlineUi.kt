@@ -91,8 +91,8 @@ fun AiOnlineTermsDialog(onAccept: (() -> Unit)?, onDismiss: () -> Unit) {
                 Block(R.string.ai_online_terms_limits_t, R.string.ai_online_terms_limits_b)
                 Block(R.string.ai_online_terms_license_t, R.string.ai_online_terms_license_b)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { runCatching { uri.openUri(GROQ_PRIVACY_URL) } }) { Text(stringResource(R.string.ai_online_terms_link_privacy), fontSize = 12.sp) }
-                    TextButton(onClick = { runCatching { uri.openUri(GROQ_TERMS_URL) } }) { Text(stringResource(R.string.ai_online_terms_link_terms), fontSize = 12.sp) }
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uri.openUri(GROQ_PRIVACY_URL) } }) { Text(stringResource(R.string.ai_online_terms_link_privacy), fontSize = 12.sp) }
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uri.openUri(GROQ_TERMS_URL) } }) { Text(stringResource(R.string.ai_online_terms_link_terms), fontSize = 12.sp) }
                 }
             }
         },
@@ -128,7 +128,7 @@ fun AiOnlineKeyHelpDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = { runCatching { uri.openUri(GROQ_KEYS_URL) } }) {
+            Button(onClick = { com.music.musicflame.data.runLogged { uri.openUri(GROQ_KEYS_URL) } }) {
                 Text(stringResource(R.string.ai_online_help_open), fontWeight = FontWeight.Bold)
             }
         },

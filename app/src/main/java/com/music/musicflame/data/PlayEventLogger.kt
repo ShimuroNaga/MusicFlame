@@ -16,7 +16,7 @@ object PlayEventLogger {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         scope.launch {
-            runCatching {
+            com.music.musicflame.data.runLogged {
                 AppDatabase.getInstance(app).playEventDao().insert(PlayEventEntity(songId = songId, playedAt = now))
             }
         }

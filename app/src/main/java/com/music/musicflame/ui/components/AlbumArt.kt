@@ -265,12 +265,12 @@ private class EmbeddedAlbumArtFetcher(private val filePath: String) : Fetcher {
                     isSampled = false,
                     dataSource = DataSource.DISK
                 )
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 null
             } finally {
                 try {
                     retriever.release()
-                } catch (e: Exception) {}
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
             }
         }
     }

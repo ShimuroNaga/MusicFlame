@@ -156,7 +156,7 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
                     chunk.map { it.toString() }.toTypedArray(),
                     null
                 )?.use { c -> while (c.moveToNext()) found.add(c.getLong(0)) }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Si no se puede consultar, se asume que existen: no se quita nada de la papelera.
                 found.addAll(chunk)
             }

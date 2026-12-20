@@ -42,8 +42,8 @@ fun AiTermsDialog(onAccept: (() -> Unit)?, onDismiss: () -> Unit) {
                 Block(R.string.ai_terms_device_t, R.string.ai_terms_device_b)
                 Block(R.string.ai_terms_license_t, R.string.ai_terms_license_b)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { runCatching { uri.openUri(model.modelPageUrl) } }) { Text(stringResource(R.string.ai_terms_link_model), fontSize = 12.sp) }
-                    TextButton(onClick = { runCatching { uri.openUri(model.licenseUrl) } }) { Text(stringResource(R.string.ai_terms_link_license), fontSize = 12.sp) }
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uri.openUri(model.modelPageUrl) } }) { Text(stringResource(R.string.ai_terms_link_model), fontSize = 12.sp) }
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uri.openUri(model.licenseUrl) } }) { Text(stringResource(R.string.ai_terms_link_license), fontSize = 12.sp) }
                 }
             }
         },

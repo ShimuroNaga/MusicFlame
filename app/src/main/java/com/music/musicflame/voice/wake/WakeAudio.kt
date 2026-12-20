@@ -24,7 +24,7 @@ object WakeAudio {
                 val r = AudioRecord(src, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bytes)
                 if (r.state == AudioRecord.STATE_INITIALIZED) return r
                 r.release()
-            } catch (_: Exception) { /* se prueba la siguiente fuente */ }
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* se prueba la siguiente fuente */ }
         }
         return null
     }
@@ -33,12 +33,12 @@ object WakeAudio {
     fun startSafely(r: AudioRecord): Boolean = try {
         r.startRecording()
         r.recordingState == AudioRecord.RECORDSTATE_RECORDING
-    } catch (_: Exception) { false }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); false }
 
     fun releaseSafely(r: AudioRecord?) {
         if (r == null) return
-        try { r.stop() } catch (_: Exception) {}
-        try { r.release() } catch (_: Exception) {}
+        try { r.stop() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+        try { r.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     /** Lee exactamente [buf].size muestras (bloquea ~80 ms). false si hubo error de lectura. */

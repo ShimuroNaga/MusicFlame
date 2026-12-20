@@ -36,7 +36,7 @@ object JarvisPhone {
 
     private fun launch(ctx: Context, i: Intent): Boolean = try {
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
-    } catch (_: Exception) { false }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); false }
 
     private fun granted(ctx: Context, perm: String) = ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
 
@@ -76,7 +76,7 @@ object JarvisPhone {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                 .map { AppEntry(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
                 .distinctBy { it.pkg }
-        } catch (_: Exception) { emptyList() }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); emptyList() }
         val exact = apps.filter { JarvisBrain.fold(it.label) == q }
         val near = if (exact.isNotEmpty()) exact else apps.filter {
             val f = JarvisBrain.fold(it.label)
@@ -119,7 +119,7 @@ object JarvisPhone {
                     all += Hit(cur.getString(0) ?: continue, num, tl)
                 }
             }
-        } catch (_: SecurityException) {
+        } catch (_err: SecurityException) { com.music.musicflame.data.AppLog.caught(_err);
             return JarvisStep(c, problem = t(lang, "No pude leer tus contactos.", "I couldn't read your contacts.", "Não consegui ler seus contatos."))
         }
         val exact = all.filter { JarvisBrain.fold(it.name) == q }
@@ -187,7 +187,7 @@ object JarvisPhone {
             }
             else -> null
         }
-    } catch (_: Exception) { null }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
 
     // ------------------------------------------------------------------ ejecutar
 
@@ -303,7 +303,7 @@ object JarvisPhone {
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             PhoneResult(false, t(lang, "Algo falló con esa acción (${e.javaClass.simpleName}).", "Something failed with that action (${e.javaClass.simpleName}).", "Algo deu errado com essa ação (${e.javaClass.simpleName})."))
         }
     }

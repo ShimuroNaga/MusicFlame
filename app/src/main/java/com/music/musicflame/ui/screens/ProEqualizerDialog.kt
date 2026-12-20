@@ -323,7 +323,7 @@ private fun LockedProEqualizerContent() {
                 if (proUrl != null) {
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(proUrl)))
-                    } catch (e: Exception) {
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                         Toast.makeText(context, context.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
                     }
                 }

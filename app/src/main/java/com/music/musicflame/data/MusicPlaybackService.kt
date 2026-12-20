@@ -145,7 +145,7 @@ class MusicPlaybackService : MediaSessionService() {
     private val licenseRepo by lazy { LicenseRepository(applicationContext) }
     private fun isProEqLicensed(): Boolean = try {
         licenseRepo.isItemUnlocked("pro_eq_10band")
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         ProStatusHolder.isItemUnlocked("pro_eq_10band")
     }
 
@@ -500,7 +500,7 @@ class MusicPlaybackService : MediaSessionService() {
                 } finally {
                     try {
                         if (android.os.Process.myTid() == tid) android.os.Process.setThreadPriority(oldPriority)
-                    } catch (_: Throwable) {
+                    } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
                     }
                 }
             }
@@ -599,7 +599,7 @@ class MusicPlaybackService : MediaSessionService() {
                 .putString("automix_diag_current", fmt(currentPath))
                 .putString("automix_diag_next", fmt(nextPath))
                 .apply()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
     }
 
@@ -722,6 +722,7 @@ class MusicPlaybackService : MediaSessionService() {
             // trabados esperando un toque manual que nunca iba a arreglar nada por sí solo.
             override fun onPlayerError(error: PlaybackException) {
                 error.printStackTrace()
+                com.music.musicflame.data.AppLog.error("Reproductor", "Error de reproducción (${error.errorCodeName})", error)
                 when {
                     player.hasNextMediaItem() -> {
                         player.seekToNextMediaItem()
@@ -1173,7 +1174,7 @@ class MusicPlaybackService : MediaSessionService() {
         currentAudioSessionId = audioSessionId
         try {
             applyAudioSettings()
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
         }
     }
@@ -1181,7 +1182,7 @@ class MusicPlaybackService : MediaSessionService() {
     private inline fun <T> tryCreateEffect(create: () -> T): T? =
         try {
             create()
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
 
@@ -1218,19 +1219,19 @@ class MusicPlaybackService : MediaSessionService() {
      * con los mismos ajustes que el principal.
      */
     private inner class TailEffects(sessionId: Int) : AutoCloseable {
-        val equalizer: Equalizer? = try { Equalizer(1000, sessionId) } catch (e: Exception) { null }
-        val bassBoost: BassBoost? = try { BassBoost(1000, sessionId) } catch (e: Exception) { null }
-        val virtualizer: Virtualizer? = try { Virtualizer(1000, sessionId) } catch (e: Exception) { null }
-        val loudness: LoudnessEnhancer? = try { LoudnessEnhancer(sessionId) } catch (e: Exception) { null }
-        val reverb: PresetReverb? = try { PresetReverb(1000, sessionId) } catch (e: Exception) { null }
+        val equalizer: Equalizer? = try { Equalizer(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
+        val bassBoost: BassBoost? = try { BassBoost(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
+        val virtualizer: Virtualizer? = try { Virtualizer(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
+        val loudness: LoudnessEnhancer? = try { LoudnessEnhancer(sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
+        val reverb: PresetReverb? = try { PresetReverb(1000, sessionId) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
 
         override fun close() {
             if (tailEffects === this) tailEffects = null
-            try { equalizer?.release() } catch (_: Exception) {}
-            try { bassBoost?.release() } catch (_: Exception) {}
-            try { virtualizer?.release() } catch (_: Exception) {}
-            try { loudness?.release() } catch (_: Exception) {}
-            try { reverb?.release() } catch (_: Exception) {}
+            try { equalizer?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { bassBoost?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { virtualizer?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { loudness?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { reverb?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         }
     }
 
@@ -1250,7 +1251,7 @@ class MusicPlaybackService : MediaSessionService() {
                 "efectos de la cola: ecualizador ${ok(fx.equalizer)}, graves ${ok(fx.bassBoost)}, " +
                         "virtualizer ${ok(fx.virtualizer)}, loudness ${ok(fx.loudness)}, reverb ${ok(fx.reverb)}"
             ).apply()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
         return fx
     }
@@ -1335,7 +1336,7 @@ class MusicPlaybackService : MediaSessionService() {
                     eq.setBandLevel(i.toShort(), calculatedMilliBels)
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
         }
     }

@@ -192,7 +192,7 @@ fun PlaylistsScreen(
                         }
                     }
                     Toast.makeText(context, context.getString(R.string.pl_exported), Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, context.getString(R.string.pl_export_error), Toast.LENGTH_LONG).show()
                 } finally {
                     playlistToExport.value = null

@@ -588,7 +588,7 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
                         message = R.string.ly_research_better
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // sin conexión u otro fallo: se deja la letra actual como está
             }
             isResearching = false

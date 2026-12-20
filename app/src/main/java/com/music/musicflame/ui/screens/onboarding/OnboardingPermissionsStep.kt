@@ -169,7 +169,7 @@ fun OnboardingPermissionsStep() {
                                 // igual que con la optimización de batería.
                                 val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                     .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                try { context.startActivity(intent) } catch (e: Exception) { /* dispositivo sin ese ajuste */ }
+                                try { context.startActivity(intent) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* dispositivo sin ese ajuste */ }
                             } else {
                                 com.music.musicflame.data.SettingsStore.get(context)
                                     .edit().putBoolean("notification_permission_asked", true).apply()
@@ -209,7 +209,7 @@ fun OnboardingPermissionsStep() {
                             } else {
                                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                             }
-                            try { context.startActivity(intent) } catch (e: Exception) { /* dispositivo sin ese ajuste */ }
+                            try { context.startActivity(intent) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* dispositivo sin ese ajuste */ }
                         }
                     )
                 },

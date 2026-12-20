@@ -43,7 +43,7 @@ object FriendLyrics {
     fun lines(c: Context, f: Friend, max: Int): List<String> {
         if (max <= 0 || f.title.isBlank()) return emptyList()
         val file = fileFor(c, f.title, f.artist)
-        val raw = if (file.exists()) runCatching { file.readText() }.getOrDefault("") else ""
+        val raw = if (file.exists()) com.music.musicflame.data.runLogged { file.readText() }.getOrDefault("") else ""
         if (raw.isBlank()) return emptyList()
         val parsed = LyricsParser.parse(raw)
         if (parsed.lines.isEmpty()) return emptyList()
@@ -65,10 +65,10 @@ object FriendLyrics {
             val missing = file.length() == 0L
             if (!missing || System.currentTimeMillis() - file.lastModified() < RETRY_MISSING_MS) return false
         }
-        val text = runCatching { LyricsRepository(c.applicationContext).searchOnline(title, artist, null) }
+        val text = com.music.musicflame.data.runLogged { LyricsRepository(c.applicationContext).searchOnline(title, artist, null) }
             .getOrNull()?.bestLyricsText().orEmpty()
         val cut = if (text.length > MAX_RAW_CHARS) text.take(MAX_RAW_CHARS).substringBeforeLast('\n') else text
-        runCatching { file.writeText(cut) }
+        com.music.musicflame.data.runLogged { file.writeText(cut) }
         prune(c)
         return cut.isNotBlank()
     }

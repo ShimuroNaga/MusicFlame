@@ -61,9 +61,9 @@ internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
                         Switch(checked = on, onCheckedChange = { v ->
                             on = v; voice.setA11yEnabled(v)
                             if (v && !JarvisAccessibilityService.isConnected()) {
-                                try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                                try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                             }
-                            if (!v) { try { JarvisAccessibilityService.instance?.disableSelf() } catch (_: Exception) {}; connected = false }
+                            if (!v) { try { JarvisAccessibilityService.instance?.disableSelf() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}; connected = false }
                         })
                     }
                     if (on) {
@@ -71,7 +71,7 @@ internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
                         Text(stringResource(if (connected) R.string.settings_a11y_status_on else R.string.settings_a11y_status_off), fontSize = 12.sp,
                             color = if (connected) style.highEmphasis else MaterialTheme.colorScheme.error)
                         if (!connected) TextButton(onClick = {
-                            try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                         }) { Text(stringResource(R.string.settings_a11y_open)) }
                     }
                 }

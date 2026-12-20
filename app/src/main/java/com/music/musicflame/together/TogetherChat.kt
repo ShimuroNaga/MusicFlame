@@ -148,7 +148,7 @@ internal fun TogetherChatPanel(
     var replyingTo by remember { mutableStateOf<TogetherManager.ChatMessage?>(null) }
     var highlightId by remember { mutableStateOf<String?>(null) }
     val inputFocus = remember { FocusRequester() }
-    LaunchedEffect(replyingTo?.id) { if (replyingTo != null) runCatching { inputFocus.requestFocus() } }
+    LaunchedEffect(replyingTo?.id) { if (replyingTo != null) com.music.musicflame.data.runLogged { inputFocus.requestFocus() } }
     LaunchedEffect(highlightId) { if (highlightId != null) { delay(1200); highlightId = null } }
     val goneText = stringResource(R.string.tgc_reply_gone)
     fun jumpTo(id: String) {

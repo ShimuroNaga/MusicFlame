@@ -49,7 +49,7 @@ object ProStatusHolder {
         Thread({
             try {
                 refresh(appContext)
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w("ProStatusHolder", "No se pudo precargar el estado de compras; se calculará al abrir la UI", e)
             } finally {
                 ready = true

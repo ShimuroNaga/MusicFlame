@@ -67,7 +67,7 @@ object AutomixModelManager {
                 download(target)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w(TAG, "No se pudo descargar el modelo de AutoMix", e)
                 lastError = "${e.javaClass.simpleName}: ${e.message}"
                 false

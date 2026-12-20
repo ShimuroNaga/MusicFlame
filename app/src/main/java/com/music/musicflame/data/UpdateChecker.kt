@@ -53,7 +53,7 @@ object UpdateChecker {
         }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         null
     }
 

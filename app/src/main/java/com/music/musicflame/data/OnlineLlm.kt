@@ -58,7 +58,7 @@ object OnlineLlm {
                 in 500..599 -> OnlineErrorKind.SERVER
                 else -> { if (code > 0) OnlineErrorKind.OTHER else OnlineErrorKind.NETWORK }
             }
-        } catch (_: IOException) { OnlineErrorKind.NETWORK }
+        } catch (_err: IOException) { com.music.musicflame.data.AppLog.caught(_err); OnlineErrorKind.NETWORK }
         finally { conn.disconnect() }
     }
 
@@ -93,10 +93,10 @@ object OnlineLlm {
         // se repite UNA vez con la petición mínima.
         try {
             stream(store, key, model, messages, promptChars, optionalParams = true, onPartial)
-        } catch (e: BadRequest) {
+        } catch (e: BadRequest) { com.music.musicflame.data.AppLog.caught(e);
             try {
                 stream(store, key, model, messages, promptChars, optionalParams = false, onPartial)
-            } catch (e2: BadRequest) {
+            } catch (e2: BadRequest) { com.music.musicflame.data.AppLog.caught(e2);
                 throw OnlineAiException(OnlineErrorKind.OTHER, e2.detail)
             }
         }
@@ -119,10 +119,10 @@ object OnlineLlm {
         val promptChars = system.length + user.length
         try {
             stream(store, key, model, messages, promptChars, optionalParams = true, onPartial, maxTokens, temperature)
-        } catch (e: BadRequest) {
+        } catch (e: BadRequest) { com.music.musicflame.data.AppLog.caught(e);
             try {
                 stream(store, key, model, messages, promptChars, optionalParams = false, onPartial, maxTokens, temperature)
-            } catch (e2: BadRequest) {
+            } catch (e2: BadRequest) { com.music.musicflame.data.AppLog.caught(e2);
                 throw OnlineAiException(OnlineErrorKind.OTHER, e2.detail)
             }
         }
@@ -139,7 +139,7 @@ object OnlineLlm {
      * (p. ej. el "reasoning" de gpt-oss). Devuelve null si el payload no es JSON.
      */
     internal fun parseChunk(payload: String): StreamChunk? {
-        val o = try { JSONObject(payload) } catch (_: Exception) { return null }
+        val o = try { JSONObject(payload) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); return null }
         o.optJSONObject("error")?.let { return StreamChunk(null, 0, it.optString("message", "error")) }
         val total = (o.optJSONObject("usage") ?: o.optJSONObject("x_groq")?.optJSONObject("usage"))
             ?.optInt("total_tokens", 0) ?: 0
@@ -236,10 +236,10 @@ object OnlineLlm {
             val answer = clean(acc.toString())
             if (answer.isEmpty()) throw OnlineAiException(OnlineErrorKind.OTHER, "respuesta vacía")
             return answer
-        } catch (e: OnlineAiException) { throw e }
-        catch (e: BadRequest) { throw e }
+        } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e); throw e }
+        catch (e: BadRequest) { com.music.musicflame.data.AppLog.caught(e); throw e }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: IOException) { throw OnlineAiException(OnlineErrorKind.NETWORK, e.message ?: "sin conexión") }
+        catch (e: IOException) { com.music.musicflame.data.AppLog.caught(e); throw OnlineAiException(OnlineErrorKind.NETWORK, e.message ?: "sin conexión") }
         finally {
             // Si se cortó a medias (cancelado o error de red) ya se gastaron tokens: se cuentan por estimación.
             if (!tokensCounted && acc.isNotEmpty()) store.addTokens(model, ((promptChars + acc.length) / 3).coerceAtLeast(1))
@@ -267,5 +267,5 @@ object OnlineLlm {
     private fun readError(response: Response): String = try {
         val txt = (response.body?.string() ?: "").take(2000)
         JSONObject(txt).optJSONObject("error")?.optString("message", txt) ?: txt
-    } catch (_: Exception) { "" }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); "" }
 }

@@ -69,7 +69,7 @@ class WakeWordService : Service() {
         }
         try {
             startForeground(WakeNotifications.ID_LISTENING, WakeNotifications.listening(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             vs.setWakeRunning(false)
             WakeNotifications.stopped(this, R.string.wake_notif_stopped_error)
             stopSelf()
@@ -87,7 +87,7 @@ class WakeWordService : Service() {
     override fun onDestroy() {
         job?.cancel()
         scope.cancel()
-        try { wakeLock?.takeIf { it.isHeld }?.release() } catch (_: Exception) {}
+        try { wakeLock?.takeIf { it.isHeld }?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         val vs = VoiceSettings(this)
         // Si el usuario no lo apagó (el interruptor sigue encendido), lo detuvo el sistema: se avisa.
         if (vs.isWakeEnabled() && vs.isWakeRunning()) WakeNotifications.stopped(this, R.string.wake_notif_stopped_system)
@@ -105,7 +105,7 @@ class WakeWordService : Service() {
             }
             // Con timeout: si algo falla, el sistema libera el wakelock solo (dura un poco más que el auto-apagado).
             wakeLock?.takeIf { !it.isHeld }?.acquire(IDLE_TIMEOUT_MS + 60_000L)
-        } catch (_: Exception) { /* sin wake lock igual funciona, solo menos fiable con la pantalla apagada */ }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* sin wake lock igual funciona, solo menos fiable con la pantalla apagada */ }
     }
 
     private suspend fun listenLoop(vs: VoiceSettings) {
@@ -117,7 +117,7 @@ class WakeWordService : Service() {
         val detector = try {
             if (!WakeModelManager.ensure(this)) throw IllegalStateException("modelos de escucha no disponibles")
             WakeDetector(this, data, vs.getWakeSensitivity())
-        } catch (_: Throwable) {
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
             fail(vs, R.string.wake_notif_stopped_error); return
         }
         val buf = ShortArray(WakeAudio.CHUNK)
@@ -175,7 +175,7 @@ class WakeWordService : Service() {
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Throwable) {
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
             fail(vs, R.string.wake_notif_stopped_error)
         } finally {
             WakeAudio.releaseSafely(rec)
@@ -219,14 +219,14 @@ class WakeWordService : Service() {
             return try {
                 app.startForegroundService(Intent(app, WakeWordService::class.java).setAction(ACTION_START))
                 true
-            } catch (_: Exception) { false }
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); false }
         }
 
         /** Apaga la escucha a petición del usuario (no genera aviso de "se detuvo"). */
         fun stop(ctx: Context) {
             val app = ctx.applicationContext
             VoiceSettings(app).setWakeEnabled(false)
-            try { app.stopService(Intent(app, WakeWordService::class.java)) } catch (_: Exception) {}
+            try { app.stopService(Intent(app, WakeWordService::class.java)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
             WakeWord.state.value = WakeState.OFF
         }
 
@@ -266,10 +266,10 @@ object WakeLauncher {
                     wm.addView(v, lp)
                     overlay = v
                 }
-            } catch (_: Exception) {}
-            try { app.startActivity(intent) } catch (_: Exception) {}
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { app.startActivity(intent) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
             val v = overlay
-            if (v != null) main.postDelayed({ try { wm.removeView(v) } catch (_: Exception) {} }, 3000)
+            if (v != null) main.postDelayed({ try { wm.removeView(v) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);} }, 3000)
         }
     }
 }
@@ -330,7 +330,7 @@ object WakeNotifications {
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
-        try { nm(ctx).notify(ID_STOPPED, n) } catch (_: Exception) {}
+        try { nm(ctx).notify(ID_STOPPED, n) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     /** Respaldo si Android no dejó abrir el asistente solo: "Te escuché, toca para hablar". */
@@ -348,11 +348,11 @@ object WakeNotifications {
             .setAutoCancel(true)
             .setTimeoutAfter(15_000)
             .build()
-        try { nm(ctx).notify(ID_TAP, n) } catch (_: Exception) {}
+        try { nm(ctx).notify(ID_TAP, n) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     fun cancelStopped(ctx: Context) {
-        try { ctx.getSystemService(NotificationManager::class.java).cancel(ID_STOPPED) } catch (_: Exception) {}
+        try { ctx.getSystemService(NotificationManager::class.java).cancel(ID_STOPPED) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 }
 

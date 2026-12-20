@@ -56,7 +56,7 @@ object SupabaseSalas {
     }
 
     private fun errorText(conn: HttpURLConnection): String =
-        try { conn.errorStream?.bufferedReader()?.use { it.readText() }?.take(300).orEmpty() } catch (_: Throwable) { "" }
+        try { conn.errorStream?.bufferedReader()?.use { it.readText() }?.take(300).orEmpty() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); "" }
 
     /** Código de sala = carpeta de la ruta ("ABC234/uuid.mp3" -> "ABC234"). */
     private fun roomOf(objectPath: String): String = objectPath.substringBefore('/')
@@ -180,7 +180,7 @@ object SupabaseSalas {
             }
             if (dest.exists()) dest.delete()
             if (!part.renameTo(dest)) throw IOException(context.getString(com.music.musicflame.R.string.sb_save_failed))
-        } catch (t: Throwable) {
+        } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             part.delete()
             throw t
         } finally {
@@ -215,7 +215,7 @@ object SupabaseSalas {
      */
     suspend fun delete(objectPaths: Collection<String>) = withContext(Dispatchers.IO) {
         for (p in objectPaths) {
-            try { callFunction("salas-delete", mapOf("room_code" to roomOf(p), "path" to p)) } catch (_: Throwable) {}
+            try { callFunction("salas-delete", mapOf("room_code" to roomOf(p), "path" to p)) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         }
     }
 }

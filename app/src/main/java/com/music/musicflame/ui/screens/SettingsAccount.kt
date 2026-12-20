@@ -498,7 +498,7 @@ internal fun LazyListScope.settingsAccountSection(
                             isDeletingAccount = true
                             // Antes de borrar la cuenta (después ya no hay token) se borran los datos de amigos.
                             kotlinx.coroutines.MainScope().launch {
-                            runCatching { com.music.musicflame.friends.FriendsRepository.deleteMyData(context) }
+                            com.music.musicflame.data.runLogged { com.music.musicflame.friends.FriendsRepository.deleteMyData(context) }
                             AccountSecurityManager.deleteAccount(
                                 context = context,
                                 webClientId = webClientId,
@@ -537,6 +537,9 @@ internal fun LazyListScope.settingsAccountSection(
             )
         }
     }
+
+    // ESTADO EN LÍNEA (amigos): cambia al instante y sin necesitar internet
+    item { PresenceRow(style) }
 
     // APARIENCIA
 }

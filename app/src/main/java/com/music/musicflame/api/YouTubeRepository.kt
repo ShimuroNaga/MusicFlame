@@ -76,7 +76,7 @@ object YouTubeRepository {
                         out[id] = item
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.w("YOUTUBE_API", "No se pudieron cargar los detalles", e)
             }

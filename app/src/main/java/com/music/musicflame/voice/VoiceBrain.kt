@@ -118,7 +118,7 @@ object VoiceBrain {
         val en = vc.lang == "en"
         val pt = vc.lang == "pt"
         val a = raw.indexOf('{'); val b = raw.lastIndexOf('}')
-        val o = if (a >= 0 && b > a) try { JSONObject(raw.substring(a, b + 1)) } catch (_: Exception) { null } else null
+        val o = if (a >= 0 && b > a) try { JSONObject(raw.substring(a, b + 1)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null } else null
         if (o == null) {
             // El modelo contestó en texto plano: sigue siendo una respuesta válida de charla.
             val t = raw.trim().take(700)

@@ -65,7 +65,7 @@ class FriendsActivity : ComponentActivity() {
             scope.launch {
                 try {
                     block()
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     val message = friendsErrorMessage(e)
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
@@ -120,8 +120,10 @@ class FriendsActivity : ComponentActivity() {
                 Button(onClick = { launchTask { FriendsRepository.sync(context, phrase = phrase) } }) {
                     Text(stringResource(R.string.friends_save_phrase))
                 }
+                // Mismo interruptor que Ajustes > Cuenta: cambia al instante y, sin internet, se aplica al volver la conexión.
                 SwitchRow(stringResource(R.string.friends_share), FriendsRepository.sharing(context)) { on ->
-                    launchTask { FriendsRepository.sync(context, phrase, on) }
+                    FriendsRepository.setOnline(context, on, phrase)
+                    version++
                 }
                 SwitchRow(stringResource(R.string.friends_lock), FriendsRepository.lockNotification(context)) { on ->
                     if (on && Build.VERSION.SDK_INT >= 33) {
@@ -251,7 +253,7 @@ class FriendsActivity : ComponentActivity() {
                             Toast.makeText(context, R.string.friends_selected, Toast.LENGTH_SHORT).show()
                         }) { Text(stringResource(R.string.friends_show_in_widget)) }
                         TextButton(onClick = {
-                            val date = runCatching { LocalDate.parse(friend.since) }.getOrDefault(LocalDate.now())
+                            val date = com.music.musicflame.data.runLogged { LocalDate.parse(friend.since) }.getOrDefault(LocalDate.now())
                             DatePickerDialog(context, { _, y, m, d ->
                                 onRun { FriendsRepository.setSince(context, friend.uid, LocalDate.of(y, m + 1, d).toString()) }
                             }, date.year, date.monthValue - 1, date.dayOfMonth).apply {

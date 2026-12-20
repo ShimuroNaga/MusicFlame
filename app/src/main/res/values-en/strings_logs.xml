@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Logs -->
+    <string name="section_logs">Logs</string>
+    <string name="settings_logs_sub">Hidden errors, freezes and battery usage</string>
+    <string name="logs_empty">No errors recorded</string>
+    <string name="logs_summary">%1$d types · %2$d events</string>
+    <string name="logs_hint">Stored only on your phone. Nothing is sent unless you tap Send by email and confirm in your email app.</string>
+    <string name="logs_send">Send by email</string>
+    <string name="logs_copy">Copy</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_copied">Logs copied</string>
+    <string name="logs_cleared">Logs cleared</string>
+    <string name="logs_no_mail_app">No email app installed</string>
+    <string name="logs_kind_crash">CRASH</string>
+    <string name="logs_kind_error">ERROR</string>
+    <string name="logs_kind_caught">HIDDEN</string>
+    <string name="logs_kind_freeze">FREEZE</string>
+    <string name="logs_kind_battery">BATTERY</string>
+    <string name="logs_kind_system">SYSTEM</string>
+</resources>

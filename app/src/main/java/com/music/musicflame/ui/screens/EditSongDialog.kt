@@ -94,7 +94,7 @@ fun EditSongDialog(
                     androidx.activity.result.IntentSenderRequest.Builder(RealTagWriter.writeRequest(context, uris)).build()
                 )
                 d.await()
-            } catch (e: Exception) { false }
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
         }
     }
     val isSingle = selectedSongs.size == 1
@@ -123,7 +123,7 @@ fun EditSongDialog(
         uri?.let {
             try {
                 context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (e: Exception) {}
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
             pickedCoverUri = it.toString()
             resetCover = false
         }

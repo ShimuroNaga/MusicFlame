@@ -114,17 +114,17 @@ class FloatingPlayerService : Service() {
             return START_NOT_STICKY
         }
         if (frame == null) {
-            try { showOverlay() } catch (_: Exception) { stopSelf(); return START_NOT_STICKY }
+            try { showOverlay() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); stopSelf(); return START_NOT_STICKY }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
-        try { frame?.let { windowManager?.removeView(it) } } catch (_: Exception) {}
+        try { frame?.let { windowManager?.removeView(it) } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         frame = null
         owner?.destroy()
         owner = null
-        try { player?.release() } catch (_: Exception) {}
+        try { player?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         player = null
         super.onDestroy()
     }
@@ -224,7 +224,7 @@ class FloatingPlayerService : Service() {
             longPressed = true
             val intent = packageManager.getLaunchIntentForPackage(packageName)
                 ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            try { if (intent != null) startActivity(intent) } catch (_: Exception) {}
+            try { if (intent != null) startActivity(intent) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         }
 
         container.setOnTouchListener { v, e ->
@@ -246,7 +246,7 @@ class FloatingPlayerService : Service() {
                     if (moved && !onClose) {
                         lp.x = (startX + dx).roundToInt().coerceIn(0, (screenW - v.width).coerceAtLeast(0))
                         lp.y = (startY + dy).roundToInt().coerceIn(0, (screenH - v.height).coerceAtLeast(0))
-                        try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
+                        try { wm.updateViewLayout(v, lp) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                     }
                 }
                 MotionEvent.ACTION_UP -> {
@@ -285,13 +285,13 @@ class FloatingPlayerService : Service() {
             return try {
                 ContextCompat.startForegroundService(context, Intent(context, FloatingPlayerService::class.java))
                 true
-            } catch (_: Exception) {
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
                 false
             }
         }
 
         fun stop(context: Context) {
-            try { context.stopService(Intent(context, FloatingPlayerService::class.java)) } catch (_: Exception) {}
+            try { context.stopService(Intent(context, FloatingPlayerService::class.java)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         }
     }
 }

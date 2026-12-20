@@ -45,7 +45,7 @@ class DriveRepository(private val context: Context) {
         val first = token(account)
         return try {
             block(first)
-        } catch (_: AuthExpired) {
+        } catch (_err: AuthExpired) { com.music.musicflame.data.AppLog.caught(_err);
             GoogleAuthUtil.clearToken(context.applicationContext, first)
             block(token(account))
         }
@@ -64,7 +64,7 @@ class DriveRepository(private val context: Context) {
         val code = conn.responseCode
         if (code == 401) throw AuthExpired()
         if (code !in 200..299) {
-            val err = try { conn.errorStream?.bufferedReader()?.use { it.readText() } } catch (_: Exception) { null }
+            val err = try { conn.errorStream?.bufferedReader()?.use { it.readText() } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
             throw IOException("Drive HTTP $code ${err ?: ""}")
         }
         return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
@@ -109,7 +109,7 @@ class DriveRepository(private val context: Context) {
                     readJson(conn).getString("id")
                 } finally { conn.disconnect() }
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
             null
         }
@@ -122,7 +122,7 @@ class DriveRepository(private val context: Context) {
                 val query = "'$folderId' in parents and mimeType contains 'audio/' and trashed=false"
                 listFiles(token, query, "id,name").map { DriveFile(it.getString("id"), it.optString("name")) }
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
             emptyList()
         }
@@ -183,7 +183,7 @@ class DriveRepository(private val context: Context) {
                     code in 200..299
                 } finally { put.disconnect() }
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
             false
         }

@@ -81,7 +81,7 @@ data class PaletteSlots(
                     return out
                 }
                 PaletteSlots(dec(root.optJSONObject("light")), dec(root.optJSONObject("dark")))
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 PaletteSlots()
             }
         }

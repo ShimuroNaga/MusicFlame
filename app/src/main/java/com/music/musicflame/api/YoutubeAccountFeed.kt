@@ -54,7 +54,7 @@ object YoutubeAccountFeed {
     // ---------- Sesión ----------
 
     private fun cookieMap(): Map<String, String> {
-        val raw = try { CookieManager.getInstance().getCookie(ORIGIN) } catch (_: Exception) { null }
+        val raw = try { CookieManager.getInstance().getCookie(ORIGIN) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
             ?: return emptyMap()
         return raw.split(";").mapNotNull { part ->
             val i = part.indexOf('=')
@@ -73,7 +73,7 @@ object YoutubeAccountFeed {
             val cm = CookieManager.getInstance()
             cm.removeAllCookies(null)
             cm.flush()
-        } catch (_: Exception) { }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
     }
 
     private fun sha1Hex(text: String): String =

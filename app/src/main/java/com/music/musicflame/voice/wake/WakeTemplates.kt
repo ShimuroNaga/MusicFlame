@@ -45,7 +45,7 @@ object WakeTemplates {
 
     fun hasTemplates(ctx: Context): Boolean = file(ctx).exists()
 
-    fun clear(ctx: Context) { try { file(ctx).delete() } catch (_: Exception) {} }
+    fun clear(ctx: Context) { try { file(ctx).delete() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);} }
 
     /** Compara nombres sin importar mayúsculas, acentos ni signos. */
     fun normName(s: String): String =
@@ -76,7 +76,7 @@ object WakeTemplates {
             }
             if (list.isEmpty()) null
             else Data(o.getString("name"), list, o.optDouble("base", DEFAULT_BASE.toDouble()).toFloat(), o.optDouble("spread", 0.0).toFloat())
-        } catch (_: Exception) { null }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
     }
 
     fun save(ctx: Context, d: Data) {

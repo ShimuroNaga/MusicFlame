@@ -27,7 +27,7 @@ object YouTubeSuggestRepository {
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             emptyList()
         }
     }

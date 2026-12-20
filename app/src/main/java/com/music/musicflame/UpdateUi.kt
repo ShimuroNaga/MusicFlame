@@ -75,7 +75,7 @@ fun downloadApk(context: android.content.Context, url: String, fileName: String)
         val downloadManager = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
         downloadManager.enqueue(request)
         android.widget.Toast.makeText(context, context.getString(R.string.main_download_started), android.widget.Toast.LENGTH_SHORT).show()
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         android.widget.Toast.makeText(context, context.getString(R.string.main_download_error), android.widget.Toast.LENGTH_SHORT).show()
     }
 }

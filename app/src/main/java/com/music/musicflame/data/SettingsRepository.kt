@@ -63,7 +63,7 @@ class SettingsRepository(context: Context) {
                 result.add(array.getString(i))
             }
             result
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             com.music.musicflame.data.AudioFormatCatalog.DEFAULT_HIDDEN_EXTENSIONS
         }
     }
@@ -160,7 +160,7 @@ class SettingsRepository(context: Context) {
             ?: com.music.musicflame.AlbumArtShapeType.SQUARE.name
         return try {
             com.music.musicflame.AlbumArtShapeType.valueOf(name)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             com.music.musicflame.AlbumArtShapeType.SQUARE
         }
     }
@@ -344,7 +344,7 @@ class SettingsRepository(context: Context) {
         if (getFullPlayerBgMode() != "custom") return null
         val uriString = getFullPlayerBgUri() ?: return null
         val file = fullPlayerBgFileFromUri(uriString) ?: return null
-        val exists = try { file.isFile && file.length() > 0L } catch (e: Exception) { false }
+        val exists = try { file.isFile && file.length() > 0L } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
         if (!exists) return null
         return FullPlayerBgConfig(
             uri = uriString,
@@ -362,7 +362,7 @@ class SettingsRepository(context: Context) {
             val file = File(path)
             val dirPath = fullPlayerBgDir().canonicalPath
             if (file.canonicalFile.parentFile?.canonicalPath == dirPath) file else null
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }
@@ -400,7 +400,7 @@ class SettingsRepository(context: Context) {
             val gifByMagic = read == 3 && header[0] == 'G'.code.toByte() &&
                 header[1] == 'I'.code.toByte() && header[2] == 'F'.code.toByte()
             Pair(Uri.fromFile(dest).toString(), gifByMagic || mime == "image/gif")
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }
@@ -410,7 +410,7 @@ class SettingsRepository(context: Context) {
         if (uriString == null) return
         try {
             fullPlayerBgFileFromUri(uriString)?.delete()
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             // Si no se puede borrar, no pasa nada: queda un archivo huérfano, nunca un crash.
         }
     }
@@ -505,7 +505,7 @@ class SettingsRepository(context: Context) {
                 result.add(array.getLong(i))
             }
             result
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             emptyList()
         }
     }

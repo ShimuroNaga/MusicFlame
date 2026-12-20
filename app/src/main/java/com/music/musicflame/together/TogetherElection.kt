@@ -54,7 +54,7 @@ internal fun TogetherManager.evaluateTakeover() {
         try {
             if (swapValue("rooms/$code/meta/controllerUid", ctrl, me)) {
                 controllerUid = me; iHaveTrack = false
-                try { db.getReference("rooms/$code/state").removeValue() } catch (_: Throwable) {}
+                try { db.getReference("rooms/$code/state").removeValue() } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
                 advanceQueue()
             }
         } finally {
@@ -76,7 +76,7 @@ internal fun TogetherManager.evaluatePromotion() {
         if (hostUid != host || host in onlineUids()) return@launch
         val code = roomCode ?: return@launch
         if (swapValue("rooms/$code/meta/hostUid", host, me)) {
-            try { db.getReference("rooms/$code/meta/hostName").setValue(displayName()) } catch (_: Throwable) {}
+            try { db.getReference("rooms/$code/meta/hostName").setValue(displayName()) } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);}
         }
     }
 }
@@ -92,7 +92,7 @@ internal fun TogetherManager.reportMissing(key: String?) {
     try {
         val ref = db.getReference("rooms/$code/members/$uid/missing")
         if (key == null) ref.removeValue() else ref.setValue(key)
-    } catch (t: Throwable) {
+    } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
         Log.w(TAG, "No se pudo avisar la canción faltante", t)
     }
 }

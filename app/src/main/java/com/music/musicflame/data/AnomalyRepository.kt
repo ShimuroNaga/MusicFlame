@@ -81,7 +81,7 @@ class AnomalyRepository(context: Context) {
             snapshot.forEach { (path, record) -> obj.put(path, record.toJson()) }
             try {
                 p.edit().putString(KEY_MAP, obj.toString()).apply()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Si no se pudo guardar, la próxima vez simplemente se vuelve a analizar.
             }
         }
@@ -112,7 +112,7 @@ class AnomalyRepository(context: Context) {
                     val entry = obj.optJSONObject(path) ?: return@forEach
                     entry.toRecord(path)?.let { result[path] = it }
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 result.clear()
             }
         }
@@ -182,7 +182,7 @@ class AnomalyRepository(context: Context) {
                 fileLastModified = optLong("fileLastModified"),
                 lastScannedAt = optLong("lastScannedAt")
             )
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }
@@ -193,7 +193,7 @@ class AnomalyRepository(context: Context) {
         for (i in 0 until length()) {
             try {
                 result.add(AnomalyType.valueOf(getString(i)))
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Tipo desconocido (ej. guardado por una versión futura de la app); se ignora sin romper el resto.
             }
         }

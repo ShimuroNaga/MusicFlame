@@ -215,7 +215,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                     isAssistant = try {
                         android.provider.Settings.Secure.getString(context.contentResolver, "assistant")
                             ?.startsWith(context.packageName + "/") == true
-                    } catch (_: Exception) { false }
+                    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); false }
                 }
             }
             lifecycleOwner.lifecycle.addObserver(obs)
@@ -230,7 +230,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                 if (st == TextToSpeech.SUCCESS && e != null) { ttsEngine = e; ttsVoices = VoiceTts.voicesFor(e, ttsLang) }
                 ttsReady = true
             }
-            onDispose { try { engine?.stop(); engine?.shutdown() } catch (_: Exception) {}; ttsEngine = null }
+            onDispose { try { engine?.stop(); engine?.shutdown() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}; ttsEngine = null }
         }
 
         ExperimentalSectionHeader(stringResource(R.string.settings_voice_title))
@@ -387,8 +387,8 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                     OutlinedButton(onClick = {
                         try {
                             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                        } catch (_: Exception) {
-                            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
+                            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                         }
                     }) { Text(stringResource(R.string.settings_voice_power_button)) }
 
@@ -474,7 +474,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                                             installed = LocalLlm.installed(context)
                                         } catch (e: CancellationException) {
                                             throw e
-                                        } catch (e: Exception) {
+                                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                             Toast.makeText(context, context.getString(R.string.settings_ai_local_fail, e.message ?: ""), Toast.LENGTH_LONG).show()
                                         } finally { downloading = null }
                                     }

@@ -79,7 +79,7 @@ fun exportSongsToM3U(context: Context, fileName: String, songs: List<Song>): Boo
             }
         }
         true
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         e.printStackTrace()
         false
     }

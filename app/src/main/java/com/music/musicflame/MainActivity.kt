@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         uri?.let {
             try {
                 contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (e: Exception) {}
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
 
             selectedPlaylistForCover?.let { playlistId ->
                 when (playlistId) {

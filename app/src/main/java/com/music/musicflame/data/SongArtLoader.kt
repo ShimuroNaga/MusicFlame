@@ -72,7 +72,7 @@ object SongArtLoader {
         if (artUriString.isNullOrEmpty()) return null
         return try {
             loadBitmap(context, Uri.parse(artUriString))
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }
@@ -114,7 +114,7 @@ object SongArtLoader {
             "content", "file" -> try {
                 if (uri.scheme == "file" && !SafePaths.isSafeLocalAudioPath(context, uri.path)) return null
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { decodeSampled(it) }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 null
             }
             else -> null
@@ -128,12 +128,12 @@ object SongArtLoader {
             retriever.setDataSource(filePath)
             val art = retriever.embeddedPicture ?: return null
             decodeSampled(art)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         } finally {
             try {
                 retriever.release()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // no-op
             }
         }

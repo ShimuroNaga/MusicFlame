@@ -126,7 +126,7 @@ private object PlaylistStore : RoomStoreEngine<String, List<Playlist>>(
                         customCoverUri = if (obj.has("customCoverUri")) obj.getString("customCoverUri") else null
                     )
                 )
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w("PlaylistStore", "Se omite una playlist ilegible del JSON viejo (posición $i)", e)
             }
         }
@@ -321,7 +321,7 @@ class PlaylistRepository(context: Context) {
             )
             update { playlists -> playlists + playlist }
             playlist
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }
@@ -363,7 +363,7 @@ class PlaylistRepository(context: Context) {
             resolver.openOutputStream(uri)?.use { it.write(stringBuilder.toString().toByteArray(Charsets.UTF_8)) }
                 ?: return false
             true
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
             false
         }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
@@ -156,6 +157,7 @@ internal fun settingsAccentFor(key: String): SettingsAccent {
         "Especificaciones" -> mix(p, s, 0.3f)
         "Aviso de Uso" -> e
         "Licencias de terceros" -> mix(p, t, 0.75f)
+        "Logs" -> mix(e, s, 0.4f)
         else -> p
     }
 }
@@ -173,6 +175,7 @@ internal fun settingsSectionIcon(key: String): ImageVector = when (key) {
     "Especificaciones" -> Icons.Filled.Info
     "Aviso de Uso" -> Icons.Filled.Warning
     "Licencias de terceros" -> Icons.Filled.Description
+    "Logs" -> Icons.Filled.BugReport
     else -> Icons.Filled.Info
 }
 

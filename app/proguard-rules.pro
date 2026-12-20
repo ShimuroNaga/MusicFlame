@@ -206,3 +206,11 @@
 -keep class com.fasterxml.jackson.annotation.** { *; }
 -keepclassmembers class * { @com.fasterxml.jackson.annotation.* *; }
 -dontwarn org.apache.commons.**
+
+
+# =============================================================================
+# LOGS (Ajustes > Logs): nombres legibles en las pilas que se envian por correo
+#    Sin esto R8 renombra las clases de la app y la pila llega ilegible.
+#    -keepnames conserva el nombre solo de lo que R8 deja vivo: no impide quitar codigo sin usar.
+# =============================================================================
+-keepnames class com.music.musicflame.** { *; }

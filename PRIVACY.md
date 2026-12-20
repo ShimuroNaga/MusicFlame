@@ -15,6 +15,7 @@ La mayor parte de la app funciona solo en tu dispositivo y **no envía nada a ni
 - **Copia de seguridad en archivo (.json).** Si exportas tu configuración, el archivo queda donde tú lo guardes. Tu API key de Groq no entra en la copia.
 - **Análisis local de audio** (por ejemplo, normalizar volumen, armar mezclas o detectar el ritmo): se hace dentro de tu celular y sus resultados no se envían.
 - **Chat de IA local** y **detección de "oye ‹nombre›"**: se ejecutan en tu celular (ver más abajo).
+- **Logs de errores (Ajustes > Logs).** La app guarda en tu celular un registro de errores, bloqueos y consumo de batería (tipo de error, hora y pila técnica; claves, tokens y correos se tachan). Nunca se envía solo: únicamente si tocas **Enviar por correo** y confirmas el envío en tu app de correo. Puedes borrarlo cuando quieras.
 - **Contactos, llamadas, SMS, alarmas y ajustes del sistema:** el asistente de voz los usa solo cuando le pides esa acción. La lista de contactos se consulta en tu celular y no se envía a ningún servidor.
 
 Permisos que pide la app y para qué sirven:
@@ -121,6 +122,7 @@ Most of the app works only on your device and **sends nothing to any server**:
 - **Backup file (.json).** If you export your settings, the file stays wherever you save it. Your Groq API key is not included.
 - **Local audio analysis** (for example, volume normalization, mixes or beat detection) runs on your phone and the results are not sent anywhere.
 - **Local AI chat** and **"hey ‹name›" detection** run on your phone (see below).
+- **Error logs (Settings > Logs).** The app keeps on your phone a record of errors, freezes and battery usage (error type, time and technical stack trace; keys, tokens and emails are masked). It is never sent automatically: only if you tap **Send by email** and confirm in your email app. You can clear it at any time.
 - **Contacts, calls, SMS, alarms and system settings:** the voice assistant uses them only when you ask for that action. Your contact list is read on your phone and is not sent to any server.
 
 Permissions the app requests and why:

@@ -277,7 +277,7 @@ object AiCommands {
     private fun extractJson(raw: String): JSONObject? {
         val s = raw.indexOf('{'); val e = raw.lastIndexOf('}')
         if (s < 0 || e <= s) return null
-        return try { JSONObject(raw.substring(s, e + 1)) } catch (_: Exception) { null }
+        return try { JSONObject(raw.substring(s, e + 1)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
     }
 
     class PlaylistResult(val name: String, val why: String, val songs: List<Song>)

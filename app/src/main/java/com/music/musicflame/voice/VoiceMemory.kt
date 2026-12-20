@@ -23,7 +23,7 @@ object VoiceMemory {
     fun loadLines(ctx: Context): List<String> = try {
         val f = file(ctx)
         if (!f.isFile) emptyList() else JSONArray(f.readText()).let { a -> (0 until a.length()).map { a.getString(it) } }
-    } catch (_: Exception) { emptyList() }
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); emptyList() }
 
     /** Guarda un intercambio como una línea corta. Llamar desde un hilo de fondo. */
     fun remember(ctx: Context, userSaid: String, assistantSaid: String) {
@@ -32,10 +32,10 @@ object VoiceMemory {
             val line = ("${userSaid.trim()} → ${assistantSaid.trim()}").replace('\n', ' ').take(MAX_LINE_CHARS)
             val all = (loadLines(ctx) + line).takeLast(MAX_LINES)
             file(ctx).writeText(JSONArray(all).toString())
-        } catch (_: Exception) { /* la memoria es best-effort */ }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* la memoria es best-effort */ }
     }
 
-    fun clear(ctx: Context) { try { file(ctx).delete() } catch (_: Exception) {} }
+    fun clear(ctx: Context) { try { file(ctx).delete() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);} }
 
     /** Resumen de estadísticas (solo nombres y números). Requiere la biblioteca cargada; hilo de fondo. */
     private fun statsSummary(ctx: Context, en: Boolean): String {
@@ -61,7 +61,7 @@ object VoiceMemory {
     fun build(ctx: Context, lang: String): String {
         val en = lang != "es"
         val parts = ArrayList<String>()
-        try { statsSummary(ctx, en).takeIf { it.isNotBlank() }?.let { parts += it } } catch (_: Exception) {}
+        try { statsSummary(ctx, en).takeIf { it.isNotBlank() }?.let { parts += it } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         val lines = loadLines(ctx)
         if (lines.isNotEmpty())
             parts += (if (en) "Recent past exchanges (user → you): " else "Intercambios recientes anteriores (usuario → tú): ") + lines.joinToString(" | ")

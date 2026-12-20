@@ -43,6 +43,6 @@ internal fun decodeStartupBackground(
         )
         decoder.setTargetSampleSize(sample)
     }.asImageBitmap()
-} catch (e: Exception) {
+} catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
     null
 }

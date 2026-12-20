@@ -145,16 +145,16 @@ class ArtworkCacheRepository(context: Context) {
                 mergeIntoMemory(dao.getAll())
                 roomAvailable = true
                 Log.i(TAG, "Room listo: ${memory.size} entradas cargadas en memoria")
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 roomAvailable = false
-                Log.e(TAG, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
+                com.music.musicflame.data.AppLog.e(TAG, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
                 if (!alreadyMigrated) {
                     legacyPrefs.getString(LEGACY_KEY_MAP, null)?.let { json ->
                         try {
                             parseLegacy(json).forEach { (path, source) ->
                                 if (path !in invalidatedBeforeLoad) memory.putIfAbsent(path, source)
                             }
-                        } catch (parseError: Exception) {
+                        } catch (parseError: Exception) { com.music.musicflame.data.AppLog.caught(parseError);
                             Log.w(TAG, "El JSON viejo no se pudo leer; arranco con el caché vacío", parseError)
                         }
                     }
@@ -175,7 +175,7 @@ class ArtworkCacheRepository(context: Context) {
 
             val parsed = try {
                 parseLegacy(json)
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // JSON corrupto: no hay nada recuperable. Se marca como hecha (reintentar no
                 // serviría de nada) pero NO se borra el JSON viejo.
                 Log.w(TAG, "Migración: el JSON viejo está corrupto; se omite (no se borra)", e)
@@ -200,7 +200,7 @@ class ArtworkCacheRepository(context: Context) {
             obj.keys().forEach { key ->
                 val source = try {
                     ArtworkSource.valueOf(obj.optString(key))
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     null // valor desconocido: igual que antes, equivale a "sin dato"
                 }
                 if (source != null) result[key] = source
@@ -213,7 +213,7 @@ class ArtworkCacheRepository(context: Context) {
                 if (row.filePath in invalidatedBeforeLoad) continue
                 val source = try {
                     ArtworkSource.valueOf(row.source)
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     continue
                 }
                 // putIfAbsent: lo que se haya escrito con set() mientras cargaba es más nuevo que la base.
@@ -236,7 +236,7 @@ class ArtworkCacheRepository(context: Context) {
                 }
                 try {
                     if (dao != null) flushToRoom(dao, batch.values) else persistLegacyIfNeeded(appContext)
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     // Es un caché regenerable: si una escritura falla, solo se vuelve a resolver después.
                     Log.w(TAG, "No se pudo guardar un lote de ${batch.size} entradas", e)
                 }

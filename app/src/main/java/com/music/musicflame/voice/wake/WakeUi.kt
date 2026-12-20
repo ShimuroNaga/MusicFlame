@@ -70,7 +70,7 @@ fun WakeEnrollDialog(aiName: String, onFinished: (saved: Boolean) -> Unit) {
     LaunchedEffect(Unit) {
         delay(450)
         val extractor = withContext(Dispatchers.Default) {
-            try { if (WakeModelManager.ensure(ctx)) WakeFeatureExtractor(ctx) else null } catch (_: Throwable) { null }
+            try { if (WakeModelManager.ensure(ctx)) WakeFeatureExtractor(ctx) else null } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
         }
         if (extractor == null) { failed = R.string.wake_enroll_error; return@LaunchedEffect }
         try {
@@ -162,7 +162,7 @@ fun WakeTestDialog(aiName: String, onClose: () -> Unit) {
         if (holder[0] == null) {
             val data = WakeTemplates.load(ctx)
             holder[0] = if (data == null) null else withContext(Dispatchers.Default) {
-                try { if (WakeModelManager.ensure(ctx)) WakeDetector(ctx, data, VoiceSettings(ctx).getWakeSensitivity()) else null } catch (_: Throwable) { null }
+                try { if (WakeModelManager.ensure(ctx)) WakeDetector(ctx, data, VoiceSettings(ctx).getWakeSensitivity()) else null } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
             }
         }
         val det = holder[0]

@@ -127,10 +127,10 @@ fun ThirdPartyLicensesCard() {
                 Text(lib.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurface)
                 Text(stringResource(R.string.tpl_license_label, lib.license), fontSize = 12.sp, color = onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { runCatching { uriHandler.openUri(lib.projectUrl) } }) {
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uriHandler.openUri(lib.projectUrl) } }) {
                         Text(stringResource(R.string.tpl_open_source), fontSize = 12.sp)
                     }
-                    TextButton(onClick = { runCatching { uriHandler.openUri(lib.licenseUrl) } }) {
+                    TextButton(onClick = { com.music.musicflame.data.runLogged { uriHandler.openUri(lib.licenseUrl) } }) {
                         Text(stringResource(R.string.tpl_open_license), fontSize = 12.sp)
                     }
                 }

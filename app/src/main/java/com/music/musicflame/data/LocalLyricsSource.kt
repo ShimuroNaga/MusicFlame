@@ -30,8 +30,8 @@ object LocalLyricsSource {
     fun find(context: Context, song: Song): Found? {
         if (song.youtubeVideoId != null) return null
         val candidates = ArrayList<Found>(2)
-        try { sidecar(song)?.let { candidates.add(it) } } catch (_: Exception) {}
-        try { embedded(context, song)?.let { candidates.add(it) } } catch (_: Exception) {}
+        try { sidecar(song)?.let { candidates.add(it) } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+        try { embedded(context, song)?.let { candidates.add(it) } } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         return candidates
             .filter { it.parsed.quality() > 0 }
             .maxByOrNull { it.parsed.quality() }
@@ -78,7 +78,7 @@ object LocalLyricsSource {
         if (!file.isFile || !file.canRead()) return null
         val text = try {
             org.jaudiotagger.audio.AudioFileIO.read(file).tag?.getFirst(org.jaudiotagger.tag.FieldKey.LYRICS)
-        } catch (_: Throwable) {
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
             null
         }
         if (text.isNullOrBlank()) return null
@@ -90,7 +90,7 @@ object LocalLyricsSource {
         try {
             val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, song.id)
             context.contentResolver.openInputStream(uri)?.let { return it.buffered(64 * 1024) }
-        } catch (_: Exception) {}
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
         val f = File(song.path)
         return if (f.isFile && f.canRead()) f.inputStream().buffered(64 * 1024) else null
     }
@@ -110,7 +110,7 @@ object LocalLyricsSource {
             }
             decodeText(buf.toByteArray()).takeIf { it.isNotBlank() }
         }
-    } catch (_: Exception) {
+    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         null
     }
 

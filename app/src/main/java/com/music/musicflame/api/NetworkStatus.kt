@@ -12,7 +12,7 @@ object NetworkStatus {
             val network = cm.activeNetwork ?: return false
             val caps = cm.getNetworkCapabilities(network) ?: return false
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             true // si no se puede saber, no culpamos a la red
         }
     }

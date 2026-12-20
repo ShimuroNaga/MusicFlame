@@ -40,7 +40,7 @@ object FriendAvatars {
     class Mine(val kind: String, val url: String, val icon: String, val seed: String)
 
     private fun googlePhoto(c: Context): String =
-        runCatching { GoogleSignIn.getLastSignedInAccount(c.applicationContext)?.photoUrl?.toString() }
+        com.music.musicflame.data.runLogged { GoogleSignIn.getLastSignedInAccount(c.applicationContext)?.photoUrl?.toString() }
             .getOrNull().orEmpty()
 
     /** Icono de En compañía reducido, en base64 ("" si no tengo). */
@@ -142,7 +142,7 @@ object FriendAvatars {
     private fun cachedPhoto(c: Context, url: String): Bitmap? {
         if (url.isBlank()) return null
         val file = fileFor(c, url)
-        return if (file.exists()) runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() else null
+        return if (file.exists()) com.music.musicflame.data.runLogged { BitmapFactory.decodeFile(file.path) }.getOrNull() else null
     }
 
     /** Baja la foto si todavía no está. Usa red: llamar solo en segundo plano. true si guardó algo nuevo. */
@@ -150,7 +150,7 @@ object FriendAvatars {
         if (!url.startsWith("https://")) return false
         val file = fileFor(c, url)
         if (file.exists()) return false
-        return runCatching {
+        return com.music.musicflame.data.runLogged {
             AppHttp.client.newCall(Request.Builder().url(url).build()).execute().use { response ->
                 val body = response.body ?: return@use false
                 if (!response.isSuccessful || body.contentLength() > MAX_PHOTO_BYTES) return@use false

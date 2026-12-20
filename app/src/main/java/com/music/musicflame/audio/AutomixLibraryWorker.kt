@@ -50,7 +50,7 @@ class AutomixLibraryWorker(context: Context, params: WorkerParameters) : Corouti
             SongLibraryHolder.refreshIfPermitted(ctx) // sin permiso de audio no hace nada: la lista queda vacía
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
+        } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo cargar la biblioteca", e)
             return Result.success()
         }

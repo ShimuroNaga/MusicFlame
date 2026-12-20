@@ -206,7 +206,7 @@ class VoiceAssistantActivity : ComponentActivity() {
             val listsD = async(Dispatchers.IO) { loadPlaylists() }
             val memD = async(Dispatchers.IO) {
                 try { SongLibraryHolder.ensureLoaded(appCtx); VoiceMemory.build(appCtx, lang) }
-                catch (e: CancellationException) { throw e } catch (_: Exception) { "" }
+                catch (e: CancellationException) { throw e } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); "" }
             }
             val pm = MusicPlayerManager(appCtx).also { player = it }
             var wasPlaying = false
@@ -329,7 +329,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 reply = getString(R.string.voice_error); phase = Phase.SPEAKING
                 delay(1500)
             }
@@ -346,7 +346,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         if (key != null && hasInternet()) {
             try { decided = VoiceBrain.decide(applicationContext, vc, dialog) }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { /* cae al respaldo local */ }
+            catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* cae al respaldo local */ }
         }
         val d = decided ?: VoiceBrain.local(said, vc)
         // "Hazme una playlist de Ado": si el modelo contesta con charla o con otra accion, se fuerza la tabla.
@@ -370,7 +370,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                 ?.let { list += VoicePlaylist(SmartPlaylistIds.MOST_PLAYED, it.name, PlaylistKind.MOST_PLAYED) }
             buildNeverPlayedPlaylist(ctx).takeIf { it.songIds.isNotEmpty() }
                 ?.let { list += VoicePlaylist(SmartPlaylistIds.NEVER_PLAYED, it.name, PlaylistKind.NEVER_PLAYED) }
-        } catch (_: Exception) { /* biblioteca aún sin cargar: se ofrecen solo las demás */ }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* biblioteca aún sin cargar: se ofrecen solo las demás */ }
         PlaylistRepository(ctx).getAllPlaylists()
             .filter { it.songIds.isNotEmpty() && it.name.isNotBlank() }
             .forEach { list += VoicePlaylist(it.id, it.name, PlaylistKind.REGULAR) }
@@ -618,7 +618,7 @@ class VoiceAssistantActivity : ComponentActivity() {
             try {
                 text = WhisperClient.transcribe(key, file, lang).ifBlank { null }
                 return text
-            } catch (e: OnlineAiException) {
+            } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
                 phase = Phase.LISTENING; reply = getString(R.string.voice_whisper_fallback)
             } finally { file.delete() }
         }
@@ -628,7 +628,7 @@ class VoiceAssistantActivity : ComponentActivity() {
 
     private suspend fun recordUntilSilence(noSpeechMs: Long): java.io.File? {
         val rec = VoiceRecorder(this).also { recorder = it }
-        try { rec.start() } catch (e: Exception) {
+        try { rec.start() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             rec.cancel(); recorder = null; reply = getString(R.string.voice_mic_busy); delay(1500); return null
         }
         val t0 = System.currentTimeMillis()
@@ -656,7 +656,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         return withTimeoutOrNull(12_000) {
             suspendCancellableCoroutine<String?> { cont ->
                 val sr = SpeechRecognizer.createSpeechRecognizer(this@VoiceAssistantActivity)
-                cancelSystemRecognizer = { try { sr.destroy() } catch (_: Exception) {}; if (cont.isActive) cont.resume(null) }
+                cancelSystemRecognizer = { try { sr.destroy() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}; if (cont.isActive) cont.resume(null) }
                 sr.setRecognitionListener(object : RecognitionListener {
                     override fun onResults(results: Bundle?) {
                         val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -676,7 +676,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.music.musicflame.data.JarvisLang.speechTag(lang))
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 })
-                cont.invokeOnCancellation { try { sr.destroy() } catch (_: Exception) {} }
+                cont.invokeOnCancellation { try { sr.destroy() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);} }
             }
         }.also { cancelSystemRecognizer = null }
     }

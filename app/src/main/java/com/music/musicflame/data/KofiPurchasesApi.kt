@@ -46,7 +46,7 @@ object KofiPurchasesApi {
                 for (i in 0 until arr.length()) codes.add(arr.getString(i))
                 Result.Ok(codes)
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Result.Failure
         }
     }

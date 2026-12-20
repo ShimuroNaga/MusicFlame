@@ -82,7 +82,7 @@ private object FavoritesStore : RoomStoreEngine<Long, FavoriteOp>(
 
     override fun readLegacy(prefs: SharedPreferences): String? = try {
         prefs.getStringSet(LEGACY_FAVORITES_KEY, null)?.let { JSONArray(it.toList()).toString() }
-    } catch (e: ClassCastException) {
+    } catch (e: ClassCastException) { com.music.musicflame.data.AppLog.caught(e);
         null // la clave existe pero no es un StringSet: no hay nada recuperable
     }
 

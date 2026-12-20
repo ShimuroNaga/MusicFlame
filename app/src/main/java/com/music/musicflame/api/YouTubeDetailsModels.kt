@@ -38,5 +38,5 @@ fun String?.isoDurationSeconds(): Long? {
 /** publishedAt (RFC 3339) -> milisegundos epoch, o null si no se puede leer. */
 fun String?.isoToMillis(): Long? {
     val s = this ?: return null
-    return try { java.time.Instant.parse(s).toEpochMilli() } catch (_: Exception) { null }
+    return try { java.time.Instant.parse(s).toEpochMilli() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
 }

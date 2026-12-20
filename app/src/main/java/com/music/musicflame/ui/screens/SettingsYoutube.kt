@@ -32,7 +32,7 @@ internal fun LazyListScope.settingsYoutubeSection(style: SettingsStyle) {
                     context.contentResolver.takePersistableUriPermission(
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     )
-                } catch (_: Exception) { }
+                } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
                 cfg.updateTreeUri(uri.toString())
             }
         }

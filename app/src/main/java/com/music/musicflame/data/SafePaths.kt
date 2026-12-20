@@ -50,5 +50,5 @@ object SafePaths {
         return roots
     }
 
-    private fun canonicalOrNull(f: File): String? = try { f.canonicalPath } catch (_: Exception) { null }
+    private fun canonicalOrNull(f: File): String? = try { f.canonicalPath } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
 }

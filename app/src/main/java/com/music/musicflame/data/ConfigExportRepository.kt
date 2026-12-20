@@ -98,7 +98,7 @@ object ConfigExportRepository {
         try {
             runBlocking(Dispatchers.IO) { OrbitaRepository(context).exportOwnForBackup() }
                 ?.let { root.put("orbita", it) }
-        } catch (_: Exception) { /* un fallo aquí no debe impedir exportar los ajustes */ }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* un fallo aquí no debe impedir exportar los ajustes */ }
         return root.toString(2)
     }
 
@@ -111,7 +111,7 @@ object ConfigExportRepository {
     fun importFromJson(context: Context, json: String): Int {
         val root = try {
             JSONObject(json)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             throw IllegalArgumentException(context.getString(com.music.musicflame.R.string.cfg_invalid_json))
         }
 
@@ -149,7 +149,7 @@ object ConfigExportRepository {
         editor.apply()
         root.optJSONArray("orbita")?.let { arr ->
             try { runBlocking(Dispatchers.IO) { OrbitaRepository(context).restoreOwnFromBackup(arr) } }
-            catch (e: Exception) { Log.w("ConfigExport", "No se pudo restaurar el respaldo de Órbita", e) }
+            catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); Log.w("ConfigExport", "No se pudo restaurar el respaldo de Órbita", e) }
         }
         return applied
     }

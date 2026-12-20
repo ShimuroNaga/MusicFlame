@@ -43,14 +43,14 @@ class FriendWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context)
-        syncAsync(context)
+        syncAsync(context, force = false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_REFRESH) {
             refresh(context)
-            syncAsync(context)
+            syncAsync(context, force = true)
         }
     }
 
@@ -58,13 +58,15 @@ class FriendWidgetProvider : AppWidgetProvider() {
      * goAsync() mantiene vivo el proceso mientras baja la lista. Antes se lanzaba en un scope suelto
      * y MagicOS/Android congelaban el proceso al terminar el receiver: el widget se quedaba viejo.
      */
-    private fun syncAsync(context: Context) {
+    private fun syncAsync(context: Context, force: Boolean) {
         val app = context.applicationContext
         if (!FriendsRepository.isEnrolled(app)) return
+        // Desactivado y sin amigos En línea: no se gasta red en la sincronización periódica (lo pedido a mano sí sincroniza).
+        if (!force && FriendsRepository.shouldSkipIdleSync(app)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                withTimeoutOrNull(9_000) { runCatching { FriendsRepository.sync(app) } }
+                withTimeoutOrNull(9_000) { com.music.musicflame.data.runLogged { FriendsRepository.sync(app) } }
             } finally {
                 pending.finish()
             }
@@ -152,7 +154,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
         )
 
         fun friendsSince(context: Context, since: String, relation: FriendRelation = FriendRelation.FRIEND): String {
-            val days = runCatching { ChronoUnit.DAYS.between(LocalDate.parse(since), LocalDate.now()) }
+            val days = com.music.musicflame.data.runLogged { ChronoUnit.DAYS.between(LocalDate.parse(since), LocalDate.now()) }
                 .getOrNull()?.coerceAtLeast(0)?.toInt() ?: return ""
             val plural = when (relation) {
                 FriendRelation.PARTNER -> R.plurals.friends_days_partner
@@ -232,7 +234,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
         /** Repinta fuera del hilo principal (armar los iconos de los 7 tamaños no debe trabar la pantalla). */
         fun refreshAsync(context: Context) {
             val app = context.applicationContext
-            kotlin.concurrent.thread(name = "friend-widget-refresh") { runCatching { refresh(app) } }
+            kotlin.concurrent.thread(name = "friend-widget-refresh") { com.music.musicflame.data.runLogged { refresh(app) } }
         }
 
         private fun px(c: Context, dp: Int, min: Int, max: Int) =

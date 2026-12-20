@@ -172,7 +172,7 @@ object AutomixAnalyzer {
                 result
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 // BeatWeave puede envolver la excepción de cancelación en otra: si la coroutine se
                 // canceló, se propaga la cancelación y NO se cuenta como un fallo del archivo.
                 currentCoroutineContext().ensureActive()
@@ -194,7 +194,7 @@ object AutomixAnalyzer {
     private fun restoreThreadPriority(tid: Int, priority: Int) {
         try {
             if (Process.myTid() == tid) Process.setThreadPriority(priority)
-        } catch (_: Throwable) {
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
         }
     }
 
@@ -214,7 +214,7 @@ object AutomixAnalyzer {
         try {
             try {
                 backend?.close()
-            } catch (e: Throwable) {
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w(TAG, "No se pudo cerrar la sesión de ONNX", e)
             }
             backend = null
@@ -246,7 +246,7 @@ object AutomixAnalyzer {
 
         val be = backend ?: try {
             OrtBeatThisBackend(modelFile, threads = 2)
-        } catch (e: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
             // El archivo no coincide con el SHA-256 que BeatWeave exige: está corrupto; se vuelve a bajar.
             modelFile.delete()
             throw e
@@ -261,7 +261,7 @@ object AutomixAnalyzer {
                 analyzer.analyze(tailPcm, cancel)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 cancel() // si en realidad fue una cancelación envuelta, se propaga
                 Log.w(TAG, "No se pudo analizar el final de la canción; se usa solo el inicio", e)
                 null
@@ -456,7 +456,7 @@ object AutomixAnalyzer {
     private fun decodeHeadTail(filePath: String, headSec: Int, tailSec: Int, cancel: () -> Unit): Decoded? =
         try {
             decodeHeadTailImpl(filePath, headSec, tailSec, cancel, allowSeek = true)
-        } catch (e: SeekFailed) {
+        } catch (e: SeekFailed) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "Salto al final no fiable (${e.message}); se decodifica en orden: $filePath")
             decodeHeadTailImpl(filePath, headSec, tailSec, cancel, allowSeek = false)
         }
@@ -682,9 +682,9 @@ object AutomixAnalyzer {
                 }
             }
         } finally {
-            try { codec?.stop() } catch (e: Exception) { }
-            try { codec?.release() } catch (e: Exception) { }
-            try { extractor?.release() } catch (e: Exception) { }
+            try { codec?.stop() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); }
+            try { codec?.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); }
+            try { extractor?.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); }
         }
     }
 
@@ -895,7 +895,7 @@ object AutomixLibraryAnalysis {
                 AutomixStatus.set("Biblioteca terminada: $okCount analizadas, $failCount sin datos útiles")
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w("AutomixLibrary", "El análisis de la biblioteca se detuvo", e)
             } finally {
                 _running.value = false

@@ -72,7 +72,7 @@ class VoiceSettings(context: Context) {
         return try {
             com.google.android.gms.auth.api.signin.GoogleSignIn.getLastSignedInAccount(ctx)
                 ?.displayName?.trim()?.substringBefore(' ').orEmpty()
-        } catch (_: Exception) { "" }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); "" }
     }
 
     companion object {

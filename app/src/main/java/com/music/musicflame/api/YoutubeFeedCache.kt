@@ -44,7 +44,7 @@ object YoutubeFeedCache {
             }
             if (videos.isEmpty()) null
             else Cached(videos, prefs.getString(K_AVATAR, null), prefs.getLong(K_TIME, 0L))
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             null
         }
     }
@@ -71,12 +71,12 @@ object YoutubeFeedCache {
                 .putString(K_AVATAR, avatar)
                 .putLong(K_TIME, System.currentTimeMillis())
                 .apply()
-        } catch (_: Exception) { }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
     }
 
     fun clear(context: Context) {
         try {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-        } catch (_: Exception) { }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
     }
 }

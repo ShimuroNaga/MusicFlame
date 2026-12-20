@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ajustes > Conta: status online / desativado de Amigos -->
+    <string name="presence_title">Status online (amigos)</string>
+    <string name="presence_on">Online: seus amigos veem o que você ouve.</string>
+    <string name="presence_off">Desativado: seus amigos não veem o que você ouve e o app não envia nada, gastando menos bateria. Você continua vendo os amigos que estiverem online.</string>
+    <string name="presence_pending">Salvo no seu celular. Chegará aos seus amigos quando você tiver internet.</string>
+</resources>

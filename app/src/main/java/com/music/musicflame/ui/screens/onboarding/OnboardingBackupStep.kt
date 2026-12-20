@@ -64,9 +64,9 @@ fun OnboardingBackupStep(
                     ConfigExportRepository.importFromJson(context, text)
                 }
                 onRestored(applied)
-            } catch (e: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
                 error = e.message ?: context.getString(R.string.settings_archivo_invalido)
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 error = context.getString(R.string.settings_no_se_pudo_importar_1_s, e.message)
             } finally {
                 loading = false

@@ -361,9 +361,9 @@ class MusicFlameVinylWidgetProvider : AppWidgetProvider() {
                 // carátula embebida real con fallback, no solo content://file://.
                 val source = SongArtLoader.loadBitmap(context, artUriString) ?: return null
                 centerCropSquare(source, DISC_RENDER_SIZE_PX)
-            } catch (e: IOException) {
+            } catch (e: IOException) { com.music.musicflame.data.AppLog.caught(e);
                 null
-            } catch (e: SecurityException) {
+            } catch (e: SecurityException) { com.music.musicflame.data.AppLog.caught(e);
                 null
             }
         }

@@ -86,7 +86,7 @@ data class CoverDesign(
             val id = obj.optString("id").takeIf { it.isNotBlank() } ?: return null
             val figure = try {
                 CoverFigure.valueOf(obj.optString("figure", CoverFigure.POLYGON.name))
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 CoverFigure.POLYGON
             }
             return CoverDesign(
@@ -119,7 +119,7 @@ data class CoverDesign(
                     if (result.none { it.id == design.id }) result.add(design)
                 }
                 result
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 emptyList()
             }
         }

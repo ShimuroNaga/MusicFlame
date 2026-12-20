@@ -100,7 +100,7 @@ internal fun LazyListScope.settingsFloatingPlayerSection(style: SettingsStyle, s
                             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
-                    } catch (_: Exception) { waitingPermission = false }
+                    } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); waitingPermission = false }
                 }) { Text(stringResource(R.string.floating_perm_open)) }
             },
             dismissButton = {

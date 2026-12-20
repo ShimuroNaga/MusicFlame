@@ -269,7 +269,7 @@ object YouTubeMusicRepository {
             parseHome(post("browse", baseBody().put("browseId", "FEmusic_home")))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             android.util.Log.w("YOUTUBE_MUSIC", "Portada no disponible, uso búsquedas", e)
             emptyList()
         }

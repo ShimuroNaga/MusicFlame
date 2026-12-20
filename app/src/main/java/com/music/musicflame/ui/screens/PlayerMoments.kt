@@ -99,7 +99,7 @@ internal class PlayerMoments(
             return
         }
         val all = repo.getAll()
-        val trashedIds = try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { emptySet() }
+        val trashedIds = try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); emptySet() }
         val candidates = SongLibraryHolder.songs.filter { s ->
             s.id !in trashedIds && all[s.path].orEmpty().isNotEmpty()
         }

@@ -340,7 +340,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
         private fun parseHexColorOrNull(hex: String): Int? = try {
             Color.parseColor(if (hex.startsWith("#")) hex else "#$hex")
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
 
@@ -511,9 +511,9 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
                         cachedArt = clipped
                     }
                     clipped
-                } catch (e: IOException) {
+                } catch (e: IOException) { com.music.musicflame.data.AppLog.caught(e);
                     null
-                } catch (e: SecurityException) {
+                } catch (e: SecurityException) { com.music.musicflame.data.AppLog.caught(e);
                     null
                 }
             }

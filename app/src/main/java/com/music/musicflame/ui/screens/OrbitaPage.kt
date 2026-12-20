@@ -515,7 +515,7 @@ private fun OrbitaSpace(
                         context.contentResolver.openOutputStream(uri)?.use { out ->
                             file.inputStream().use { it.copyTo(out) }
                         } != null
-                    } catch (e: Exception) { false }
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
                 }
                 Toast.makeText(context, if (ok) savedMsg else failMsg, Toast.LENGTH_SHORT).show()
                 if (ok) exportFile = null
@@ -579,7 +579,7 @@ private fun OrbitaSpace(
                                 exporting = true
                                 try {
                                     exportFile = repo.exportToCacheFile(orbitaId, OrbitaRepository.currentAuthorName(context))
-                                } catch (e: Exception) {
+                                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                     Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
                                 }
                                 exporting = false
@@ -798,7 +798,7 @@ private fun OrbitaSpace(
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
                             context.startActivity(Intent.createChooser(send, null))
-                        } catch (e: Exception) {
+                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                             Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
                         }
                     },
@@ -843,7 +843,7 @@ private fun OrbitaNodeView(s: OrbitaSongEntity, sizeDp: Int, accent: Color, repo
                 try {
                     val bytes = Base64.decode(b64, Base64.DEFAULT)
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                } catch (e: Exception) { null }
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
             }
         }
     }
@@ -932,7 +932,7 @@ private fun OrbitaNodeSheet(
                 try {
                     val bytes = Base64.decode(b64, Base64.DEFAULT)
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                } catch (e: Exception) { null }
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
             }
         }
     }
@@ -1054,7 +1054,7 @@ private fun OrbitaSongPickerDialog(
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val trashedIds = remember {
-        try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { emptySet() }
+        try { TrashRepository(context).getTrash().map { it.song.id }.toSet() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); emptySet() }
     }
     val all = SongLibraryHolder.songs
     val filtered = remember(all, query, trashedIds) {
@@ -1124,7 +1124,7 @@ private fun OrbitaImportDialog(
                 try {
                     val bytes = Base64.decode(b64, Base64.DEFAULT)
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                } catch (e: Exception) { null }
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); null }
             }.toList()
         }
     }

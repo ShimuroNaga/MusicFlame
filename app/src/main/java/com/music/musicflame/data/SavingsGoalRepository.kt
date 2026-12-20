@@ -67,15 +67,15 @@ class SavingsGoalRepository(context: Context) {
         securePrefsCache?.let { return it }
         return try {
             createSecurePrefs().also { securePrefsCache = it; securePrefsFailure = null }
-        } catch (first: Throwable) {
+        } catch (first: Throwable) { com.music.musicflame.data.AppLog.caught(first);
             try {
                 appContext.deleteSharedPreferences(SECURE_FILE)
-                runCatching {
+                com.music.musicflame.data.runLogged {
                     KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                         .deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
                 }
                 createSecurePrefs().also { securePrefsCache = it; securePrefsFailure = null }
-            } catch (second: Throwable) {
+            } catch (second: Throwable) { com.music.musicflame.data.AppLog.caught(second);
                 securePrefsFailure = "${second.javaClass.simpleName}: ${second.message ?: first.message ?: ""}"
                 null
             }
@@ -110,23 +110,23 @@ class SavingsGoalRepository(context: Context) {
     }
 
     fun hasToken(): Boolean =
-        runCatching { !securePrefs()?.getString(KEY_TOKEN, null).isNullOrBlank() }.getOrDefault(false)
+        com.music.musicflame.data.runLogged { !securePrefs()?.getString(KEY_TOKEN, null).isNullOrBlank() }.getOrDefault(false)
 
     /** true si se guardó; false si el almacén cifrado no está disponible (ver secureStorageError()). */
-    fun saveToken(token: String): Boolean = runCatching {
-        val prefs = securePrefs() ?: return@runCatching false
+    fun saveToken(token: String): Boolean = com.music.musicflame.data.runLogged {
+        val prefs = securePrefs() ?: return@runLogged false
         prefs.edit().putString(KEY_TOKEN, token.trim()).commit()
     }.getOrDefault(false)
 
     fun clearToken() {
-        runCatching { securePrefs()?.edit()?.remove(KEY_TOKEN)?.apply() }
+        com.music.musicflame.data.runLogged { securePrefs()?.edit()?.remove(KEY_TOKEN)?.apply() }
     }
 
     fun getCachedActual(): Int = cachePrefs.getInt(KEY_CACHED_ACTUAL, 0)
 
     /** Lectura pública, la usan TODOS los usuarios (dueño incluido). */
     suspend fun fetchActual(): Int? = withContext(Dispatchers.IO) {
-        runCatching {
+        com.music.musicflame.data.runLogged {
             // FORCE_NETWORK = revalidar con If-None-Match (si no cambió, GitHub contesta 304 y no gasta nada)
             val req = Request.Builder().url(RAW_URL).cacheControl(CacheControl.FORCE_NETWORK).build()
             val body = AppHttp.client.newCall(req).execute().use { resp ->
@@ -158,12 +158,12 @@ class SavingsGoalRepository(context: Context) {
             ?: return@withContext PushResult.Error(
                 "No se pudo abrir el almacén cifrado de este celular (${securePrefsFailure ?: "motivo desconocido"})"
             )
-        val token = runCatching { prefs.getString(KEY_TOKEN, null) }.getOrNull()
+        val token = com.music.musicflame.data.runLogged { prefs.getString(KEY_TOKEN, null) }.getOrNull()
         if (token.isNullOrBlank()) return@withContext PushResult.NoToken
 
         val clamped = newValue.coerceIn(0, META_MAX)
 
-        runCatching {
+        com.music.musicflame.data.runLogged {
             // 1) Obtener el sha actual del archivo.
             val getReq = Request.Builder().url(CONTENTS_API_URL)
                 .header("Authorization", "token $token")

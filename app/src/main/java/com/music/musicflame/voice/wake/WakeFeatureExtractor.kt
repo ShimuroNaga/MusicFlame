@@ -89,8 +89,8 @@ class WakeFeatureExtractor(context: Context) : AutoCloseable {
     }
 
     override fun close() {
-        try { melSession.close() } catch (_: Exception) {}
-        try { embSession.close() } catch (_: Exception) {}
+        try { melSession.close() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+        try { embSession.close() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
     }
 
     companion object {

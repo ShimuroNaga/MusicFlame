@@ -157,7 +157,7 @@ object DeviceInfoProvider {
             val date = parser.parse(raw) ?: return raw
             val formatter = SimpleDateFormat("d MMMM, yyyy", Locale("es", "MX"))
             formatter.format(date)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             raw
         }
     }

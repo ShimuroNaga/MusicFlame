@@ -340,7 +340,7 @@ class CrossfadeController(
                     settling -> onSettleTick()
                     else -> onIdleTick()
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // Nunca dejar el volumen principal bajo por un error aquí.
                 Log.w(TAG, "Error en crossfade, se cancela", e)
                 abortAndRestore()
@@ -375,7 +375,7 @@ class CrossfadeController(
         try {
             player.removeListener(playerListener)
             player.removeAnalyticsListener(mainAnalytics)
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
         abortAndRestore()
     }
@@ -427,7 +427,7 @@ class CrossfadeController(
         lastStatus = full
         try {
             settings.edit().putString(KEY_STATUS, full).apply()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
     }
 
@@ -641,7 +641,7 @@ class CrossfadeController(
             if (session != C.AUDIO_SESSION_ID_UNSET) {
                 tailEffects = try {
                     tailEffectsFactory(session)
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Log.w(TAG, "No se pudieron crear los efectos de la cola", e)
                     null
                 }
@@ -650,6 +650,7 @@ class CrossfadeController(
             t.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     Log.w(TAG, "La cola falló, esta canción pasa sin fundido", error)
+                    com.music.musicflame.data.AppLog.error("Fundido cruzado", "La cola falló (${error.errorCodeName})", error)
                     if (tail === t) {
                         giveUpKey = key
                         publishStatus("La cola falló (${error.errorCodeName}): esta canción pasa sin fundido")
@@ -665,7 +666,7 @@ class CrossfadeController(
             tailKey = key
             tailWarm = false
             tailSynced = false
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo crear la cola", e)
             giveUpKey = key
             publishStatus("Esta canción pasó sin fundido: no se pudo crear la cola")
@@ -876,7 +877,7 @@ class CrossfadeController(
         Log.i(TAG, text)
         try {
             settings.edit().putString(KEY_AUTOMIX_PLAN_DIAG, "NOTE|$text").apply()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
     }
 
@@ -893,7 +894,7 @@ class CrossfadeController(
         val repo = automixCacheRepo ?: return null
         val plan = try {
             computePlan(repo)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "AutoMix no pudo planear este fundido; se hace el normal", e)
             planDiag("AutoMix: error al planear (${e.javaClass.simpleName}), fundido normal")
             null
@@ -980,7 +981,7 @@ class CrossfadeController(
     private fun applyAutomixTempo(t: ExoPlayer, ap: AutomixPlan) {
         try {
             t.playbackParameters = PlaybackParameters(ap.ratio.toFloat(), 1f)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo cambiar el tempo de la cola; fundido normal", e)
             autoPlan = null
             return
@@ -1003,7 +1004,7 @@ class CrossfadeController(
                     ap.ratio, cueMs, ap.tailBpm, ap.mainBpm, (ap.confidence * 100).toInt(), err
                 )
             ).apply()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
     }
 
@@ -1048,7 +1049,7 @@ class CrossfadeController(
             try {
                 t.playbackParameters = PlaybackParameters(target, 1f)
                 tailSpeed = target
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w(TAG, "AutoMix: no se pudo ajustar la fase", e)
             }
         }
@@ -1059,7 +1060,7 @@ class CrossfadeController(
         if (automixActive || tailSpeed != 1f) {
             try {
                 tail?.playbackParameters = PlaybackParameters.DEFAULT
-            } catch (_: Exception) {
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             }
         }
         automixActive = false
@@ -1121,7 +1122,7 @@ class CrossfadeController(
         CrossfadeSignal.fadeActive = false
         try {
             player.volume = 1f
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
         discardTail()
     }
@@ -1133,18 +1134,18 @@ class CrossfadeController(
             handoffStartedAt = 0L
             try {
                 player.volume = 1f
-            } catch (_: Exception) {
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             }
         }
         tail?.let {
             try {
                 it.release()
-            } catch (_: Exception) {
+            } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             }
         }
         try {
             tailEffects?.close()
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
         }
         tailEffects = null
         tail = null

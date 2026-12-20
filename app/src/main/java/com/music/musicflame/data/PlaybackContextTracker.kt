@@ -55,7 +55,7 @@ object PlaybackContextTracker {
         val kindName = prefs.getString(KEY_PLAYLIST_KIND, null) ?: return null
         val kind = try {
             PlaylistKind.valueOf(kindName)
-        } catch (e: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
             return null
         }
         return id to kind

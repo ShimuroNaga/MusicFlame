@@ -76,7 +76,7 @@ object MusicClipVideoGenerator {
             muxer.release()
 
             outputFile
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             e.printStackTrace()
             null
         }
@@ -168,12 +168,12 @@ object MusicClipVideoGenerator {
             val trimmed = writeIndex - (writeIndex % channelCount)
             if (trimmed == 0) return null
             return PcmClip(pcmBuffer, trimmed, sampleRate, channelCount)
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             return null
         } finally {
-            try { codec?.stop() } catch (e: Exception) {}
-            try { codec?.release() } catch (e: Exception) {}
-            try { extractor?.release() } catch (e: Exception) {}
+            try { codec?.stop() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
+            try { codec?.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
+            try { extractor?.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
         }
     }
 
@@ -387,11 +387,11 @@ object MusicClipVideoGenerator {
                 val bitmap = BitmapFactory.decodeByteArray(art, 0, art.size)
                 if (bitmap != null) return bitmap
             }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             // Sin carátula embebida o archivo no legible por MediaMetadataRetriever: cae al
             // placeholder de abajo, nunca truena por esto.
         } finally {
-            try { retriever.release() } catch (e: Exception) {}
+            try { retriever.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
         }
 
         val size = 720

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ajustes > Logs -->
+    <string name="section_logs">Logs</string>
+    <string name="settings_logs_sub">Erros ocultos, travamentos e consumo de bateria</string>
+    <string name="logs_empty">Nenhum erro registrado</string>
+    <string name="logs_summary">%1$d tipos · %2$d eventos</string>
+    <string name="logs_hint">Guardados só no seu celular. Nada é enviado a menos que você toque em Enviar por e-mail e confirme no seu app de e-mail.</string>
+    <string name="logs_send">Enviar por e-mail</string>
+    <string name="logs_copy">Copiar</string>
+    <string name="logs_clear">Apagar</string>
+    <string name="logs_copied">Logs copiados</string>
+    <string name="logs_cleared">Logs apagados</string>
+    <string name="logs_no_mail_app">Nenhum app de e-mail instalado</string>
+    <string name="logs_kind_crash">FECHAMENTO</string>
+    <string name="logs_kind_error">ERRO</string>
+    <string name="logs_kind_caught">OCULTO</string>
+    <string name="logs_kind_freeze">TRAVAMENTO</string>
+    <string name="logs_kind_battery">BATERIA</string>
+    <string name="logs_kind_system">SISTEMA</string>
+</resources>

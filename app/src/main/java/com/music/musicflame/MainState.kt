@@ -229,7 +229,7 @@ internal fun rememberMainState(activity: MainActivity): MainState {
                 // Si esta es la cuenta dueña, activa Arcoíris y el resto de
                 // cosméticos de pago al instante, sin reiniciar la app.
                 com.music.musicflame.data.ProStatusHolder.refresh(context)
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Toast.makeText(context, context.getString(R.string.main_login_error), Toast.LENGTH_SHORT).show()
             }
         }

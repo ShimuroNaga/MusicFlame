@@ -41,13 +41,13 @@ class LyricsRepository(context: Context) {
                 val raw = entry.optString("raw", "")
                 val source = try {
                     LyricsSource.valueOf(entry.optString("source", "MANUAL"))
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     LyricsSource.MANUAL
                 }
                 if (raw.isNotBlank()) result[key] = StoredLyrics(raw, source)
             }
             result
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             mutableMapOf()
         }
     }
@@ -189,7 +189,7 @@ class LyricsRepository(context: Context) {
                 )
                 val body = exact.body()
                 if (exact.isSuccessful && body != null && body.hasUsableLyrics()) return body
-            } catch (e: Exception) { /* seguimos con el resto de intentos */ }
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* seguimos con el resto de intentos */ }
         }
 
         suspend fun freeSearch(withArtist: Boolean): LrcLibResult? {
@@ -207,7 +207,7 @@ class LyricsRepository(context: Context) {
                     ?: titleMatches.firstOrNull()
                     ?: candidates.firstOrNull { it.hasWordSync == true }
                     ?: candidates.firstOrNull()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 null
             }
         }
@@ -234,7 +234,7 @@ class LyricsRepository(context: Context) {
                 if (res.isSuccessful && !lyrics.isNullOrBlank()) {
                     return LrcLibResult(trackName = title, artistName = artist, plainLyrics = lyrics)
                 }
-            } catch (e: Exception) { /* continúa */ }
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* continúa */ }
         }
 
         // 2) Guiado SOLO por título: busca candidatos en Deezer por texto libre
@@ -264,10 +264,10 @@ class LyricsRepository(context: Context) {
                     if (res.isSuccessful && !lyrics.isNullOrBlank()) {
                         return LrcLibResult(trackName = candTitle, artistName = candArtist, plainLyrics = lyrics)
                     }
-                } catch (e: Exception) { /* prueba el siguiente candidato */ }
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* prueba el siguiente candidato */ }
             }
             null
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             null
         }
     }

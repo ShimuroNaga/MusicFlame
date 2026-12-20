@@ -120,7 +120,7 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
             Thread.currentThread().interrupt()
             false
         }
-        if (!ok) Log.e(tag, "La carga inicial tardó más de 3 s; sigo con lo que haya en memoria")
+        if (!ok) com.music.musicflame.data.AppLog.e(tag, "La carga inicial tardó más de 3 s; sigo con lo que haya en memoria")
     }
 
     fun enqueue(key: K, op: O) {
@@ -137,15 +137,15 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
             loadFromRoom()
             roomAvailable = true
             Log.i(tag, "Room listo: ${describeMemory()} cargados en memoria")
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             roomAvailable = false
-            Log.e(tag, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
+            com.music.musicflame.data.AppLog.e(tag, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
             if (!alreadyMigrated) {
                 val json = readLegacy(prefs)
                 if (json != null) {
                     try {
                         loadFromLegacyJson(json)
-                    } catch (parseError: Exception) {
+                    } catch (parseError: Exception) { com.music.musicflame.data.AppLog.caught(parseError);
                         Log.w(tag, "El JSON viejo no se pudo leer; arranco vacío", parseError)
                     }
                 }
@@ -162,7 +162,7 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
         }
         val migrated = try {
             migrateLegacy(json)
-        } catch (e: JSONException) {
+        } catch (e: JSONException) { com.music.musicflame.data.AppLog.caught(e);
             // JSON corrupto: no hay nada recuperable. Se marca como hecha (reintentar no serviría)
             // pero NO se borra el JSON viejo.
             Log.w(tag, "Migración: el JSON viejo está corrupto; se omite (no se borra)", e)
@@ -189,7 +189,7 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
             }
             try {
                 if (roomAvailable) flush(batch) else persistLegacyIfNeeded()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 Log.w(tag, "No se pudo guardar un lote de ${batch.size} cambios", e)
             }
         }

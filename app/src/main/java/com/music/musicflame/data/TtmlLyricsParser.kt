@@ -33,10 +33,10 @@ object TtmlLyricsParser {
             val factory = DocumentBuilderFactory.newInstance()
             // Bloquea entidades externas / DOCTYPE donde el parser lo permita (en Android algunos
             // features no existen y lanzan; no pasa nada, ese parser no resuelve entidades externas).
-            try { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Exception) {}
-            try { factory.isExpandEntityReferences = false } catch (_: Exception) {}
+            try { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+            try { factory.isExpandEntityReferences = false } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
             factory.newDocumentBuilder().parse(InputSource(StringReader(xml)))
-        } catch (_: Exception) {
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
             return null
         }
 

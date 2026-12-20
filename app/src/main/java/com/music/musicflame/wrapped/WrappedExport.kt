@@ -77,7 +77,7 @@ private suspend fun saveToGallery(context: Context, bitmap: Bitmap, name: String
     withContext(Dispatchers.IO) {
         // Android 10+ (MediaStore sin permisos). En 9 o menos haría falta WRITE_EXTERNAL_STORAGE.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext false
-        runCatching {
+        com.music.musicflame.data.runLogged {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
@@ -85,7 +85,7 @@ private suspend fun saveToGallery(context: Context, bitmap: Bitmap, name: String
                 put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MusicFlame")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runLogged false
             resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

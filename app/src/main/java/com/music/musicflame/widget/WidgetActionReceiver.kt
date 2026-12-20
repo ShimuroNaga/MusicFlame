@@ -51,7 +51,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         // quien llamó (que ya la maneja) en vez de tumbar la app desde aquí.
                         try {
                             continuation.resume(controllerFuture.get())
-                        } catch (e: Exception) {
+                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                             continuation.resumeWithException(e)
                         }
                     },
@@ -90,7 +90,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         val pendingResult = goAsync()
         scope.launch {
-            val controller = try { connectController(appContext) } catch (e: Exception) {
+            val controller = try { connectController(appContext) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 pendingResult.finish()
                 return@launch
             }
@@ -107,7 +107,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     private fun handlePlayPause(context: Context) {
         val pendingResult = goAsync()
         scope.launch {
-            val controller = try { connectController(context) } catch (e: Exception) {
+            val controller = try { connectController(context) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 pendingResult.finish()
                 return@launch
             }

@@ -25,7 +25,7 @@ class VoiceRecorder(private val ctx: Context) {
     }
 
     /** Amplitud máxima desde la última consulta (0..32767). */
-    fun level(): Int = try { rec?.maxAmplitude ?: 0 } catch (_: Exception) { 0 }
+    fun level(): Int = try { rec?.maxAmplitude ?: 0 } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); 0 }
 
     /** Detiene y devuelve el archivo, o null si quedó vacío/demasiado corto. */
     fun stop(): File? {
@@ -34,7 +34,7 @@ class VoiceRecorder(private val ctx: Context) {
         return try {
             r.stop(); r.release()
             file.takeIf { it.length() > 1500 }
-        } catch (_: Exception) { try { r.release() } catch (_: Exception) {}; null }
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); try { r.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}; null }
     }
 
     fun cancel() { stop(); file.delete() }

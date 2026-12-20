@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ajustes > Cuenta: estado En línea / Desactivado de Amigos -->
+    <string name="presence_title">Estado en línea (amigos)</string>
+    <string name="presence_on">En línea: tus amigos ven lo que escuchas.</string>
+    <string name="presence_off">Desactivado: tus amigos no ven lo que escuchas y la app no envía nada, así gasta menos batería. Tú sigues viendo a los amigos que estén en línea.</string>
+    <string name="presence_pending">Guardado en tu celular. Se aplicará con tus amigos cuando tengas internet.</string>
+</resources>

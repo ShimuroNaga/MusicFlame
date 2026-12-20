@@ -370,7 +370,7 @@ fun SettingsScreen(
         ).show()
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             Toast.makeText(context, context.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
         }
     }
@@ -401,7 +401,7 @@ fun SettingsScreen(
             supaScope.launch {
                 try {
                     supaUsage = SupabaseSalas.usage()
-                } catch (t: Throwable) {
+                } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                     supaError = t.message ?: t.javaClass.simpleName
                 } finally {
                     supaLoading = false
@@ -507,7 +507,7 @@ fun SettingsScreen(
                         }
                     }
                     Toast.makeText(context, context.getString(R.string.settings_configuracion_exportada), Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_exportar_1_s, e.message), Toast.LENGTH_LONG).show()
                 }
             }
@@ -523,9 +523,9 @@ fun SettingsScreen(
                         com.music.musicflame.data.ConfigExportRepository.importFromJson(context, text)
                     }
                     Toast.makeText(context, context.getString(R.string.settings_se_aplicaron_1_s_ajustes_reinicia, applied), Toast.LENGTH_LONG).show()
-                } catch (e: IllegalArgumentException) {
+                } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, e.message ?: context.getString(R.string.settings_archivo_invalido), Toast.LENGTH_LONG).show()
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_importar_1_s, e.message), Toast.LENGTH_LONG).show()
                 }
             }
@@ -599,7 +599,8 @@ fun SettingsScreen(
                                 stringResource(R.string.settings_group_about) to listOf(
                                     "Especificaciones" to stringResource(R.string.settings_version_comunidad),
                                     "Aviso de Uso" to stringResource(R.string.settings_redistribucion_promocion_y_termino),
-                                    "Licencias de terceros" to stringResource(R.string.settings_third_party_licenses_sub)
+                                    "Licencias de terceros" to stringResource(R.string.settings_third_party_licenses_sub),
+                                    "Logs" to stringResource(R.string.settings_logs_sub)
                                 )
                             )
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -706,7 +707,7 @@ fun SettingsScreen(
                                                                         savingsGoalError = result.message
                                                                     }
                                                                 }
-                                                            } catch (t: Throwable) {
+                                                            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
                                                                 savingsGoalError = context.getString(R.string.settings_unexpected_error, t.javaClass.simpleName, t.message ?: "")
                                                             } finally {
                                                                 savingsGoalSaving = false
@@ -1029,6 +1030,11 @@ fun SettingsScreen(
                     // LICENCIAS DE TERCEROS
                     if (activeSection.value == "Licencias de terceros") {
                         settingsLicenseSection(settingsStyle)
+                    }
+
+                    // LOGS: errores (incluso ocultos), bloqueos y batería
+                    if (activeSection.value == "Logs") {
+                        settingsLogsSection(settingsStyle)
                     }
 
                     // IA (chat): API key, nombre, burbujas y fondo
@@ -1470,5 +1476,6 @@ internal fun settingsSectionTitle(key: String): String = when (key) {
     "Pagos (opcional)" -> stringResource(R.string.section_payments)
     "Aviso de Uso" -> stringResource(R.string.section_usage_notice)
     "Licencias de terceros" -> stringResource(R.string.section_third_party_licenses)
+    "Logs" -> stringResource(R.string.section_logs)
     else -> key
 }

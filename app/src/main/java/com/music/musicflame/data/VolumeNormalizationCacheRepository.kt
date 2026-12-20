@@ -47,7 +47,7 @@ class VolumeNormalizationCacheRepository(context: Context) {
             snapshot.forEach { (path, gainDb) -> obj.put(path, gainDb.toDouble()) }
             try {
                 p.edit().putString(KEY_MAP, obj.toString()).apply()
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // No pasa nada si no se pudo guardar: se vuelve a analizar la próxima vez que
                 // suene esta canción.
             }
@@ -63,7 +63,7 @@ class VolumeNormalizationCacheRepository(context: Context) {
             try {
                 val obj = JSONObject(json)
                 obj.keys().forEach { key -> result[key] = obj.optDouble(key, 0.0).toFloat() }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 // JSON guardado corrupto: se arranca en blanco, peor caso se re-analizan
                 // todas las canciones (no rompe nada, solo tarda un poco la próxima vez
                 // que suene cada una).

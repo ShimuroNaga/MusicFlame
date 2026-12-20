@@ -17,18 +17,18 @@ object ProfileBanner {
 
     private fun file(context: Context) = File(context.applicationContext.filesDir, FILE_NAME)
 
-    fun load(context: Context): Bitmap? = runCatching {
+    fun load(context: Context): Bitmap? = com.music.musicflame.data.runLogged {
         val f = file(context)
         if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null
     }.getOrNull()
 
     fun save(context: Context, bitmap: Bitmap) {
-        runCatching {
+        com.music.musicflame.data.runLogged {
             file(context).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         }
     }
 
     fun clear(context: Context) {
-        runCatching { file(context).delete() }
+        com.music.musicflame.data.runLogged { file(context).delete() }
     }
 }

@@ -228,15 +228,15 @@ fun rememberAudioSpectrum(
                     enabled = true
                 }
                 visualizer = v0
-                } catch (e: Exception) {
+                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     e.printStackTrace()
                     // Si falló a mitad de configurarse, se libera igual (antes se perdía la
                     // referencia y quedaba un efecto de audio vivo en el sistema).
-                    try { created?.release() } catch (_: Exception) {}
+                    try { created?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                     visualizer = null
                 }
                 }
-            } catch (e: Exception) {
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 e.printStackTrace()
                 visualizer = null
                 handlerThread?.quitSafely()
@@ -255,7 +255,7 @@ fun rememberAudioSpectrum(
                         try {
                             it.enabled = false
                             it.release()
-                        } catch (e: Exception) {
+                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                             e.printStackTrace()
                         }
                     }

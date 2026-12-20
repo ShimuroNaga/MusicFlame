@@ -148,7 +148,7 @@ internal fun MainState.MainEffects() {
                             val files = driveRepo.getSongsFromFolder(account, folderId)
                             syncedFileNames = files.map { it.name }.toSet()
                         }
-                    } catch (e: Exception) {
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                         e.printStackTrace()
                     }
                 }

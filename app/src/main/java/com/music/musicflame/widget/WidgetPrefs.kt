@@ -111,7 +111,7 @@ object WidgetPrefs {
         return try {
             val array = JSONArray(json)
             (0 until array.length()).map { array.getString(it) }
-        } catch (e: Exception) {
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             emptyList()
         }
     }

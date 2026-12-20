@@ -27,7 +27,7 @@ object LyricsfileConverter {
 
     fun toParsedLyrics(yaml: String): ParsedLyrics? = try {
         build(yaml)
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         null
     }
 

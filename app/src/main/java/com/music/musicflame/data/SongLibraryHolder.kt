@@ -112,7 +112,7 @@ object SongLibraryHolder {
 
     private fun currentMediaStoreGeneration(context: Context): Long = try {
         MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL_PRIMARY)
-    } catch (e: Throwable) {
+    } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
         -1L
     }
 

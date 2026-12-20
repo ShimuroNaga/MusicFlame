@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Account: Friends online / off status -->
+    <string name="presence_title">Online status (friends)</string>
+    <string name="presence_on">Online: your friends can see what you listen to.</string>
+    <string name="presence_off">Off: your friends cannot see what you listen to and the app sends nothing, which saves battery. You still see friends who are online.</string>
+    <string name="presence_pending">Saved on your phone. It will reach your friends when you have internet.</string>
+</resources>

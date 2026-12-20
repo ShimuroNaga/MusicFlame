@@ -307,7 +307,7 @@ internal fun SettingsAppBgDialog(
 
         val pickAppBgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
             picked?.let {
-                try { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) {}
+                try { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);}
                 tempAppUri.value = it.toString()
                 tempAppIsGif.value = context.contentResolver.getType(it) == "image/gif" || it.toString().lowercase().endsWith(".gif")
                 tempAppMode.value = "custom"

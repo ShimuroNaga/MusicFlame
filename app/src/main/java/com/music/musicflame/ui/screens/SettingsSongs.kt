@@ -699,7 +699,7 @@ internal fun LazyListScope.settingsSongsSection(
                                         data = Uri.parse("package:${context.packageName}")
                                     }
                                     context.startActivity(intent)
-                                } catch (e: Exception) {
+                                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                     Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_abrir_la_configuracion), Toast.LENGTH_SHORT).show()
                                 }
                             } else {

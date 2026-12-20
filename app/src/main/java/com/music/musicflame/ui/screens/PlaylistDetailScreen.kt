@@ -113,7 +113,7 @@ fun exportToM3U(context: Context, playlist: Playlist): Boolean {
         }
 
         true
-    } catch (e: Exception) {
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         e.printStackTrace()
         false
     }

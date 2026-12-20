@@ -51,6 +51,6 @@ object TogetherAvatar {
         return try {
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } catch (_: Throwable) { null }
+        } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err); null }
     }
 }

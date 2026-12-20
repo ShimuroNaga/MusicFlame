@@ -264,6 +264,11 @@ class MusicPlayerManager(context: Context) {
                         statsRepo.addListenedTime(song.id, listenedAccumMs)
                         listenedAccumMs = 0L
                     }
+                } else {
+                    // En pausa no hay nada que contar: se espera más entre vueltas para no despertar el
+                    // proceso cada segundo gratis (antes corría a 1 Hz todo el día, sonando o no).
+                    delay(4000L)
+                    lastTickAt = System.currentTimeMillis()
                 }
             }
         }

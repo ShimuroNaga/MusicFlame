@@ -3,9 +3,12 @@ package com.music.musicflame.data
 import android.content.Context
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import com.music.musicflame.R
 
 data class TrashedSong(
@@ -22,12 +25,43 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
     private val prefs = context.getSharedPreferences("trash", Context.MODE_PRIVATE)
     private val thirtyDaysMs = 30L * 24 * 60 * 60 * 1000
 
-    private companion object {
+    companion object {
         // Caché en memoria compartida por todas las instancias (se crean varias: SongScreen, MixScreen,
         // FullScreenPlayer, MainActivity). Antes cada getTrash() leía SharedPreferences y parseaba el
         // JSON completo en el hilo principal. Solo esta clase escribe "trash", así que se mantiene
         // sincronizada en saveTrash().
         @Volatile private var cachedTrash: List<TrashedSong>? = null
+
+        // Estado observable por Compose: cualquier pantalla que lea [trashedSongsState] o
+        // [trashedIdsState] se recompone al instante cuando se mueve/restaura/borra algo. Antes
+        // TrashScreen y SongScreen copiaban la papelera una sola vez y no se enteraban de los cambios.
+        private val trashState = mutableStateOf<List<TrashedSong>>(emptyList())
+        private val trashIdsState = mutableStateOf<Set<Long>>(emptySet())
+        @Volatile private var stateSeeded = false
+
+        // Escritura a disco en segundo plano y COALESCIDA: antes cada cambio armaba el JSON de toda la
+        // papelera (cientos de canciones) en el hilo principal, y borrar/restaurar de una en una lo repetía
+        // N veces (O(n²)) = trabones. Ahora el estado en memoria se publica al instante y solo la última
+        // versión pendiente se serializa y guarda en un hilo aparte.
+        private val persistExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "trash-persist").apply { isDaemon = true } }
+        private val pendingPersist = AtomicReference<List<TrashedSong>?>(null)
+
+        /** Canciones en papelera (leerlo dentro de un @Composable te suscribe a cambios). */
+        val trashedSongsState: List<TrashedSong> get() = trashState.value
+
+        /** IDs de canciones en papelera, como Set para búsquedas O(1). */
+        val trashedIdsState: Set<Long> get() = trashIdsState.value
+
+        private fun publish(list: List<TrashedSong>) {
+            trashState.value = list
+            trashIdsState.value = list.mapTo(HashSet(list.size * 2)) { it.song.id }
+            stateSeeded = true
+        }
+    }
+
+    /** Siembra el estado observable la primera vez (lee la caché/JSON una sola vez). */
+    fun ensureObservable() {
+        if (!stateSeeded) publish(getTrash())
     }
 
     fun getTrash(): List<TrashedSong> {
@@ -67,8 +101,9 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
         var movedCount = 0
         val now = System.currentTimeMillis()
 
+        val already = trash.mapTo(HashSet()) { it.song.id }
         songs.forEach { song ->
-            if (trash.none { it.song.id == song.id }) {
+            if (already.add(song.id)) {
                 trash.add(TrashedSong(song, now))
                 movedCount++
             }
@@ -96,6 +131,9 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
     fun restoreSong(songId: Long) {
         deleteFromTrash(songId)
     }
+
+    /** Restaura varias de una sola vez (una sola escritura, no una por canción). */
+    fun restoreSongs(songIds: Collection<Long>) = forget(songIds)
 
     // --- BORRADO PERMANENTE (Android 11+, minSdk 31) ---
     // CAUSA DEL BUG "el botón en vez de borrar la regresa": con scoped storage la app solo tiene
@@ -216,18 +254,24 @@ class TrashRepository(private val context: Context) { // Hacemos el context acce
     }
 
     private fun saveTrash(trash: List<TrashedSong>) {
-        val array = JSONArray()
-        trash.forEach { item ->
-            val obj = JSONObject()
-            obj.put("id", item.song.id)
-            obj.put("title", item.song.title)
-            obj.put("artist", item.song.artist)
-            obj.put("duration", item.song.duration)
-            obj.put("path", item.song.path)
-            obj.put("deletedAt", item.deletedAt)
-            array.put(obj)
+        val snapshot = trash.toList()
+        cachedTrash = snapshot
+        publish(snapshot) // la UI se entera YA, sin esperar al disco
+        pendingPersist.set(snapshot)
+        persistExecutor.execute {
+            val latest = pendingPersist.getAndSet(null) ?: return@execute // otro ejecutor ya guardó la más nueva
+            val array = JSONArray()
+            latest.forEach { item ->
+                val obj = JSONObject()
+                obj.put("id", item.song.id)
+                obj.put("title", item.song.title)
+                obj.put("artist", item.song.artist)
+                obj.put("duration", item.song.duration)
+                obj.put("path", item.song.path)
+                obj.put("deletedAt", item.deletedAt)
+                array.put(obj)
+            }
+            prefs.edit().putString("trash", array.toString()).apply()
         }
-        cachedTrash = trash.toList()
-        prefs.edit().putString("trash", array.toString()).apply()
     }
 }

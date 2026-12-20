@@ -94,6 +94,7 @@ import com.music.musicflame.data.PlaylistKind
 import com.music.musicflame.data.PlaylistRepository
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.data.SmartPlaylistIds
+import com.music.musicflame.data.TrashRepository
 import com.music.musicflame.data.buildMostPlayedPlaylist
 import com.music.musicflame.data.buildNeverPlayedPlaylist
 import com.music.musicflame.data.loadSongsFromDevice
@@ -659,13 +660,19 @@ fun PlaylistCard(
     val coverIsEditable = kind == PlaylistKind.REGULAR || kind == PlaylistKind.FAVORITES ||
         kind == PlaylistKind.MOST_PLAYED || kind == PlaylistKind.NEVER_PLAYED
 
-    val allSongsForDuration = com.music.musicflame.data.SongLibraryHolder.songs
-    val totalDurationFormatted = remember(playlist.songIds, allSongsForDuration) {
-        val allSongs = allSongsForDuration
-        val totalMs = playlist.songIds.sumOf { id ->
-            allSongs.find { it.id == id }?.duration ?: 0L
-        }
-        formatPlaylistDuration(totalMs)
+    // Solo cuentan las canciones que de verdad se pueden reproducir: existen en la librería, no están en
+    // la papelera y no se repiten. Antes se contaba playlist.songIds.size tal cual (ids huérfanos, de
+    // la papelera o duplicados), por eso Playlists mostraba más canciones que la pantalla Canciones.
+    remember { TrashRepository(context).ensureObservable() }
+    val trashedIdsNow = TrashRepository.trashedIdsState
+    val libraryIndex = com.music.musicflame.data.SongLibraryHolder.index
+    val visibleSongs = remember(playlist.songIds, libraryIndex, trashedIdsNow) {
+        val byId = libraryIndex.byId
+        playlist.songIds.distinct().mapNotNull { id -> if (id in trashedIdsNow) null else byId[id] }
+    }
+    val shownCount = visibleSongs.size
+    val totalDurationFormatted = remember(visibleSongs) {
+        formatPlaylistDuration(visibleSongs.sumOf { it.duration })
     }
 
     val isRounded = LocalUseRoundCorners.current
@@ -803,7 +810,7 @@ fun PlaylistCard(
                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else if (kind != PlaylistKind.REGULAR) favoritesTextColor else LocalAppTextColor.current
                 )
                 Text(
-                    text = if (songCount == 1) stringResource(R.string.pl_song_one, songCount, totalDurationFormatted) else stringResource(R.string.pl_song_many, songCount, totalDurationFormatted),
+                    text = if (shownCount == 1) stringResource(R.string.pl_song_one, shownCount, totalDurationFormatted) else stringResource(R.string.pl_song_many, shownCount, totalDurationFormatted),
                     fontSize = 13.sp,
                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else if (kind != PlaylistKind.REGULAR) favoritesTextColor.copy(alpha = 0.85f) else LocalAppTextColor.current.copy(alpha = 0.7f)
                 )

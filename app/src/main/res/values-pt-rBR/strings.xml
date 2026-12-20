@@ -468,7 +468,7 @@
     <string name="set_yt_folder_name">Pasta dentro de Música</string>
     <string name="set_yt_folder_pick">Escolher outra pasta</string>
     <string name="set_yt_folder_clear">Usar Música</string>
-    <string name="set_yt_folder_custom_hint">Uma pasta personalizada não aparece sozinha na biblioteca; para isso use uma dentro de Música.</string>
+    <string name="set_yt_folder_custom_hint">Os downloads são salvos na pasta escolhida e indexados para aparecer na biblioteca (se não for escaneada, use uma pasta dentro de Música).</string>
     <string name="set_yt_filters">O que excluir</string>
     <string name="set_yt_exclude">Excluir títulos com estas palavras (separadas por vírgulas)</string>
     <string name="set_yt_max_minutes">Duração máxima em minutos (0 = sem limite)</string>

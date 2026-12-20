@@ -59,7 +59,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +97,10 @@ fun TrashScreen(
     val context = LocalContext.current
     val trashRepo = remember { TrashRepository(context) }
     val playlistRepo = remember { PlaylistRepository(context) }
-    val trashedItems = remember { mutableStateListOf<TrashedSong>() }
+    // Lista DERIVADA del estado observable del repositorio: se actualiza sola al mover canciones a la
+    // papelera desde cualquier pantalla (el pager mantiene TrashScreen compuesta todo el tiempo).
+    remember { trashRepo.ensureObservable() }
+    val trashedItems = TrashRepository.trashedSongsState
     val trashedPlaylists = remember { mutableStateListOf<TrashedPlaylist>() }
     val showClearAllDialog = remember { mutableStateOf(false) }
     // Canciones que el usuario quiere borrar para siempre (null = diálogo cerrado) y las que están
@@ -109,19 +114,23 @@ fun TrashScreen(
     val albumArtShape = LocalAlbumArtShape.current
     val cardRadius = if (isRounded) 12.dp else 0.dp
     val isSelectionMode = selectedSongs.isNotEmpty()
+    val selectedIds = selectedSongs.mapTo(HashSet()) { it.id }
 
     // Quita de la papelera (y de la selección) lo que YA no existe en el dispositivo y refresca la librería.
+    // La consulta a MediaStore va en IO (antes bloqueaba el hilo principal con cientos de canciones).
     fun finishDelete(items: List<TrashedSong>) {
-        val ids = items.map { it.song.id }
-        val stillThere = trashRepo.existingMediaIds(ids)
-        val done = items.filter { it.song.id !in stillThere }
-        trashRepo.forget(done.map { it.song.id })
-        done.forEach { if (selectedSongs.contains(it.song)) onToggleSelection(it.song) }
-        trashedItems.removeAll(done)
-        if (done.size < items.size) {
-            Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+        if (items.isEmpty()) return
+        coroutineScope.launch {
+            val ids = items.map { it.song.id }
+            val stillThere = withContext(Dispatchers.IO) { trashRepo.existingMediaIds(ids) }
+            val done = items.filter { it.song.id !in stillThere }
+            trashRepo.forget(done.map { it.song.id })
+            done.forEach { if (it.song.id in selectedIds) onToggleSelection(it.song) }
+            if (done.size < items.size) {
+                Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+            }
+            com.music.musicflame.data.SongLibraryHolder.refresh(context)
         }
-        coroutineScope.launch { com.music.musicflame.data.SongLibraryHolder.refresh(context) }
     }
 
     // Respuesta del diálogo del sistema ("¿Permitir que MusicFlame elimine N archivos de audio?").
@@ -129,34 +138,51 @@ fun TrashScreen(
         val items = awaitingSystem.value
         awaitingSystem.value = emptyList()
         // Si canceló, no se toca nada: las canciones siguen en la papelera.
-        if (result.resultCode == Activity.RESULT_OK) finishDelete(items)
+        if (result.resultCode == Activity.RESULT_OK && items.isNotEmpty()) {
+            // El sistema ya borró los archivos: se quitan de la lista AL INSTANTE (una sola escritura) y la
+            // comprobación contra MediaStore corre en segundo plano; si algo sobreviviera, se vuelve a meter.
+            val ids = items.map { it.song.id }
+            trashRepo.forget(ids)
+            items.forEach { if (it.song.id in selectedIds) onToggleSelection(it.song) }
+            coroutineScope.launch {
+                val survivors = withContext(Dispatchers.IO) { trashRepo.existingMediaIds(ids) }
+                if (survivors.isNotEmpty()) {
+                    items.filter { it.song.id in survivors }.forEach { trashRepo.addToTrash(it.song) }
+                    Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+                }
+                com.music.musicflame.data.SongLibraryHolder.refresh(context)
+            }
+        }
     }
 
     // ÚNICO camino de borrado definitivo: lo hace el sistema, así que funciona con scoped storage.
     fun deleteForever(items: List<TrashedSong>) {
         if (items.isEmpty()) return
-        val existing = trashRepo.existingMediaIds(items.map { it.song.id })
-        // Las que ya no existen en el dispositivo solo se limpian de la papelera.
-        val orphans = items.filter { it.song.id !in existing }
-        if (orphans.isNotEmpty()) finishDelete(orphans)
-        val real = items.filter { it.song.id in existing }
-        if (real.isEmpty()) return
-        val uris = real.map { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.song.id) }
-        awaitingSystem.value = real
-        try {
-            val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
-            deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
-        } catch (e: Exception) {
-            awaitingSystem.value = emptyList()
-            Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+        coroutineScope.launch {
+            val existing = withContext(Dispatchers.IO) { trashRepo.existingMediaIds(items.map { it.song.id }) }
+            // Las que ya no existen en el dispositivo solo se limpian de la papelera.
+            val orphans = items.filter { it.song.id !in existing }
+            if (orphans.isNotEmpty()) {
+                trashRepo.forget(orphans.map { it.song.id })
+                orphans.forEach { if (it.song.id in selectedIds) onToggleSelection(it.song) }
+            }
+            val real = items.filter { it.song.id in existing }
+            if (real.isEmpty()) return@launch
+            val uris = real.map { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.song.id) }
+            awaitingSystem.value = real
+            try {
+                val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+                deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
+            } catch (e: Exception) {
+                awaitingSystem.value = emptyList()
+                Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     // Cargamos los datos de forma segura
     LaunchedEffect(Unit) {
-        trashRepo.purgeExpired()
-        trashedItems.clear()
-        trashedItems.addAll(trashRepo.getTrash())
+        withContext(Dispatchers.IO) { trashRepo.purgeExpired() }
         trashedPlaylists.clear()
         trashedPlaylists.addAll(trashRepo.getTrashedPlaylists())
         // purgeExpired() puede borrar archivos físicos (30+ días en la papelera);
@@ -172,7 +198,7 @@ fun TrashScreen(
         floatingActionButton = {
             // UN solo botón, y siempre hace lo mismo: borrar para siempre.
             // Sin selección vacía toda la papelera; con selección borra solo las elegidas.
-            val selectedTrashed = trashedItems.filter { selectedSongs.contains(it.song) }
+            val selectedTrashed = trashedItems.filter { it.song.id in selectedIds }
             if (!isEmpty && (!isSelectionMode || selectedTrashed.isNotEmpty())) {
                 ExtendedFloatingActionButton(
                     onClick = {
@@ -250,31 +276,20 @@ fun TrashScreen(
                     }
                 }
 
-                items(trashedItems, key = { "song_${it.song.id}" }) { item ->
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) {
-                        TrashItemCard(
-                            trashedSong = item,
-                            trashRepo = trashRepo,
-                            onRestore = {
-                                trashRepo.restoreSong(item.song.id)
-                                trashedItems.remove(item)
-                            },
-                            onPlay = {
-                                onSongClick(item.song, trashedItems.map { it.song })
-                            },
-                            hasBackgroundImage = hasBackgroundImage,
-                            cardRadius = cardRadius,
-                            albumArtShape = albumArtShape,
-                            // --- INTEGRACIÓN SELECCIÓN ---
-                            isSelected = selectedSongs.contains(item.song),
-                            isSelectionMode = isSelectionMode,
-                            onToggleSelection = { onToggleSelection(item.song) }
-                        )
-                    }
+                items(trashedItems, key = { "song_${it.song.id}" }, contentType = { "trashed_song" }) { item ->
+                    // Sin AnimatedVisibility por fila: con cientos de canciones frenaba el scroll y el borrado masivo.
+                    TrashItemCard(
+                        trashedSong = item,
+                        trashRepo = trashRepo,
+                        onRestore = { trashRepo.restoreSong(item.song.id) },
+                        onPlay = { onSongClick(item.song, trashedItems.map { it.song }) },
+                        hasBackgroundImage = hasBackgroundImage,
+                        cardRadius = cardRadius,
+                        albumArtShape = albumArtShape,
+                        isSelected = item.song.id in selectedIds,
+                        isSelectionMode = isSelectionMode,
+                        onToggleSelection = { onToggleSelection(item.song) }
+                    )
                 }
 
                 item { Spacer(Modifier.height(80.dp)) }

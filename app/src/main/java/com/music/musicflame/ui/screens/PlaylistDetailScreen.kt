@@ -176,7 +176,9 @@ fun PlaylistDetailScreen(
         // completa) — notorio en "Más escuchadas"/"Nunca reproducidas" con
         // librerías grandes. Con un mapa por id, cada búsqueda es O(1).
         val songsById = allSongs.associateBy { it.id }
-        val orderedSongs = songIds.mapNotNull { id -> songsById[id] }
+        // Las canciones que están en la papelera no se muestran (coincide con Canciones y con el conteo).
+        val trashedSet = TrashRepository(context).getTrash().mapTo(HashSet()) { it.song.id }
+        val orderedSongs = songIds.distinct().mapNotNull { id -> if (id in trashedSet) null else songsById[id] }
 
         originalOrder.clear()
         originalOrder.addAll(songIds)

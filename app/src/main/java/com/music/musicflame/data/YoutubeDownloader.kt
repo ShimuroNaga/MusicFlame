@@ -68,6 +68,31 @@ object YoutubeDownloader {
     private val initLock = Any()
     @Volatile private var initialized = false
     @Volatile private var updateTried = false
+    /** Hasta cuándo no se debe pedir nada a YouTube (tras un bloqueo anti-bot o un reset de conexión). */
+    @Volatile private var cooldownUntil = 0L
+    @Volatile private var lastFinishedAt = 0L
+    @Volatile private var consecutiveBlocks = 0
+
+    /** Pausa corta entre descargas de una cola (álbumes): descargar 10 canciones seguidas dispara el anti-bot. */
+    private const val GAP_BETWEEN_MS = 4_000L
+    private const val MAX_COOLDOWN_MS = 90_000L
+
+    private fun waitTurn(id: String) {
+        val gap = GAP_BETWEEN_MS + (0..2_000).random()
+        val until = maxOf(cooldownUntil, lastFinishedAt + gap)
+        while (true) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0) return
+            set(id) { it.copy(phase = Phase.QUEUED) }
+            Thread.sleep(minOf(left, 500L))
+        }
+    }
+
+    private fun registerBlock() {
+        consecutiveBlocks++
+        val wait = (15_000L * consecutiveBlocks).coerceAtMost(MAX_COOLDOWN_MS)
+        cooldownUntil = System.currentTimeMillis() + wait
+    }
 
     fun isBusy(videoId: String): Boolean = jobs.value.any { it.videoId == videoId && it.active }
 
@@ -144,9 +169,24 @@ object YoutubeDownloader {
     }
 
     /** Errores de la verificación anti-bot de YouTube (inicio de sesión "no soy un bot", PO Token, 403). */
+    /** "YouTube may have enabled the SABR-only streaming experiment": se arregla actualizando yt-dlp, no esperando. */
+    private fun looksSabr(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "sabr" in m || "issues/12482" in m
+    }
+
     private fun looksBlocked(e: Throwable): Boolean {
         val m = e.message?.lowercase().orEmpty()
-        return "not a bot" in m || "po token" in m || "http error 403" in m || "sign in to confirm" in m
+        return looksSabr(e) || "not a bot" in m || "po token" in m || "http error 403" in m || "sign in to confirm" in m ||
+                "http error 429" in m || "too many requests" in m
+    }
+
+    /** Errores de red transitorios ("Errno 104 Connection reset by peer", timeouts): vale la pena reintentar. */
+    private fun looksTransient(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "errno 104" in m || "connection reset" in m || "timed out" in m || "timeout" in m ||
+                "remote end closed" in m || "http error 429" in m || "too many requests" in m ||
+                "http error 5" in m || "incompleteread" in m
     }
 
     private fun looksOffline(e: Throwable): Boolean {
@@ -160,13 +200,16 @@ object YoutubeDownloader {
         set(id) { it.copy(phase = Phase.PREPARING) }
         ensureInit(ctx)
         updateYtDlpIfNeeded(ctx)
+        waitTurn(id)
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
         try {
             // Clientes de YouTube que se prueban en orden. yt-dlp reciente pide un runtime de JavaScript (deno)
             // que en Android no existe: el cliente por defecto suele fallar con "PO Token" o "Sign in to
             // confirm you're not a bot". "android_vr" y "tv_simply" no lo necesitan, así que van de respaldo.
-            val clients = listOf<String?>(null, "android_vr", "tv_simply")
+            // Orden pensado para el experimento SABR de YouTube: los clientes web/mweb a veces solo ofrecen SABR
+            // (yt-dlp no puede bajarlo), así que van al final; android_vr, tv y web_embedded siguen dando URLs normales.
+            val clients = listOf<String?>(null, "android_vr", "tv", "tv_simply", "web_embedded", "ios", "web_safari")
             fun buildRequest(client: String?) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
                 if (client != null) addOption("--extractor-args", "youtube:player_client=$client")
                 addOption("-x")
@@ -174,6 +217,13 @@ object YoutubeDownloader {
                 addOption("--audio-quality", "${req.quality}K")
                 addOption("--no-playlist")
                 addOption("--no-mtime")
+                // Errno 104 / resets: reintentos internos, timeout y IPv4 (el IPv6 móvil suele cortarse).
+                addOption("--retries", "5")
+                addOption("--fragment-retries", "5")
+                addOption("--extractor-retries", "3")
+                addOption("--socket-timeout", "20")
+                addOption("--force-ipv4")
+                addOption("--sleep-requests", "1")
                 if (cfg.maxMinutes > 0) addOption("--match-filter", "duration<=${cfg.maxMinutes * 60}")
                 addOption("-o", "${work.absolutePath}/audio.%(ext)s")
             }
@@ -207,10 +257,25 @@ object YoutubeDownloader {
                 return last
             }
             var failure = tryClients()
-            if (failure != null && looksBlocked(failure) && forceUpdateYtDlp(ctx)) {
-                Log.i(TAG, "YouTube bloqueó la descarga: yt-dlp actualizado, reintento")
+            if (failure != null && looksBlocked(failure)) {
+                registerBlock()
+                if (forceUpdateYtDlp(ctx)) {
+                    Log.i(TAG, "YouTube bloqueó la descarga: yt-dlp actualizado, reintento")
+                    failure = tryClients()
+                }
+            }
+            // Resets de conexión / 429: espera con backoff y reintenta hasta 2 veces más.
+            var attempt = 0
+            while (failure != null && !looksOffline(failure) && !looksSabr(failure) && (looksTransient(failure) || looksBlocked(failure)) && attempt < 2) {
+                attempt++
+                val backoff = 6_000L * attempt + (0..2_000).random()
+                Log.i(TAG, "Fallo transitorio, reintento $attempt en ${backoff}ms")
+                set(id) { it.copy(phase = Phase.QUEUED, progress = 0f) }
+                Thread.sleep(backoff)
                 failure = tryClients()
             }
+            if (failure == null) consecutiveBlocks = 0
+            lastFinishedAt = System.currentTimeMillis()
             if (failure != null) throw failure
 
             val mp3 = File(work, "audio.mp3")
@@ -230,6 +295,7 @@ object YoutubeDownloader {
             YoutubeDownloads.record(ctx, id, saved.uri)
             set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = saved.label) }
         } finally {
+            lastFinishedAt = System.currentTimeMillis()
             work.deleteRecursively()
         }
     }
@@ -305,13 +371,14 @@ object YoutubeDownloader {
                 ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
             resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
+            scanDocument(ctx, doc)
             return Saved(displayName, doc.toString())
         }
-        val folder = cfg.folderName.trim().trim('/').ifBlank { YoutubeSettings.DEFAULT_FOLDER }
+        val folder = normalizeFolder(cfg.folderName)
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/$folder")
+            put(MediaStore.Audio.Media.RELATIVE_PATH, if (folder.isEmpty()) "Music" else "Music/$folder")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
@@ -324,7 +391,42 @@ object YoutubeDownloader {
             resolver.delete(uri, null, null)
             throw e
         }
-        return Saved("Music/$folder/$displayName", uri.toString())
+        return Saved(if (folder.isEmpty()) "Music/$displayName" else "Music/$folder/$displayName", uri.toString())
+    }
+
+    /**
+     * Carpeta dentro de Música según Ajustes > YouTube. Acepta "MusicFlame", "Rock/Korn" o incluso
+     * "Music/Rock" (el prefijo "Music/" que ya pone la pantalla de Ajustes no se duplica), y limpia
+     * caracteres que Android no permite y los ".." para que nunca se salga de Música.
+     */
+    private fun normalizeFolder(raw: String): String {
+        val parts = raw.replace('\\', '/').split('/')
+            .map { it.replace(Regex("[:*?\"<>|\\p{Cntrl}]"), "_").trim().trim('.') }
+            .filter { it.isNotEmpty() }
+        val cleaned = if (parts.firstOrNull().equals("music", ignoreCase = true) ||
+            parts.firstOrNull().equals("música", ignoreCase = true)) parts.drop(1) else parts
+        // Vacío de verdad (ajuste en blanco) = carpeta por defecto; "Music" a secas = raíz de Música.
+        if (parts.isEmpty()) return YoutubeSettings.DEFAULT_FOLDER
+        return cleaned.joinToString("/")
+    }
+
+    /**
+     * Un archivo creado en una carpeta elegida con el selector (SAF) no entra solo a MediaStore, por eso la
+     * canción descargada no aparecía en la biblioteca. Se deduce su ruta real (almacenamiento interno o SD)
+     * y se le pide al sistema que la indexe.
+     */
+    private fun scanDocument(ctx: Context, doc: Uri) {
+        try {
+            val docId = DocumentsContract.getDocumentId(doc) // p. ej. "primary:Music/Rock/a.mp3"
+            val volume = docId.substringBefore(':')
+            val rel = docId.substringAfter(':', "")
+            if (rel.isBlank()) return
+            val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
+            val path = "$root/$rel"
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mpeg"), null)
+        } catch (e: Throwable) {
+            Log.w(TAG, "No se pudo indexar la canción en la carpeta elegida", e)
+        }
     }
 
     private const val TAG = "YoutubeDownloader"

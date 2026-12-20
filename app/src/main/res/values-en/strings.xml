@@ -468,7 +468,7 @@
     <string name="set_yt_folder_name">Folder inside Music</string>
     <string name="set_yt_folder_pick">Choose another folder</string>
     <string name="set_yt_folder_clear">Use Music</string>
-    <string name="set_yt_folder_custom_hint">A custom folder doesn\'t show up in the library by itself; use one inside Music for that.</string>
+    <string name="set_yt_folder_custom_hint">Downloads are saved to the chosen folder and indexed so they show up in the library (if it isn\'t scanned, use a folder inside Music).</string>
     <string name="set_yt_filters">What to exclude</string>
     <string name="set_yt_exclude">Exclude titles containing these words (comma separated)</string>
     <string name="set_yt_max_minutes">Maximum length in minutes (0 = no limit)</string>

@@ -46,7 +46,8 @@ private const val MOST_PLAYED_LIMIT = 30
  */
 fun buildMostPlayedPlaylist(context: Context): Playlist {
     val statsRepo = StatsRepository(context)
-    val libraryIds = SongLibraryHolder.songs.map { it.id }.toSet()
+    val trashedIds = TrashRepository(context).getTrash().mapTo(HashSet()) { it.song.id }
+    val libraryIds = SongLibraryHolder.songs.map { it.id }.filterTo(HashSet()) { it !in trashedIds }
     val topIds = statsRepo.getTopPlayed(MOST_PLAYED_LIMIT, minPlayCount = 1)
         .filter { (id, stat) -> stat.playCount > 0 && id in libraryIds }
         .map { it.first }
@@ -63,8 +64,9 @@ fun buildMostPlayedPlaylist(context: Context): Playlist {
 fun buildNeverPlayedPlaylist(context: Context): Playlist {
     val statsRepo = StatsRepository(context)
     val playedIds = statsRepo.getAllStats().filterValues { it.playCount > 0 }.keys
+    val trashedIds = TrashRepository(context).getTrash().mapTo(HashSet()) { it.song.id }
     val neverPlayedIds = SongLibraryHolder.songs
-        .filter { it.id !in playedIds }
+        .filter { it.id !in playedIds && it.id !in trashedIds }
         .sortedByDescending { it.dateAdded }
         .map { it.id }
     val coverUri = SettingsRepository(context).getNeverPlayedCoverUri()

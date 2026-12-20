@@ -468,7 +468,7 @@
     <string name="set_yt_folder_name">Carpeta dentro de Música</string>
     <string name="set_yt_folder_pick">Elegir otra carpeta</string>
     <string name="set_yt_folder_clear">Usar Música</string>
-    <string name="set_yt_folder_custom_hint">Una carpeta personalizada no aparece sola en la biblioteca; para eso usa una dentro de Música.</string>
+    <string name="set_yt_folder_custom_hint">Las descargas se guardan en la carpeta elegida y se indexan para que aparezcan en la biblioteca (si MediaStore no la escanea, usa una carpeta dentro de Música).</string>
     <string name="set_yt_filters">Qué excluir</string>
     <string name="set_yt_exclude">Excluir títulos con estas palabras (separadas por comas)</string>
     <string name="set_yt_max_minutes">Duración máxima en minutos (0 = sin límite)</string>

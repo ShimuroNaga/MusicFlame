@@ -233,9 +233,8 @@ fun SongsScreen(
     // efecto de orden/filtros se reejecute aunque el tamaño no cambie (ej. llegan los géneros).
     val songsVersion = remember { mutableStateOf(0) }
     val refreshSongs = {
-        val trashedIds = trashRepo.getTrash().map { it.song.id }
+        val trashedSet = TrashRepository.trashedIdsState
         val loaded = com.music.musicflame.data.SongLibraryHolder.songs
-        val trashedSet = trashedIds.toHashSet()
         songs = loaded.filter { it.id !in trashedSet }
         songsVersion.value = songsVersion.value + 1
     }
@@ -245,7 +244,11 @@ fun SongsScreen(
     // aparecía saliendo y volviendo a entrar. Ahora cada vez que la librería cambia
     // (ContentObserver de MediaStore / onResume / ediciones) se vuelve a copiar sola.
     val libraryDeviceSongs = com.music.musicflame.data.SongLibraryHolder.songs
-    LaunchedEffect(libraryDeviceSongs) {
+    // También sigue a la papelera: al mover canciones ahí desaparecen de la lista al instante,
+    // sin esperar a un re-escaneo de MediaStore.
+    remember { trashRepo.ensureObservable() }
+    val trashedIdsNow = TrashRepository.trashedIdsState
+    LaunchedEffect(libraryDeviceSongs, trashedIdsNow) {
         refreshSongs()
     }
 

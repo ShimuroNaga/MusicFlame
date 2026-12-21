@@ -47,8 +47,6 @@
 -keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
-# Modelos deserializados con fromJson sin @SerializedName
--keep class com.music.musicflame.data.SavingsGoalRepository$MetaData { *; }
 
 # =============================================================================
 # 4. OKHTTP — Kotlin extension functions y clases internas

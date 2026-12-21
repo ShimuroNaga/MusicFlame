@@ -137,7 +137,6 @@ import com.music.musicflame.R
 import com.music.musicflame.data.AppIconManager
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.data.LicenseRepository
-import com.music.musicflame.data.SavingsGoalRepository
 import com.music.musicflame.together.SupabaseSalas
 import com.music.musicflame.data.DeviceInfoProvider
 import com.music.musicflame.ui.theme.LocalAppTextColor
@@ -378,21 +377,7 @@ fun SettingsScreen(
         }
     }
 
-    // --- "Meta de ahorro" (arriba de todo en Ajustes) ---
-    // Lectura pública (todos los usuarios) vía raw.githubusercontent.com;
-    // escritura real solo si licenseRepo.isOwnerAccount() == true, usando la
-    // API de contenidos de GitHub con un token que el dueño pega una sola vez
-    // (ver SavingsGoalRepository, guardado cifrado con EncryptedSharedPreferences).
-    val savingsGoalRepo = remember { SavingsGoalRepository(context) }
-    var savingsGoalActual by remember { mutableStateOf(savingsGoalRepo.getCachedActual()) }
-    var savingsGoalInput by remember { mutableStateOf(savingsGoalActual.toString()) }
-    var savingsGoalSaving by remember { mutableStateOf(false) }
-    var savingsGoalError by remember { mutableStateOf<String?>(null) }
-    var showSavingsGoalTokenDialog by remember { mutableStateOf(false) }
-    var savingsGoalTokenInput by remember { mutableStateOf("") }
-    val savingsGoalScope = rememberCoroutineScope()
-
-    // --- Almacenamiento de Supabase ("En compañía"): SOLO cuenta dueña, debajo de la Meta ---
+    // --- Almacenamiento de Supabase ("En compañía"): SOLO cuenta dueña ---
     var supaUsage by remember { mutableStateOf<SupabaseSalas.Usage?>(null) }
     var supaLoading by remember { mutableStateOf(false) }
     var supaError by remember { mutableStateOf<String?>(null) }
@@ -414,15 +399,6 @@ fun SettingsScreen(
     }
     LaunchedEffect(Unit) {
         if (licenseRepo.isRealOwnerAccount()) refreshSupaUsage()
-    }
-
-    LaunchedEffect(Unit) {
-        val fetched = savingsGoalRepo.fetchActual()
-        if (fetched != null) {
-            savingsGoalActual = fetched
-            savingsGoalInput = fetched.toString()
-        }
-        // si fetched es null (sin internet), se queda con getCachedActual() ya cargado arriba
     }
 
     val playInBackground = remember { mutableStateOf(settingsRepo.getPlayInBackground()) }
@@ -623,150 +599,9 @@ fun SettingsScreen(
                             }
                         }
 
-                        // Herramientas del proyecto (meta de ahorro y almacenamiento) al final de la lista.
-                        item { SettingsSectionHeader(settingsStyle, stringResource(R.string.settings_group_project)) }
-                        item {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(stringResource(R.string.settings_meta_de_ahorro), fontWeight = FontWeight.Black, fontSize = 16.sp, color = highEmphasis)
-                                        val pct = ((savingsGoalActual.toFloat() / SavingsGoalRepository.META_MAX) * 100).toInt().coerceIn(0, 100)
-                                        Text("$pct%", fontSize = 14.sp, color = mediumEmphasis)
-                                    }
-                                    Spacer(Modifier.height(10.dp))
-                                    androidx.compose.material3.LinearProgressIndicator(
-                                        progress = { (savingsGoalActual.toFloat() / SavingsGoalRepository.META_MAX).coerceIn(0f, 1f) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                                    Spacer(Modifier.height(10.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.savings_goal_progress, savingsGoalActual.toString(), SavingsGoalRepository.META_MAX.toString()),
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = highEmphasis
-                                        )
-
-                                        // Campo editable + botón Guardar: SOLO para la cuenta dueña real.
-                                        if (licenseRepo.isRealOwnerAccount()) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                OutlinedTextField(
-                                                    value = savingsGoalInput,
-                                                    onValueChange = { savingsGoalInput = it.filter(Char::isDigit) },
-                                                    singleLine = true,
-                                                    modifier = Modifier.width(90.dp),
-                                                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                                                )
-                                                Spacer(Modifier.width(8.dp))
-                                                Button(
-                                                    enabled = !savingsGoalSaving,
-                                                    onClick = {
-                                                        val value = savingsGoalInput.toIntOrNull()
-                                                            ?.coerceIn(0, SavingsGoalRepository.META_MAX)
-                                                        if (value == null) return@Button
-                                                        if (!savingsGoalRepo.hasToken()) {
-                                                            // Si el almacén cifrado del celular falla, se muestra el motivo
-                                                            // en pantalla (antes esto cerraba la app).
-                                                            val storageError = savingsGoalRepo.secureStorageError()
-                                                            if (storageError != null) {
-                                                                savingsGoalError = context.getString(R.string.settings_no_se_pudo_abrir_el_almacen_cifrad, storageError)
-                                                            } else {
-                                                                showSavingsGoalTokenDialog = true
-                                                            }
-                                                            return@Button
-                                                        }
-                                                        savingsGoalSaving = true
-                                                        savingsGoalError = null
-                                                        savingsGoalScope.launch {
-                                                            try {
-                                                                when (val result = savingsGoalRepo.pushActual(value)) {
-                                                                    is SavingsGoalRepository.PushResult.Success -> {
-                                                                        savingsGoalActual = value
-                                                                    }
-                                                                    is SavingsGoalRepository.PushResult.NoToken -> {
-                                                                        showSavingsGoalTokenDialog = true
-                                                                    }
-                                                                    is SavingsGoalRepository.PushResult.Error -> {
-                                                                        savingsGoalError = result.message
-                                                                    }
-                                                                }
-                                                            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
-                                                                savingsGoalError = context.getString(R.string.settings_unexpected_error, t.javaClass.simpleName, t.message ?: "")
-                                                            } finally {
-                                                                savingsGoalSaving = false
-                                                            }
-                                                        }
-                                                    }
-                                                ) { Text(if (savingsGoalSaving) "..." else stringResource(R.string.action_save)) }
-                                            }
-                                        }
-                                    }
-                                    savingsGoalError?.let {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-
-                            if (showSavingsGoalTokenDialog) {
-                                AlertDialog(
-                                    onDismissRequest = { showSavingsGoalTokenDialog = false },
-                                    title = { Text(stringResource(R.string.settings_conectar_con_github)) },
-                                    text = {
-                                        Column {
-                                            Text(stringResource(R.string.settings_pega_tu_personal_access_token_de_g))
-                                            Spacer(Modifier.height(8.dp))
-                                            OutlinedTextField(
-                                                value = savingsGoalTokenInput,
-                                                onValueChange = { savingsGoalTokenInput = it },
-                                                singleLine = true,
-                                                label = { Text("Token") }
-                                            )
-                                        }
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            if (savingsGoalTokenInput.isNotBlank()) {
-                                                val saved = savingsGoalRepo.saveToken(savingsGoalTokenInput)
-                                                savingsGoalTokenInput = ""
-                                                showSavingsGoalTokenDialog = false
-                                                if (!saved) {
-                                                    savingsGoalError = context.getString(
-                                                        R.string.settings_token_save_failed,
-                                                        savingsGoalRepo.secureStorageError() ?: context.getString(R.string.settings_error_desconocido)
-                                                    )
-                                                }
-                                            }
-                                        }) { Text(stringResource(R.string.action_save)) }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { showSavingsGoalTokenDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-                                    }
-                                )
-                            }
-                        }
-                        // Almacenamiento de Supabase (solo dueño): cuánto se ha usado y cuánto queda.
+                        // Herramienta del proyecto (solo dueño): almacenamiento de Supabase, al final de la lista.
                         if (licenseRepo.isRealOwnerAccount()) {
+                            item { SettingsSectionHeader(settingsStyle, stringResource(R.string.settings_group_project)) }
                             item {
                                 Card(
                                     modifier = Modifier

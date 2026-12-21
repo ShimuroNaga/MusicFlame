@@ -5,7 +5,6 @@
     <string name="eq_preset_treble_boost">Refuerzo de agudos</string>
     <string name="eq_preset_vocals">Vocales</string>
     <string name="eq_preset_customize">Personalizar</string>
-    <string name="savings_goal_progress">$%1$s de $%2$s</string>
     <string name="yt_verify_title">Toca el video correcto</string>
     <string name="yt_verify_subtitle">MusicFlame intentará buscar la letra automáticamente</string>
     <string name="yt_verify_load_error">No se pudo cargar YouTube: %1$s. Revisa tu conexión y vuelve a intentar.</string>

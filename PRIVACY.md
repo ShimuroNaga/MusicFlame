@@ -81,14 +81,13 @@ La búsqueda y reproducción de YouTube usan la API y el reproductor oficiales d
 ### Compras (Ko-fi)
 Las funciones de pago se venden a través de **Ko-fi**, que procesa el pago. MusicFlame **nunca ve ni guarda tus datos de pago**. Cuando pagas, Ko-fi avisa a un servidor de MusicFlame (Supabase) con el correo que usaste y el producto comprado, y ahí se guarda ese registro. Para restaurar tus compras, la app consulta ese servidor con el correo de la cuenta de Google que elijas en el selector de cuentas y guarda en tu celular qué productos tienes.
 
-### Actualizaciones y meta pública
+### Actualizaciones
 - La app consulta la API pública de GitHub (`releases/latest`) para saber si hay una versión nueva, con un límite de frecuencia.
-- Puede leer un archivo público del repositorio de GitHub (`meta.json`) para mostrar una meta de ahorro.
 
-En ambos casos es una descarga normal de una página pública: GitHub ve tu dirección IP.
+Es una descarga normal de una página pública: GitHub ve tu dirección IP.
 
 ## 3. Con quién se comparten los datos
-Solo con los proveedores que hacen funcionar cada función: Google (inicio de sesión, Drive, Firebase, YouTube, sugerencias de búsqueda), Supabase (archivos de las salas y registro de compras), Ko-fi (pagos), GitHub (actualizaciones, meta pública y modelos de voz), Groq (solo si activas IA online o voz con tu clave), Hugging Face (descarga del modelo de IA local) y lrclib.net / lyrics.ovh (letras). Cada uno trata los datos según su propia política. No se venden ni se usan para publicidad.
+Solo con los proveedores que hacen funcionar cada función: Google (inicio de sesión, Drive, Firebase, YouTube, sugerencias de búsqueda), Supabase (archivos de las salas y registro de compras), Ko-fi (pagos), GitHub (actualizaciones y modelos de voz), Groq (solo si activas IA online o voz con tu clave), Hugging Face (descarga del modelo de IA local) y lrclib.net / lyrics.ovh (letras). Cada uno trata los datos según su propia política. No se venden ni se usan para publicidad.
 
 ## 4. Cómo borrar tus datos o pedir ayuda
 - **Datos en tu celular:** desinstala la app o borra sus datos desde los ajustes de Android.
@@ -188,14 +187,13 @@ YouTube search and playback use the official YouTube API and player. When you us
 ### Purchases (Ko-fi)
 Paid features are sold through **Ko-fi**, which processes the payment. MusicFlame **never sees or stores your payment details**. When you pay, Ko-fi notifies a MusicFlame server (Supabase) with the email you used and the product you bought, and that record is stored there. To restore your purchases, the app queries that server with the email of the Google account you choose in the account picker and stores on your phone which products you own.
 
-### Updates and public goal file
+### Updates
 - The app queries GitHub's public API (`releases/latest`) to check for a new version, with a frequency limit.
-- It may read a public file from the GitHub repository (`meta.json`) to show a savings goal.
 
-Both are ordinary downloads of public pages: GitHub sees your IP address.
+This is an ordinary download of a public page: GitHub sees your IP address.
 
 ## 3. Who data is shared with
-Only with the providers that make each feature work: Google (sign-in, Drive, Firebase, YouTube, search suggestions), Supabase (room files and purchase records), Ko-fi (payments), GitHub (updates, public goal file and voice models), Groq (only if you enable online AI or voice with your key), Hugging Face (local AI model download) and lrclib.net / lyrics.ovh (lyrics). Each handles data under its own policy. Data is not sold or used for advertising.
+Only with the providers that make each feature work: Google (sign-in, Drive, Firebase, YouTube, search suggestions), Supabase (room files and purchase records), Ko-fi (payments), GitHub (updates and voice models), Groq (only if you enable online AI or voice with your key), Hugging Face (local AI model download) and lrclib.net / lyrics.ovh (lyrics). Each handles data under its own policy. Data is not sold or used for advertising.
 
 ## 4. How to delete your data or get help
 - **Data on your phone:** uninstall the app or clear its data from Android settings.

@@ -125,7 +125,6 @@
     <string name="settings_comprar_todo_por_1_s_mxn">Buy EVERYTHING for $%1$s MXN</string>
     <string name="settings_comunidad">Community</string>
     <string name="settings_comunidad_soporte_y_novedades_de_l">Community, support and app news</string>
-    <string name="settings_conectar_con_github">Connect to GitHub</string>
     <string name="settings_configuracion_exportada">Settings exported</string>
     <string name="settings_configurar">Configure</string>
     <string name="settings_contacto_previo_obligatorio_cualqu">Mandatory prior contact: any redistribution or promotion (uploading to other stores, websites, channels or social networks) requires prior authorization from the developer.</string>
@@ -158,7 +157,6 @@
     <string name="settings_elige_tu_propio_color">Choose your own color</string>
     <string name="settings_elige_una_imagen_o_gif_para_activa">Choose an image or GIF to enable the background.</string>
     <string name="settings_eq_pro_10_bandas">PRO EQ — 10 Bands</string>
-    <string name="settings_error_desconocido">unknown error</string>
     <string name="settings_especificaciones_tecnicas">Technical specifications</string>
     <string name="settings_estado">Status</string>
     <string name="settings_este_color_tambien_se_aplica_a_la">This color is also applied to the lyrics shown in the home screen widget.</string>
@@ -213,7 +211,6 @@
     <string name="settings_manejo_de_canciones_y_reproduccion">Song handling and playback</string>
     <string name="settings_mantiene_el_reproductor_activo_fue">Keeps the player active outside the app</string>
     <string name="settings_memoria">Memory</string>
-    <string name="settings_meta_de_ahorro">Savings goal</string>
     <string name="settings_minutos_personalizados">Custom minutes</string>
     <string name="settings_mis_disenos">My designs</string>
     <string name="settings_modo">Mode:</string>
@@ -223,7 +220,6 @@
     <string name="settings_motor_propio_pre_amp_presets_y_nor">Own engine, pre-amp, presets and volume normalization</string>
     <string name="settings_muestra_la_linea_activa_de_la_letr">Shows the active synced-lyrics line in the home screen widget, instead of the artist name.</string>
     <string name="settings_musicflame_es_un_proyecto_personal">MusicFlame is a personal, independent project. Before redistributing, republishing or promoting this app in another store, channel, website or social network, the following conditions must be respected:</string>
-    <string name="settings_no_se_pudo_abrir_el_almacen_cifrad">Couldn\'t open the encrypted storage: %1$s</string>
     <string name="settings_no_se_pudo_abrir_la_configuracion">Couldn\'t open battery settings</string>
     <string name="settings_no_se_pudo_cargar_el_archivo">Couldn\'t load the file</string>
     <string name="settings_no_se_pudo_exportar_1_s">Couldn\'t export: %1$s</string>
@@ -248,7 +244,6 @@
     <string name="settings_pausa_la_reproduccion_automaticame">Pauses playback automatically</string>
     <string name="settings_pausando_en_02d_02d" formatted="false">Pausing in %02d:%02d</string>
     <string name="settings_pausar_al_desconectar_audifonos">Pause when headphones disconnect</string>
-    <string name="settings_pega_tu_personal_access_token_de_g">Paste your GitHub Personal Access Token (fine-grained, \"Contents: Read and write\" permission on this repo only). It\'s stored encrypted, only on this device.</string>
     <string name="settings_personalizado_1_s">Custom: %1$s</string>
     <string name="settings_preset_activo_1_s">Active preset: %1$s</string>
     <string name="settings_preset_guardado_con_exito">Preset saved successfully</string>
@@ -288,12 +283,10 @@
     <string name="settings_tipo_de_animacion">Animation type</string>
     <string name="settings_tipo_de_letra">Font</string>
     <string name="settings_toca_para_ver_tu_cuenta">Tap to see your account</string>
-    <string name="settings_token_save_failed">Couldn\'t save the token: %1$s</string>
     <string name="settings_transparente">Transparent</string>
     <string name="settings_tu_mascota_interactiva">Your interactive mascot</string>
     <string name="settings_una_sola_compra_de_todo_desbloquea">A single \"EVERYTHING\" purchase unlocks all %1$s customizations at once. MusicFlame itself is and will remain free.</string>
     <string name="settings_unete_al_discord">Join the Discord</string>
-    <string name="settings_unexpected_error">Unexpected error: %1$s: %2$s</string>
     <string name="settings_usa_el_color_del_tema_material_you">Uses the theme color (Material You), as before</string>
     <string name="settings_usa_tu_propia_imagen_o_gif_animado">Use your own image or animated GIF</string>
     <string name="settings_usable">Usable</string>

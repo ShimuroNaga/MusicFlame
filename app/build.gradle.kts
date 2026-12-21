@@ -218,7 +218,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    // Meta de ahorro (token de GitHub cifrado en el dispositivo)
+    // Almacenamiento cifrado (API key de la IA online)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("androidx.core:core-splashscreen:1.0.1")
     // Instala el Baseline Profile (src/main/baseline-prof.txt) también fuera de Google Play (APK desde GitHub)

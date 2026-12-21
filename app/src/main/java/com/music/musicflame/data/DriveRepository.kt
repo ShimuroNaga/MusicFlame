@@ -1,9 +1,12 @@
 package com.music.musicflame.data
 
 import android.content.Context
+import android.content.Intent
 import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.UserRecoverableAuthException
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,12 +27,19 @@ data class DriveFile(val id: String, val name: String)
  */
 class DriveRepository(private val context: Context) {
 
-    private companion object {
-        const val SCOPE = "oauth2:https://www.googleapis.com/auth/drive.file"
-        const val API = "https://www.googleapis.com/drive/v3/files"
-        const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id"
-        const val FOLDER_MIME = "application/vnd.google-apps.folder"
-        const val FOLDER_NAME = "MusicFlame"
+    companion object {
+        /**
+         * Google pidió un permiso (UserRecoverableAuthException / "NeedRemoteConsent"): la pantalla principal
+         * lanza este Intent y, si el usuario acepta, vuelve a sincronizar. Antes la excepción se tragaba y
+         * Drive fallaba en silencio con "Error al acceder a la carpeta de Drive".
+         */
+        val consentNeeded = MutableStateFlow<Intent?>(null)
+
+        private const val SCOPE = "oauth2:https://www.googleapis.com/auth/drive.file"
+        private const val API = "https://www.googleapis.com/drive/v3/files"
+        private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id"
+        private const val FOLDER_MIME = "application/vnd.google-apps.folder"
+        private const val FOLDER_NAME = "MusicFlame"
     }
 
     private class AuthExpired : IOException("401")
@@ -37,7 +47,12 @@ class DriveRepository(private val context: Context) {
     // Token OAuth de la cuenta activa. Bloqueante: llamar siempre dentro de Dispatchers.IO.
     private fun token(account: GoogleSignInAccount): String {
         val acc = account.account ?: throw IOException("Cuenta sin Account")
-        return GoogleAuthUtil.getToken(context.applicationContext, acc, SCOPE)
+        return try {
+            GoogleAuthUtil.getToken(context.applicationContext, acc, SCOPE)
+        } catch (e: UserRecoverableAuthException) {
+            e.intent?.let { consentNeeded.value = it }
+            throw IOException("Drive necesita consentimiento del usuario", e)
+        }
     }
 
     // Ejecuta [block] con el token; si Drive responde 401, invalida el token y reintenta una vez.

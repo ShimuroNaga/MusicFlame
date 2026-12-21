@@ -172,7 +172,7 @@ object YoutubeDownloader {
     /** "YouTube may have enabled the SABR-only streaming experiment": se arregla actualizando yt-dlp, no esperando. */
     private fun looksSabr(e: Throwable): Boolean {
         val m = e.message?.lowercase().orEmpty()
-        return "sabr" in m || "issues/12482" in m
+        return "sabr" in m || "issues/12482" in m || "only images are available" in m
     }
 
     private fun looksBlocked(e: Throwable): Boolean {
@@ -200,6 +200,9 @@ object YoutubeDownloader {
                 "private video" in m || "video has been removed" in m
     }
 
+    /** "This video is DRM protected": suele ser un experimento del cliente tv o un video de renta/Premium. */
+    private fun looksDrm(e: Throwable): Boolean = "drm protected" in e.message?.lowercase().orEmpty()
+
     private fun looksOffline(e: Throwable): Boolean {
         val m = e.message?.lowercase().orEmpty()
         return "unable to resolve host" in m || "network is unreachable" in m || "no address associated" in m
@@ -221,8 +224,9 @@ object YoutubeDownloader {
             // Orden pensado para el experimento SABR de YouTube: los clientes web/mweb a veces solo ofrecen SABR
             // (yt-dlp no puede bajarlo), así que van al final; android_vr, tv y web_embedded siguen dando URLs normales.
             val clients = listOf<String?>(null, "android_vr", "tv", "tv_simply", "web_embedded", "ios", "web_safari")
-            fun buildRequest(client: String?) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
+            fun buildRequest(client: String?, cookies: File?) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
                 if (client != null) addOption("--extractor-args", "youtube:player_client=$client")
+                if (cookies != null) addOption("--cookies", cookies.absolutePath)
                 addOption("-x")
                 addOption("--audio-format", "mp3")
                 addOption("--audio-quality", "${req.quality}K")
@@ -249,13 +253,15 @@ object YoutubeDownloader {
                 }
             }
             /** Prueba cada cliente hasta que uno funcione. null = descargó; si no, el error del último intento. */
-            fun tryClients(): Exception? {
+            fun tryClients(cookies: File? = null): Exception? {
                 var last: Exception? = null
                 var unavailableHits = 0
-                for (client in clients) {
+                // Con sesión (cookies) android_vr/ios no las usan: se prueban solo los clientes que sí.
+                val list = if (cookies != null) listOf<String?>(null, "tv", "web_safari", "mweb", "web_embedded") else clients
+                for (client in list) {
                     try {
                         set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
-                        exec(buildRequest(client))
+                        exec(buildRequest(client, cookies))
                         Log.i(TAG, "Descarga lista con cliente ${client ?: "por defecto"}")
                         return null
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -266,7 +272,8 @@ object YoutubeDownloader {
                         if (looksOffline(e)) break // sin internet no sirve probar otro cliente
                         // Si 2 clientes distintos (p. ej. por defecto y android_vr) dicen "no disponible", el video
                         // de verdad no está disponible: no se siguen probando los demás.
-                        if (looksUnavailable(e) && ++unavailableHits >= 2) break
+                        // Igual con DRM: si 2 clientes lo reportan, no se gastan los demás (CPU/batería).
+                        if ((looksUnavailable(e) || looksDrm(e)) && ++unavailableHits >= 2) break
                     }
                 }
                 return last
@@ -277,6 +284,16 @@ object YoutubeDownloader {
                 if (forceUpdateYtDlp(ctx)) {
                     Log.i(TAG, "YouTube bloqueó la descarga: yt-dlp actualizado, reintento")
                     failure = tryClients()
+                }
+                // Último recurso para "Sign in to confirm you're not a bot": reintentar con la sesión de YouTube
+                // que el usuario inició en la app (Ajustes > YouTube). El archivo vive en la carpeta de trabajo
+                // y se borra al terminar.
+                if (failure != null && looksBlocked(failure)) {
+                    val ck = com.music.musicflame.api.YoutubeAccountFeed.writeNetscapeCookies(File(work, "cookies.txt"))
+                    if (ck != null) {
+                        Log.i(TAG, "Reintento con la sesión de YouTube de la app")
+                        failure = tryClients(ck)
+                    }
                 }
             }
             // Resets de conexión / 429: espera con backoff y reintenta hasta 2 veces más.

@@ -120,23 +120,14 @@ class LicenseRepository(context: Context) {
     }
 
     /**
-     * true SOLO si la cuenta de Google activa es la del dueño/creador real
-     * (oomo) — a diferencia de [isOwnerAccount], que acepta cualquier correo
-     * de [AUTHORIZED_EMAIL_SHA256_SET]. Usar específicamente para gatear la
-     * edición de la Meta de ahorro.
+     * true SOLO para el dueño real (oomo), a diferencia de [isOwnerAccount], que acepta cualquier correo de
+     * [AUTHORIZED_EMAIL_SHA256_SET]. Gatea lo que únicamente él debe ver (panel de Ajustes, uso de Supabase, Mix).
      */
-    fun canEditSavingsGoal(): Boolean {
+    fun isRealOwnerAccount(): Boolean {
         val account = GoogleSignIn.getLastSignedInAccount(appContext) ?: return false
         val email = account.email ?: return false
-        return sha256(email.trim().lowercase()) in SAVINGS_GOAL_EDITOR_EMAIL_SHA256_SET
+        return sha256(email.trim().lowercase()) in REAL_OWNER_EMAIL_SHA256_SET
     }
-
-    /**
-     * true SOLO para el dueño real. Gatea lo que únicamente él debe ver en
-     * Ajustes (Meta de ahorro editable, uso de Supabase). Las demás cuentas de
-     * [AUTHORIZED_EMAIL_SHA256_SET] tienen Pro pero NO ven nada de esto.
-     */
-    fun isRealOwnerAccount(): Boolean = canEditSavingsGoal()
 
     private fun sha256(text: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
@@ -258,9 +249,8 @@ class LicenseRepository(context: Context) {
             "9126ec76adad1b7f2c99a53836f1b2be1e056b0570cf8938579b6d14f1a934eb"
         )
 
-        // Subconjunto de lo de arriba: SOLO el dueño real (oomo), para gatear
-        // la edición de la Meta de ahorro.
-        val SAVINGS_GOAL_EDITOR_EMAIL_SHA256_SET = setOf(
+        // Subconjunto de lo de arriba: SOLO el dueño real (oomo).
+        val REAL_OWNER_EMAIL_SHA256_SET = setOf(
             "1b397423ec27150c85d54a05c5ec7d9138156bbab614ba973a90d86449b293f8"
         )
 

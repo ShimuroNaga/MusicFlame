@@ -63,6 +63,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
         if (!FriendsRepository.isEnrolled(app)) return
         // Desactivado y sin amigos En línea: no se gasta red en la sincronización periódica (lo pedido a mano sí sincroniza).
         if (!force && FriendsRepository.shouldSkipIdleSync(app)) return
+        if (!FriendsRepository.hasNetwork(app)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

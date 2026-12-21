@@ -219,7 +219,7 @@ internal fun LazyListScope.settingsEspecificacionesSection(
     item { SettingsSectionHeader(style, "Tester") }
 
     item {
-        SettingsRow(style, SettingsRowPos.Only) {
+        SettingsRow(style, SettingsRowPos.First) {
             ListItem(
                 headlineContent = { Text("Tester") },
                 supportingContent = { Text("Naofresita18") },
@@ -239,6 +239,35 @@ internal fun LazyListScope.settingsEspecificacionesSection(
                     )
                 },
                 colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Last) {
+            ListItem(
+                headlineContent = { Text("Tester") },
+                supportingContent = { Text("Brutus StoneClaw") },
+                leadingContent = {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data("https://avatars.githubusercontent.com/u/352221358?v=4")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Avatar de Brutus StoneClaw",
+                        contentScale = ContentScale.Crop,
+                        placeholder = androidx.compose.ui.graphics.painter.ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
+                        error = androidx.compose.ui.graphics.painter.ColorPainter(MaterialTheme.colorScheme.errorContainer),
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                    )
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Mister-Luca")))
+                }
             )
         }
     }

@@ -189,7 +189,7 @@ object FriendsRepository {
         lastSentAt = System.currentTimeMillis()
     }
 
-    private fun hasNetwork(c: Context): Boolean {
+    internal fun hasNetwork(c: Context): Boolean {
         val cm = c.getSystemService(ConnectivityManager::class.java) ?: return true
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
@@ -277,14 +277,24 @@ object FriendsRepository {
         posMs = o.optLong("pos")
     )
 
-    private suspend fun user() = FirebaseAuth.getInstance().let { auth ->
-        auth.currentUser
-            ?: com.music.musicflame.data.runLogged {
-                val token = GoogleSignIn.getLastSignedInAccount(appContext!!)?.idToken ?: return@runLogged null
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user
-            }.getOrNull()
-            ?: auth.signInAnonymously().await().user
-            ?: throw FriendsException("auth")
+    private suspend fun user(): com.google.firebase.auth.FirebaseUser {
+        val auth = FirebaseAuth.getInstance()
+        auth.currentUser?.let { return it }
+        val token = GoogleSignIn.getLastSignedInAccount(appContext!!)?.idToken
+        if (token != null) {
+            try {
+                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user?.let { return it }
+            } catch (e: com.google.firebase.FirebaseNetworkException) {
+                // Sin red no es un error de la app (antes se registraba en Logs como OCULTO x2) y NO se cae a la
+                // sesión anónima: con una red a medias crearía una identidad distinta a la de tu cuenta de Google.
+                throw java.io.IOException("Sin red", e)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                com.music.musicflame.data.AppLog.caught(e)
+            }
+        }
+        return auth.signInAnonymously().await().user ?: throw FriendsException("auth")
     }
 
     private var appContext: Context? = null
@@ -371,7 +381,8 @@ object FriendsRepository {
 
     fun syncInBackground(c: Context) {
         val app = c.applicationContext
-        if (isEnrolled(app)) scope.launch { com.music.musicflame.data.runLogged { sync(app) } }
+        // Sin internet (p. ej. al abrir la app sin datos) no se intenta: solo generaba un FirebaseNetworkException.
+        if (isEnrolled(app) && hasNetwork(app)) scope.launch { com.music.musicflame.data.runLogged { sync(app) } }
     }
 
     suspend fun add(c: Context, code: String) = save(c, call(c, "add", mapOf("code" to code)))

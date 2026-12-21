@@ -53,7 +53,7 @@ data class OnlineUsage(
  *    "settings", así que tampoco entra en Exportar configuración.
  *  - El contador de uso es un SharedPreferences normal aparte; se reinicia solo al cambiar el día UTC.
  *  - Abrir el almacén cifrado puede tardar y puede fallar en algunos equipos: por eso solo se toca desde
- *    hilos de fondo y cualquier fallo se atrapa (mismo patrón que SavingsGoalRepository).
+ *    hilos de fondo y cualquier fallo se atrapa.
  */
 class OnlineAiStore(context: Context) {
     private val appContext = context.applicationContext

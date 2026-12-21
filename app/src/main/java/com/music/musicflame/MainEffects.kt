@@ -2,6 +2,8 @@ package com.music.musicflame
 
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material3.*
@@ -164,8 +166,20 @@ internal fun MainState.MainEffects() {
             totalSongsOnDevice = libSongsNow.count { it.id !in trashedNow }
         }
 
+        // Permiso de Drive pendiente (NeedRemoteConsent): se muestra la pantalla de Google y, si acepta, se reintenta.
+        var driveRetry by remember { mutableIntStateOf(0) }
+        val driveConsentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            if (r.resultCode == android.app.Activity.RESULT_OK) driveRetry++
+        }
+        val pendingConsent by DriveRepository.consentNeeded.collectAsState()
+        LaunchedEffect(pendingConsent) {
+            val intent = pendingConsent ?: return@LaunchedEffect
+            DriveRepository.consentNeeded.value = null
+            try { driveConsentLauncher.launch(intent) } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e) }
+        }
+
         // --- NUEVO: Efecto para cargar los archivos de Drive ---
-        LaunchedEffect(isDriveLinked) {
+        LaunchedEffect(isDriveLinked, driveRetry) {
             if (isDriveLinked) {
                 val account = GoogleSignIn.getLastSignedInAccount(context)
                 if (account != null) {

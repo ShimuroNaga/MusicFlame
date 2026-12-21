@@ -8,6 +8,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -66,6 +67,21 @@ object YoutubeAccountFeed {
         cookies["SAPISID"] ?: cookies["__Secure-3PAPISID"]
 
     fun isLoggedIn(): Boolean = sapisid(cookieMap()) != null
+
+    /**
+     * Escribe la sesión de YouTube del WebView en [file] (formato Netscape, el que lee `yt-dlp --cookies`).
+     * Sirve para el error "Sign in to confirm you're not a bot". null si no hay sesión iniciada.
+     */
+    fun writeNetscapeCookies(file: File): File? {
+        val cookies = cookieMap()
+        if (sapisid(cookies) == null) return null
+        val expiry = System.currentTimeMillis() / 1000 + 180L * 24 * 3600
+        val text = buildString {
+            append("# Netscape HTTP Cookie File\n")
+            cookies.forEach { (name, value) -> append(".youtube.com\tTRUE\t/\tTRUE\t$expiry\t$name\t$value\n") }
+        }
+        return try { file.writeText(text); file } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); null }
+    }
 
     /** Borra las cookies del WebView (cierra la sesión de YouTube/Google dentro de la app). */
     fun logout() {

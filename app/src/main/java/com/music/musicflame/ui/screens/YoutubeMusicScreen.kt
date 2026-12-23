@@ -92,6 +92,7 @@ fun YoutubeMusicScreen(
     val cardRadius = if (LocalUseRoundCorners.current) 16.dp else 0.dp
 
     var query by rememberSaveable { mutableStateOf("") }
+    val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
     var kindIndex by rememberSaveable { mutableStateOf(0) }
     val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
     var results by remember { mutableStateOf<List<Item>>(emptyList()) }
@@ -166,7 +167,7 @@ fun YoutubeMusicScreen(
 
     // Búsqueda con debounce.
     LaunchedEffect(query, kindIndex) {
-        if (query.isBlank()) {
+        if (query.isBlank() || link != null) {
             searching = false; error = null; results = emptyList()
             return@LaunchedEffect
         }
@@ -214,7 +215,7 @@ fun YoutubeMusicScreen(
 
     // Autocompletar (mismo endpoint de sugerencias que la pestaña YouTube).
     LaunchedEffect(query) {
-        if (query.isBlank() || query == pickedSuggestion) {
+        if (query.isBlank() || link != null || query == pickedSuggestion) {
             suggestions = emptyList()
             return@LaunchedEffect
         }
@@ -288,7 +289,7 @@ fun YoutubeMusicScreen(
                         cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = {
-                            rememberSearch(query)
+                            if (link == null) rememberSearch(query)
                             suggestions = emptyList()
                             focusManager.clearFocus()
                         }),
@@ -383,6 +384,8 @@ fun YoutubeMusicScreen(
                 }
             ) {
                 when {
+                    link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
+
                     searching -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
 
                     query.isBlank() && kind == Kind.ALBUM -> {

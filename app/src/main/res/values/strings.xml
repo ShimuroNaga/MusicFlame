@@ -430,7 +430,7 @@
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
     <string name="settings_youtube_sub">Descargas MP3: calidad, carpeta, filtros y metadatos</string>
-    <string name="yt_search_hint">Buscar en YouTube</string>
+    <string name="yt_search_hint">Buscar o pegar video/playlist</string>
     <string name="yt_empty">Escribe para buscar música en YouTube</string>
     <string name="yt_no_results">Sin resultados</string>
     <string name="yt_trending">Tendencias</string>
@@ -479,7 +479,9 @@
     <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga a MP3</string>
     <string name="yt_mode_music">YouTube Music</string>
     <string name="yt_mode_music_desc">Canciones y álbumes con título, artista, álbum y portada oficiales</string>
-    <string name="ytm_search_hint">Buscar en YouTube Music</string>
+    <string name="ytm_search_hint">Buscar o pegar canción/álbum</string>
+    <string name="yt_link_error">No se pudo leer el enlace. Verifica que sea público.</string>
+    <string name="yt_link_download_all">Descargar todo (%1$d)</string>
     <string name="ytm_songs">Canciones</string>
     <string name="ytm_albums">Álbumes</string>
     <string name="ytm_empty">Busca canciones o álbumes para descargarlos en MP3</string>

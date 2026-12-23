@@ -208,6 +208,43 @@ object YoutubeDownloader {
         return "unable to resolve host" in m || "network is unreachable" in m || "no address associated" in m
     }
 
+    class LinkTrack(val videoId: String, val title: String, val artist: String, val durationSec: Long)
+
+    /** Contenido de un enlace. album = nombre de la lista o álbum (null si es un solo video). */
+    class LinkInfo(val album: String?, val coverUrl: String?, val tracks: List<LinkTrack>)
+
+    /** Lee el enlace sin descargar nada. Bloquea: llamar desde Dispatchers.IO. */
+    fun resolveLink(ctx: Context, link: YoutubeLink.Parsed): LinkInfo {
+        ensureInit(ctx)
+        updateYtDlpIfNeeded(ctx)
+        val request = YoutubeDLRequest(link.url).apply {
+            addOption("--flat-playlist")
+            addOption("-J")
+            addOption(if (link.playlist) "--yes-playlist" else "--no-playlist")
+            addOption("--socket-timeout", "20")
+            addOption("--force-ipv4")
+        }
+        val json = org.json.JSONObject(YoutubeDL.getInstance().execute(request).out)
+        val entries = json.optJSONArray("entries")
+        val items = if (entries == null) listOf(json) else (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
+        fun org.json.JSONObject.text(key: String) = if (isNull(key)) "" else optString(key)
+        val tracks = items.mapNotNull { o ->
+            val id = o.text("id")
+            val title = o.text("title")
+            if (id.isEmpty() || title.isEmpty() || title == "[Private video]" || title == "[Deleted video]") return@mapNotNull null
+            val artist = o.text("artist").ifEmpty { o.text("channel").ifEmpty { o.text("uploader") } }
+            LinkTrack(id, title, artist.removeSuffix(" - Topic"), o.optDouble("duration", 0.0).toLong())
+        }.distinctBy { it.videoId }
+        val name = if (entries == null) null else json.text("title")
+        // Solo los álbumes traen portada propia; en una playlist cada canción usa su miniatura.
+        val isAlbum = name?.startsWith("Album - ") == true || "OLAK5uy_" in link.url
+        val thumbs = json.optJSONArray("thumbnails")
+        val cover = if (isAlbum && thumbs != null && thumbs.length() > 0) {
+            thumbs.optJSONObject(thumbs.length() - 1)?.text("url")?.ifEmpty { null }
+        } else null
+        return LinkInfo(name?.removePrefix("Album - "), cover, tracks)
+    }
+
     private fun run(ctx: Context, req: Request) {
         val cfg = YoutubeSettings.get(ctx)
         val id = req.videoId

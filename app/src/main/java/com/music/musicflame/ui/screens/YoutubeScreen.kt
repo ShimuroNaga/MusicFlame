@@ -164,6 +164,7 @@ fun YoutubeScreen(
     val cardRadius = if (LocalUseRoundCorners.current) 16.dp else 0.dp
 
     var query by rememberSaveable { mutableStateOf("") }
+    val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
     var trending by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
     var trendingLoading by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
@@ -291,7 +292,7 @@ fun YoutubeScreen(
 
     // Búsqueda con debounce (no satura la cuota de la API).
     LaunchedEffect(query) {
-        if (query.isBlank()) {
+        if (query.isBlank() || link != null) {
             searching = false; error = null; results = emptyList()
             return@LaunchedEffect
         }
@@ -313,7 +314,7 @@ fun YoutubeScreen(
 
     // Autocompletar: debounce de 300 ms; no se muestra justo después de elegir una sugerencia.
     LaunchedEffect(query) {
-        if (query.isBlank() || query == pickedSuggestion) {
+        if (query.isBlank() || link != null || query == pickedSuggestion) {
             suggestions = emptyList()
             return@LaunchedEffect
         }
@@ -474,6 +475,8 @@ fun YoutubeScreen(
                 }
             ) {
                 when {
+                    link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
+
                     showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
                     error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(error!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))

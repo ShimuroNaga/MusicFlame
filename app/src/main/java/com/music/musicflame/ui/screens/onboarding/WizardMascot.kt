@@ -160,6 +160,7 @@ fun WizardMascot(
         }
     }
 
+    com.music.musicflame.data.TrackAnimation("Mascota del asistente: mascot_breathe")
     val infiniteTransition = rememberInfiniteTransition(label = "mascot_breathe")
     val breatheScale by infiniteTransition.animateFloat(
         initialValue = 1f,

@@ -103,6 +103,7 @@ fun MixScreen(
         com.music.musicflame.data.SongLibraryHolder.ensureLoaded(context)
         val songsById = com.music.musicflame.data.SongLibraryHolder.songs.associateBy { it.id }
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Mix")
             hasAnyStatsRecorded.value = statsRepo.getAllStats().isNotEmpty()
             val top = statsRepo.getTopPlayed(20, minPlayCount = 1)
             val rows = top.mapNotNull { (id, stat) ->
@@ -122,6 +123,7 @@ fun MixScreen(
     val buttonRadius = if (isRounded) 12.dp else 0.dp
     val itemRadius = if (isRounded) 12.dp else 0.dp
 
+    com.music.musicflame.data.TrackAnimation("Mix: rotation")
     val infiniteTransition = rememberInfiniteTransition(label = "rotation")
     val rotation by infiniteTransition.animateFloat(
         initialValue = 0f, targetValue = 360f,

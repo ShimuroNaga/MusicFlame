@@ -829,6 +829,7 @@ private fun AiAvatar(size: Dp, thinking: Boolean) {
         if (thinking) {
             val start = withFrameNanos { it }
             while (true) {
+                com.music.musicflame.data.AnimationTracker.tick("Chat IA")
                 withFrameNanos { now -> phase.floatValue = ((now - start) / 4_800_000_000.0).toFloat() % 1f }
             }
         }
@@ -868,6 +869,7 @@ private fun AiAvatar(size: Dp, thinking: Boolean) {
 
 @Composable
 private fun TypingDots(color: Color) {
+    com.music.musicflame.data.TrackAnimation("Chat IA: dots")
     val t = rememberInfiniteTransition(label = "dots")
     Row(
         Modifier.height(24.dp),

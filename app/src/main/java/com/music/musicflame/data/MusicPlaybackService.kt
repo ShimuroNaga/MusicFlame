@@ -1187,8 +1187,19 @@ class MusicPlaybackService : MediaSessionService() {
 
     private fun createReverbOrNull(sessionId: Int): PresetReverb? {
         if (reverbUnsupported) return null
+        // El fallo también se recuerda entre procesos (el sistema mata y revive la app seguido).
+        // La clave incluye firmware y versión: tras actualizar cualquiera de los dos se vuelve a probar.
+        val prefs = getSharedPreferences("audio_fx_state", MODE_PRIVATE)
+        val stamp = "${android.os.Build.FINGERPRINT}|${packageManager.getPackageInfo(packageName, 0).versionName}"
+        if (prefs.getString("reverb_unsupported", null) == stamp) {
+            reverbUnsupported = true
+            return null
+        }
         val r = tryCreateEffect { PresetReverb(1000, sessionId) }
-        if (r == null) reverbUnsupported = true
+        if (r == null) {
+            reverbUnsupported = true
+            prefs.edit().putString("reverb_unsupported", stamp).apply()
+        }
         return r
     }
 

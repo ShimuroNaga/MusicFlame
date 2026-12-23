@@ -47,6 +47,7 @@ fun WrappedBlobBackground(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    com.music.musicflame.data.TrackAnimation("Fondo de Wrapped: blobs")
     val t by rememberInfiniteTransition(label = "blobs").animateFloat(
         initialValue = 0f,
         targetValue = (2 * Math.PI).toFloat(),

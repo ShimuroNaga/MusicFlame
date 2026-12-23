@@ -636,6 +636,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         var spoke = false
         try {
             while (true) {
+                com.music.musicflame.data.AnimationTracker.tick("Orbe de Jarvis")
                 delay(60)
                 val now = System.currentTimeMillis()
                 val amp = rec.level()
@@ -852,6 +853,7 @@ class VoiceAssistantActivity : ComponentActivity() {
     @Composable
     private fun Orb() {
         val cs = MaterialTheme.colorScheme
+        com.music.musicflame.data.TrackAnimation("Orbe de Jarvis: orb")
         val t = rememberInfiniteTransition(label = "orb")
         val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "spin")
         val breathe by t.animateFloat(0.94f, 1.06f, infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")

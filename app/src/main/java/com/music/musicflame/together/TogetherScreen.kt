@@ -657,6 +657,7 @@ private fun TogetherHero(
     onOpenChat: (() -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(28.dp)
+    com.music.musicflame.data.TrackAnimation("Together: heroRings")
     val t = rememberInfiniteTransition(label = "heroRings")
     val ring1 by t.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -816,6 +817,7 @@ private fun QuickAction(
 /** Píldora de estado con punto que late mientras está conectado/conectando. */
 @Composable
 private fun StatusPill(label: String, color: () -> Color, pulsing: Boolean) {
+    com.music.musicflame.data.TrackAnimation("Together: pill")
     val t = rememberInfiniteTransition(label = "pill")
     val p by t.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -847,6 +849,7 @@ private fun StatusPill(label: String, color: () -> Color, pulsing: Boolean) {
 /** Ecualizador de 4 barras que se mueven (solo se anima la capa gráfica, no recompone). */
 @Composable
 private fun EqualizerBars(color: () -> Color, active: Boolean, modifier: Modifier = Modifier) {
+    com.music.musicflame.data.TrackAnimation("Together: eq")
     val t = rememberInfiniteTransition(label = "eq")
     val durations = listOf(520, 740, 610, 880)
     val heights = durations.mapIndexed { i, d ->

@@ -502,6 +502,7 @@ private fun VinylStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
     LaunchedEffect(a.isPlaying) {
         if (a.isPlaying) {
             while (true) {
+                com.music.musicflame.data.AnimationTracker.tick("Mini player")
                 rotation.animateTo(rotation.value + 360f, tween(8000, easing = LinearEasing))
                 rotation.snapTo(rotation.value % 360f)
             }

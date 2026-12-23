@@ -378,6 +378,7 @@ private fun WordSyncedLineText(
         clockMs = livePositionMs?.invoke() ?: latestBase
         if (!isPlaying) return@LaunchedEffect
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Letras")
             withFrameNanos { }
             clockMs = livePositionMs?.invoke() ?: latestBase
         }

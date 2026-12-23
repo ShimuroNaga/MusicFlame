@@ -298,6 +298,7 @@ private fun AvatarFallback(initials: String) {
 @Composable
 private fun WrappedSwipeHint(page: Int, lastPage: Int, modifier: Modifier = Modifier) {
     if (page >= lastPage) return
+    com.music.musicflame.data.TrackAnimation("Pista de Wrapped: hint")
     val nudge by rememberInfiniteTransition(label = "hint").animateFloat(
         initialValue = 0f, targetValue = 10f,
         animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),

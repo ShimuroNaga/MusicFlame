@@ -50,6 +50,7 @@ fun OnboardingWelcomeStep() {
 
     var language by remember { mutableStateOf(LanguageManager.current(context)) }
 
+    com.music.musicflame.data.TrackAnimation("Flama de bienvenida: welcome_flame")
     val pulse = rememberInfiniteTransition(label = "welcome_flame")
     val flameScale by pulse.animateFloat(
         initialValue = 0.94f,

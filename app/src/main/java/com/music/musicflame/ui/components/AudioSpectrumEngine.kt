@@ -295,6 +295,7 @@ fun rememberAudioSpectrum(
         }
         var lastFrameNanos = 0L
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Espectro de audio")
             if (!isAppInForeground.value) {
                 // App en background: resetea el dt para que no haya salto brusco al volver.
                 lastFrameNanos = 0L

@@ -60,6 +60,7 @@ private val LocalShimmerProgress = compositionLocalOf<State<Float>?> { null }
 
 @Composable
 private fun rememberShimmerProgress(): State<Float> {
+    com.music.musicflame.data.TrackAnimation("Carga (shimmer): shimmer")
     val transition = rememberInfiniteTransition(label = "shimmer")
     return transition.animateFloat(
         initialValue = 0f,

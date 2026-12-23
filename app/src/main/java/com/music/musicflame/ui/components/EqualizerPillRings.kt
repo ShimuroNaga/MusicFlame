@@ -80,6 +80,7 @@ fun RipplesPillEqualizerCanvas(
     LaunchedEffect(Unit) {
         var lastNanos = 0L
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Ondas del botón")
             withFrameNanos { frameNanos ->
                 val dt = if (lastNanos == 0L) 0f else (frameNanos - lastNanos) / 1_000_000_000f
                 lastNanos = frameNanos

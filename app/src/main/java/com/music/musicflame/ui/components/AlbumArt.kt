@@ -304,6 +304,11 @@ private class EmbeddedAlbumArtFetcher(private val filePath: String) : Fetcher {
 internal object SharedAlbumArtImageLoader {
     @Volatile private var instance: ImageLoader? = null
 
+    /** Suelta las carátulas en memoria (sin crear el loader si aún no existe). */
+    fun trimMemory() {
+        instance?.memoryCache?.clear()
+    }
+
     fun get(context: android.content.Context): ImageLoader {
         return instance ?: synchronized(this) {
             instance ?: ImageLoader.Builder(context.applicationContext)

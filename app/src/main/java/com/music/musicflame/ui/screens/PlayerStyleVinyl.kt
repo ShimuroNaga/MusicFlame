@@ -74,6 +74,7 @@ private fun VinylTurntable(p: PlayerStyleParams, modifier: Modifier) {
 private fun VinylDisc(p: PlayerStyleParams, modifier: Modifier) {
     // Giro continuo con rememberInfiniteTransition. En pausa se congela el ángulo (frozen) y al
     // reanudar se continúa desde ahí (resume), así el disco no salta de posición.
+    com.music.musicflame.data.TrackAnimation("Giro del vinilo: vinylSpin")
     val infinite = rememberInfiniteTransition(label = "vinylSpin")
     val spin = infinite.animateFloat(
         initialValue = 0f,

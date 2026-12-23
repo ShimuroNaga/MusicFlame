@@ -62,6 +62,10 @@ object AppHealthMonitor {
     private val screenWindow = ArrayList<Map<String, Long>>()
     private val threadWindow = ArrayList<Map<String, Double>>()
     private val lastThreadTicks = HashMap<Int, Long>()
+    private val animWindow = ArrayList<AnimationTracker.Minute>()
+    private val frameListener = android.view.Window.OnFrameMetricsAvailableListener { _, _, _ ->
+        AnimationTracker.frames.incrementAndGet()
+    }
     private var windowState = ""
     private var lastCpuAlertAt = -ALERT_COOLDOWN_MS
     private var refLevel = -1
@@ -89,8 +93,15 @@ object AppHealthMonitor {
             }
 
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityResumed(activity: android.app.Activity) {}
-            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityResumed(activity: android.app.Activity) {
+                activity.window.addOnFrameMetricsAvailableListener(frameListener, mainHandler)
+            }
+            override fun onActivityPaused(activity: android.app.Activity) {
+                try {
+                    activity.window.removeOnFrameMetricsAvailableListener(frameListener)
+                } catch (_: IllegalArgumentException) {
+                }
+            }
             override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: android.app.Activity) {}
         })
@@ -209,6 +220,22 @@ object AppHealthMonitor {
         }
     }
 
+    /** Animaciones que corrieron en la ventana y cuadros por segundo dibujados. */
+    private fun describeAnimations(): String {
+        val seconds = (animWindow.size * SAMPLE_PERIOD_MS / 1000).coerceAtLeast(1)
+        val ticks = HashMap<String, Long>()
+        val ms = HashMap<String, Long>()
+        for (m in animWindow) {
+            for ((k, v) in m.ticks) ticks[k] = (ticks[k] ?: 0L) + v
+            for ((k, v) in m.liveMs) ms[k] = (ms[k] ?: 0L) + v
+        }
+        val parts = ms.entries.sortedByDescending { it.value }.map { "${it.key} (${fmtDuration(it.value)})" } +
+            ticks.entries.sortedByDescending { it.value }.map { "${it.key} (${it.value / seconds} veces/s)" }
+        val fps = animWindow.sumOf { it.frames } / seconds
+        return "Animaciones en ese lapso: ${parts.joinToString(", ").ifEmpty { "ninguna registrada" }}. " +
+            "Cuadros dibujados: $fps por segundo en promedio."
+    }
+
     private fun threadHint(name: String): String? = when {
         name == "main" -> "interfaz / Compose en el hilo principal"
         name.startsWith("RenderThread") -> "dibujo de pantalla (GPU/HWUI): animaciones, blur, ecualizador"
@@ -293,16 +320,20 @@ object AppHealthMonitor {
         val minuteScreens = ScreenTracker.drainMinute()
         val minuteThreads = sampleThreads(if (lastWallForThreads != 0L) nowWall - lastWallForThreads else 0L)
         lastWallForThreads = nowWall
+        val minuteAnims = AnimationTracker.drainMinute()
         if (state != windowState || pct < 0) {
             cpuWindow.clear()
             screenWindow.clear()
             threadWindow.clear()
+            animWindow.clear()
             windowState = state
         }
         if (pct >= 0) {
             cpuWindow.add(pct)
             screenWindow.add(minuteScreens)
             threadWindow.add(minuteThreads)
+            animWindow.add(minuteAnims)
+            while (animWindow.size > HIGH_CPU_SAMPLES) animWindow.removeAt(0)
             while (cpuWindow.size > HIGH_CPU_SAMPLES) cpuWindow.removeAt(0)
             while (screenWindow.size > HIGH_CPU_SAMPLES) screenWindow.removeAt(0)
             while (threadWindow.size > HIGH_CPU_SAMPLES) threadWindow.removeAt(0)
@@ -317,6 +348,7 @@ object AppHealthMonitor {
                         "Normal: menos de ${limit.toInt()}%.\n" +
                         "Pantallas en ese lapso: ${describeScreens()}. Ahora: ${ScreenTracker.describe()}.\n" +
                         "Hilos que más CPU usaron (% de un núcleo, promedio): ${describeThreads()}.\n" +
+                        "${describeAnimations()}\n" +
                         "Activo ahora: ${describeActive()}.",
                     key = "BATTERY|cpu|$state"
                 )
@@ -370,6 +402,8 @@ object AppHealthMonitor {
             val lastSeen = prefs.getLong("last_exit_ts", 0L)
             val am = app.getSystemService(ActivityManager::class.java) ?: return
             var newest = lastSeen
+            // Algunos equipos (Honor) entregan la misma muerte dos veces con milisegundos de diferencia.
+            val seen = HashSet<String>()
             for (r in am.getHistoricalProcessExitReasons(null, 0, 8)) {
                 if (r.timestamp <= lastSeen) continue
                 newest = maxOf(newest, r.timestamp)
@@ -383,6 +417,7 @@ object AppHealthMonitor {
                     ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "Cerrada porque murió un proceso del que depende"
                     else -> null
                 } ?: continue
+                if (!seen.add("${r.reason}|${r.status}|${r.description}|${r.timestamp / 1000}")) continue
                 val detail = r.description?.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""
                 var trace = ""
                 if (r.reason == ApplicationExitInfo.REASON_ANR) {

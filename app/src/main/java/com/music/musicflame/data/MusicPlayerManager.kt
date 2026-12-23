@@ -549,7 +549,7 @@ class MusicPlayerManager(context: Context) {
             title = metadata.title?.toString() ?: "Desconocido",
             artist = metadata.artist?.toString() ?: "",
             duration = 0L, // La UI usa playerManager.duration en vivo, no este campo
-            path = mediaItem.localConfiguration?.uri?.toString() ?: "",
+            path = mediaItem.localConfiguration?.uri?.let { if (it.scheme == "file") it.path else it.toString() } ?: "",
             // OJO: nunca propagamos metadata.artworkUri acá. Para canciones sin
             // carátula personalizada, buildMediaItem() le pone a esa Uri el
             // esquema "empaquetado" de SongArtLoader (pensado solo para que el
@@ -589,7 +589,7 @@ class MusicPlayerManager(context: Context) {
 
         val builder = MediaItem.Builder()
             .setMediaId(s.id.toString())
-            .setUri(s.path)
+            .setUri(mediaUriFor(s.path))
             .setMediaMetadata(metadata)
         // NUEVO (Highlights): Media3 recorta el ítem solo, así que reproductor, notificación y
         // widgets lo tratan como una canción normal cuya duración es la del fragmento.

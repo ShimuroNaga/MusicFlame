@@ -35,4 +35,15 @@ class MusicFlameApp : Application() {
             { com.music.musicflame.voice.wake.WakeWordService.checkStopped(this) }, 3000L
         )
     }
+
+    // Con la interfaz oculta las carátulas solo ocupan RAM y hacen a la app candidata a que la cierren.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            com.music.musicflame.ui.components.SharedAlbumArtImageLoader.trimMemory()
+        }
+        if (level >= TRIM_MEMORY_BACKGROUND) {
+            com.music.musicflame.data.SongArtLoader.clearCache()
+        }
+    }
 }

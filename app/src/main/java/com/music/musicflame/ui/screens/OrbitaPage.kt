@@ -312,6 +312,7 @@ private fun OrbitaBackground(isVisible: Boolean, accent: Color) {
         if (!isVisible) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Órbita")
             val now = withFrameNanos { it }
             timeSec += (now - last) / 1_000_000_000f
             last = now
@@ -487,6 +488,7 @@ private fun OrbitaSpace(
     }
 
     // Flotación suave de los nodos (cada uno con su fase).
+    com.music.musicflame.data.TrackAnimation("Órbita: orbitaFloat")
     val floatT by rememberInfiniteTransition(label = "orbitaFloat").animateFloat(
         initialValue = 0f, targetValue = 6.2832f,
         animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),

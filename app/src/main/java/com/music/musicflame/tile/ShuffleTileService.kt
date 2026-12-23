@@ -166,7 +166,7 @@ class ShuffleTileService : TileService() {
 
         return MediaItem.Builder()
             .setMediaId(s.id.toString())
-            .setUri(s.path)
+            .setUri(com.music.musicflame.data.mediaUriFor(s.path))
             .setMediaMetadata(metadata)
             .build()
     }

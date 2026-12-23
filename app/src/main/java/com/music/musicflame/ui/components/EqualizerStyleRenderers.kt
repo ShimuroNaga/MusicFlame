@@ -576,6 +576,7 @@ fun ConcentricRipplesEqualizerCanvas(
     LaunchedEffect(Unit) {
         var lastNanos = 0L
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Estilo de ecualizador 1")
             withFrameNanos { frameNanos ->
                 val dt = if (lastNanos == 0L) 0f else (frameNanos - lastNanos) / 1_000_000_000f
                 lastNanos = frameNanos
@@ -753,6 +754,7 @@ fun ConstellationEqualizerCanvas(
         var lastNanos = 0L
         var t = 0f
         while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Estilo de ecualizador 2")
             withFrameNanos { frameNanos ->
                 val dt = if (lastNanos == 0L) 0f else (frameNanos - lastNanos) / 1_000_000_000f
                 lastNanos = frameNanos

@@ -38,6 +38,7 @@ private val ExperimentalYellow = Color(0xFFFFD600)
 /** Título de sección en amarillo que "brilla" (el resplandor late en bucle) + etiqueta "Experimental". */
 @Composable
 internal fun ExperimentalSectionHeader(text: String) {
+    com.music.musicflame.data.TrackAnimation("Brillo de Experimental: experimental_glow")
     val t = rememberInfiniteTransition(label = "experimental_glow")
     val glow by t.animateFloat(
         initialValue = 0.2f, targetValue = 1f,

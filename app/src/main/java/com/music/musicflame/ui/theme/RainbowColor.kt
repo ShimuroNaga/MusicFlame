@@ -56,6 +56,7 @@ fun rememberRainbowPhase(cycleSeconds: Float = RAINBOW_CYCLE_MS / 1000f): State<
         val cycleMs = (cycleSeconds * 1000f).toLong().coerceAtLeast(1000L)
         val start = SystemClock.elapsedRealtime()
         while (isActive) {
+            com.music.musicflame.data.AnimationTracker.tick("Color arcoíris")
             val elapsed = SystemClock.elapsedRealtime() - start
             phase.value = (elapsed % cycleMs).toFloat() / cycleMs * 360f
             delay(RAINBOW_TICK_MS)

@@ -191,6 +191,13 @@ object AppHealthMonitor {
         return parts.ifBlank { ScreenTracker.describe() }
     }
 
+    /** Si AutoMix analizó canciones durante la ventana medida: es la tarea pesada más común sin pantalla. */
+    private fun describeAutomix(): String {
+        val last = com.music.musicflame.audio.AutomixAnalyzer.lastActiveAt
+        val active = last != 0L && SystemClock.elapsedRealtime() - last < HIGH_CPU_SAMPLES * SAMPLE_PERIOD_MS
+        return if (active) "Análisis AutoMix: SÍ en este lapso." else "Análisis AutoMix: no en este lapso."
+    }
+
     /** Componentes en segundo plano que pueden explicar CPU aunque no haya pantalla (música, escucha de voz). */
     private fun describeActive(): String {
         val wake = try { com.music.musicflame.voice.wake.WakeWord.state.value.name } catch (_: Throwable) { "?" }
@@ -346,6 +353,7 @@ object AppHealthMonitor {
                     LogKind.BATTERY, "CPU",
                     "CPU alta sostenida: ${cpuWindow.average().toInt()}% de un núcleo durante $HIGH_CPU_SAMPLES min ($state). " +
                         "Normal: menos de ${limit.toInt()}%.\n" +
+                        "${describeAutomix()}\n" +
                         "Pantallas en ese lapso: ${describeScreens()}. Ahora: ${ScreenTracker.describe()}.\n" +
                         "Hilos que más CPU usaron (% de un núcleo, promedio): ${describeThreads()}.\n" +
                         "${describeAnimations()}\n" +

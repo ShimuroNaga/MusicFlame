@@ -200,6 +200,12 @@ object YoutubeDownloader {
                 "private video" in m || "video has been removed" in m
     }
 
+    /** yt-dlp no pudo resolver el reto de JavaScript de YouTube: repetir lo mismo con espera no lo arregla. */
+    private fun looksJsChallenge(e: Throwable): Boolean {
+        val m = e.message?.lowercase().orEmpty()
+        return "challenge solving failed" in m || "signature solving failed" in m || "no supported javascript runtime" in m
+    }
+
     /** "This video is DRM protected": suele ser un experimento del cliente tv o un video de renta/Premium. */
     private fun looksDrm(e: Throwable): Boolean = "drm protected" in e.message?.lowercase().orEmpty()
 
@@ -255,9 +261,8 @@ object YoutubeDownloader {
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
         try {
-            // Clientes de YouTube que se prueban en orden. yt-dlp reciente pide un runtime de JavaScript (deno)
-            // que en Android no existe: el cliente por defecto suele fallar con "PO Token" o "Sign in to
-            // confirm you're not a bot". "android_vr" y "tv_simply" no lo necesitan, así que van de respaldo.
+            // Clientes de YouTube que se prueban en orden. youtubedl-android (0.18.1+) trae QuickJS y lo pasa solo
+            // con --js-runtimes para resolver los retos de JavaScript; los demás clientes quedan de respaldo.
             // Orden pensado para el experimento SABR de YouTube: los clientes web/mweb a veces solo ofrecen SABR
             // (yt-dlp no puede bajarlo), así que van al final; android_vr, tv y web_embedded siguen dando URLs normales.
             val clients = listOf<String?>(null, "android_vr", "tv", "tv_simply", "web_embedded", "ios", "web_safari")
@@ -293,6 +298,7 @@ object YoutubeDownloader {
             fun tryClients(cookies: File? = null): Exception? {
                 var last: Exception? = null
                 var unavailableHits = 0
+                var jsHits = 0
                 // Con sesión (cookies) android_vr/ios no las usan: se prueban solo los clientes que sí.
                 val list = if (cookies != null) listOf<String?>(null, "tv", "web_safari", "mweb", "web_embedded") else clients
                 for (client in list) {
@@ -311,6 +317,8 @@ object YoutubeDownloader {
                         // de verdad no está disponible: no se siguen probando los demás.
                         // Igual con DRM: si 2 clientes lo reportan, no se gastan los demás (CPU/batería).
                         if ((looksUnavailable(e) || looksDrm(e)) && ++unavailableHits >= 2) break
+                        // Tres clientes con el reto de JavaScript sin resolver: los siguientes no lo van a arreglar.
+                        if (looksJsChallenge(e) && ++jsHits >= 3) break
                     }
                 }
                 return last
@@ -335,7 +343,7 @@ object YoutubeDownloader {
             }
             // Resets de conexión / 429: espera con backoff y reintenta hasta 2 veces más.
             var attempt = 0
-            while (failure != null && !looksOffline(failure) && !looksSabr(failure) && (looksTransient(failure) || looksBlocked(failure)) && attempt < 2) {
+            while (failure != null && !looksOffline(failure) && !looksSabr(failure) && !looksJsChallenge(failure) && (looksTransient(failure) || looksBlocked(failure)) && attempt < 2) {
                 attempt++
                 val backoff = 6_000L * attempt + (0..2_000).random()
                 Log.i(TAG, "Fallo transitorio, reintento $attempt en ${backoff}ms")

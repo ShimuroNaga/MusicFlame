@@ -115,6 +115,10 @@ object AutomixAnalyzer {
 
     private val mutex = Mutex()
 
+    /** Última vez (elapsedRealtime) que un análisis avanzó; 0 = ninguno en este proceso. Lo lee el monitor de CPU. */
+    @Volatile var lastActiveAt = 0L
+        private set
+
     /** Motivo por el que el último análisis no dio datos (para mostrarlo en Ajustes). */
     @Volatile private var failReason = ""
     private var backend: OrtBeatThisBackend? = null // protegido por [mutex]
@@ -146,6 +150,7 @@ object AutomixAnalyzer {
                 val cancel: () -> Unit = {
                     job?.ensureActive()
                     val now = SystemClock.elapsedRealtime()
+                    lastActiveAt = now
                     if (now - lastEnabledCheck >= ENABLED_CHECK_INTERVAL_MS) {
                         lastEnabledCheck = now
                         if (!store.getBoolean(PREF_ENABLED, false)) throw CancellationException("AutoMix desactivado")

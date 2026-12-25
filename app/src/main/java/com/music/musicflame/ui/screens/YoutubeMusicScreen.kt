@@ -840,7 +840,6 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
     var album by remember {
         mutableStateOf(single?.album?.ifBlank { null } ?: albumTarget?.album?.title ?: fallbackAlbum)
     }
-    var quality by remember { mutableStateOf(cfg.quality) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -849,12 +848,6 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (albumTarget != null) {
                     Text(stringResource(R.string.ytm_album_tracks, albumTarget.tracks.size), fontSize = 13.sp)
-                }
-                Text(stringResource(R.string.yt_dl_quality), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YoutubeSettings.QUALITIES.forEach { q ->
-                        FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text("$q kbps") })
-                    }
                 }
                 if (single != null) {
                     OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.yt_dl_field_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -873,7 +866,7 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
                     } else {
                         YoutubeDownloader.enqueue(
                             context,
-                            YoutubeDownloader.Request(id, title.ifBlank { single.title }, artist, album, quality, single.coverHd)
+                            YoutubeDownloader.Request(id, title.ifBlank { single.title }, artist, album, single.coverHd)
                         )
                         onDismiss()
                     }
@@ -885,7 +878,7 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
                         if (YoutubeDownloader.isBusy(id)) return@forEach
                         YoutubeDownloader.enqueue(
                             context,
-                            YoutubeDownloader.Request(id, t.title, artist, album, quality, t.coverHd)
+                            YoutubeDownloader.Request(id, t.title, artist, album, t.coverHd)
                         )
                         started++
                     }

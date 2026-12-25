@@ -10,9 +10,9 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
 import com.music.musicflame.api.AppHttp
-import com.yausername.ffmpeg.FFmpeg
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
+import com.chaquo.python.PyObject
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,9 +28,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Descarga de audio MP3 desde YouTube con yt-dlp (youtubedl-android, fork de JunkFood02).
+ * Descarga de audio M4A desde YouTube con yt-dlp (vía Chaquopy) y QuickJS.
  *
- * Flujo: yt-dlp baja y convierte a MP3 en la caché -> se etiquetan título/artista/álbum/carátula con
+ * Flujo: yt-dlp baja el M4A a la caché y se reempaqueta -> se etiquetan título/artista/álbum/carátula con
  * jaudiotagger según Ajustes > YouTube -> se copia al destino (Música/<carpeta> vía MediaStore, o la
  * carpeta personalizada elegida con el selector del sistema). De una en una, en segundo plano.
  */
@@ -56,7 +56,6 @@ object YoutubeDownloader {
         val title: String,
         val artist: String,
         val album: String,
-        val quality: Int,
         /** Carátula propia (YouTube Music: portada del álbum). Si es null se usa la miniatura del video. */
         val coverUrl: String? = null
     )
@@ -128,15 +127,22 @@ object YoutubeDownloader {
         if (initialized) return
         synchronized(initLock) {
             if (initialized) return
-            YoutubeDL.getInstance().init(ctx)
-            FFmpeg.getInstance().init(ctx)
+            if (!Python.isStarted()) Python.start(AndroidPlatform(ctx))
+            py().callAttr("activate", updateDir(ctx))
             initialized = true
         }
     }
 
+    private fun py(): PyObject = Python.getInstance().getModule("mf_ytdl")
+    private fun updateDir(ctx: Context) = File(ctx.filesDir, "ytdlp").absolutePath
+    private fun qjs(ctx: Context) = File(ctx.applicationInfo.nativeLibraryDir, "libqjs.so").absolutePath
+
+    /** La llama Python durante la descarga (ver proguard-rules.pro). */
+    fun interface ProgressListener { fun onProgress(fraction: Float) }
+
     /**
      * YouTube rompe yt-dlp seguido: se actualiza una vez por proceso, y como mucho una vez cada 24 h.
-     * Canal NIGHTLY: los arreglos para YouTube salen ahí días antes que en STABLE.
+     * Se baja la última versión estable de PyPI.
      */
     private fun updateYtDlpIfNeeded(ctx: Context) {
         if (updateTried) return
@@ -160,7 +166,7 @@ object YoutubeDownloader {
     }
 
     private fun updateYtDlp(ctx: Context, prefs: android.content.SharedPreferences, now: Long): Boolean = try {
-        YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.NIGHTLY)
+        py().callAttr("update", updateDir(ctx))
         prefs.edit().putLong("ytdlp_updated_at", now).apply()
         true
     } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
@@ -244,21 +250,15 @@ object YoutubeDownloader {
         // Un solo video: título y canal en ~1 s, sin arrancar yt-dlp. La descarga sigue usando yt-dlp.
         if (!link.playlist) quickVideoInfo(link.url)?.let { return it }
         ensureInit(ctx)
-        val request = YoutubeDLRequest(link.url).apply {
-            addOption("--flat-playlist")
-            addOption("-J")
-            addOption(if (link.playlist) "--yes-playlist" else "--no-playlist")
-            addOption("--socket-timeout", "20")
-            addOption("--force-ipv4")
-        }
+        fun read() = py().callAttr("info", link.url, qjs(ctx), link.playlist).toString()
         // La actualización de yt-dlp (descarga lenta) solo se hace si la lectura falla.
         val out = try {
-            YoutubeDL.getInstance().execute(request).out
+            read()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!forceUpdateYtDlp(ctx)) throw e
-            YoutubeDL.getInstance().execute(request).out
+            read()
         }
         val json = org.json.JSONObject(out)
         val entries = json.optJSONArray("entries")
@@ -291,38 +291,23 @@ object YoutubeDownloader {
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
         try {
-            // Clientes de YouTube que se prueban en orden. youtubedl-android (0.18.1+) trae QuickJS y lo pasa solo
-            // con --js-runtimes para resolver los retos de JavaScript; los demás clientes quedan de respaldo.
+            // Clientes de YouTube que se prueban en orden. QuickJS (libqjs.so) resuelve los retos de JavaScript; los demás clientes quedan de respaldo.
             // Orden pensado para el experimento SABR de YouTube: los clientes web/mweb a veces solo ofrecen SABR
             // (yt-dlp no puede bajarlo), así que van al final; android_vr, tv y web_embedded siguen dando URLs normales.
             val clients = listOf<String?>(null, "android_vr", "tv", "tv_simply", "web_embedded", "ios", "web_safari")
-            fun buildRequest(client: String?, cookies: File?) = YoutubeDLRequest("https://www.youtube.com/watch?v=$id").apply {
-                if (client != null) addOption("--extractor-args", "youtube:player_client=$client")
-                if (cookies != null) addOption("--cookies", cookies.absolutePath)
-                addOption("-x")
-                addOption("--audio-format", "mp3")
-                addOption("--audio-quality", "${req.quality}K")
-                addOption("--no-playlist")
-                addOption("--no-mtime")
-                // Errno 104 / resets: reintentos internos, timeout y IPv4 (el IPv6 móvil suele cortarse).
-                addOption("--retries", "5")
-                addOption("--fragment-retries", "5")
-                addOption("--extractor-retries", "3")
-                addOption("--socket-timeout", "20")
-                addOption("--force-ipv4")
-                addOption("--sleep-requests", "1")
-                if (cfg.maxMinutes > 0) addOption("--match-filter", "duration<=${cfg.maxMinutes * 60}")
-                addOption("-o", "${work.absolutePath}/audio.%(ext)s")
-            }
             var lastUi = 0L
-            fun exec(r: YoutubeDLRequest) {
-                YoutubeDL.getInstance().execute(r, id) { progress, _, _ ->
+            fun exec(client: String?, cookies: File?) {
+                val listener = object : ProgressListener {
+                    override fun onProgress(fraction: Float) {
                     val now = SystemClock.elapsedRealtime()
-                    if (now - lastUi < 250L) return@execute
-                    lastUi = now
-                    val p = (progress / 100f).coerceIn(0f, 1f)
-                    set(id) { it.copy(phase = if (p >= 0.999f) Phase.CONVERTING else Phase.DOWNLOADING, progress = p) }
+                    if (now - lastUi >= 250L) {
+                        lastUi = now
+                        set(id) { it.copy(phase = Phase.DOWNLOADING, progress = fraction.coerceIn(0f, 1f)) }
+                    }
+                    }
                 }
+                py().callAttr("download", "https://www.youtube.com/watch?v=$id", "${work.absolutePath}/source.%(ext)s",
+                    qjs(ctx), client, cookies?.absolutePath, cfg.maxMinutes, listener)
             }
             /** Prueba cada cliente hasta que uno funcione. null = descargó; si no, el error del último intento. */
             fun tryClients(cookies: File? = null): Exception? {
@@ -334,7 +319,7 @@ object YoutubeDownloader {
                 for (client in list) {
                     try {
                         set(id) { it.copy(phase = Phase.PREPARING, progress = 0f) }
-                        exec(buildRequest(client, cookies))
+                        exec(client, cookies)
                         Log.i(TAG, "Descarga lista con cliente ${client ?: "por defecto"}")
                         return null
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -385,25 +370,57 @@ object YoutubeDownloader {
             lastFinishedAt = System.currentTimeMillis()
             if (failure != null) throw failure
 
-            val mp3 = File(work, "audio.mp3")
-            if (!mp3.exists() || mp3.length() == 0L) {
+            val source = File(work, "source.m4a")
+            if (!source.exists() || source.length() == 0L) {
                 throw IllegalStateException(
                     if (cfg.maxMinutes > 0) "Sin archivo (¿supera ${cfg.maxMinutes} min o no está disponible?)"
                     else "Sin archivo de salida"
                 )
             }
 
-            set(id) { it.copy(phase = Phase.SAVING, progress = 1f) }
-            tag(mp3, req, cfg)
+            set(id) { it.copy(phase = Phase.CONVERTING, progress = 1f) }
+            val audio = File(work, "audio.m4a")
+            remux(source, audio)
+
+            set(id) { it.copy(phase = Phase.SAVING) }
+            tag(audio, req, cfg)
 
             val safe = "${req.artist} - ${req.title}".trim(' ', '-').ifBlank { id }
                 .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
-            val saved = save(ctx, mp3, "$safe.mp3", cfg)
+            val saved = save(ctx, audio, "$safe.m4a", cfg)
             YoutubeDownloads.record(ctx, id, saved.uri)
             set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = saved.label) }
         } finally {
             lastFinishedAt = System.currentTimeMillis()
             work.deleteRecursively()
+        }
+    }
+
+    /** El M4A de YouTube viene fragmentado (DASH): se reempaqueta sin recodificar para poder etiquetarlo. */
+    private fun remux(src: File, dst: File) {
+        val extractor = android.media.MediaExtractor()
+        val muxer = android.media.MediaMuxer(dst.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        try {
+            extractor.setDataSource(src.absolutePath)
+            val format = extractor.getTrackFormat(0)
+            extractor.selectTrack(0)
+            val track = muxer.addTrack(format)
+            muxer.start()
+            val buffer = java.nio.ByteBuffer.allocate(1 shl 20)
+            val info = android.media.MediaCodec.BufferInfo()
+            while (true) {
+                val size = extractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                val flags = if (extractor.sampleFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0)
+                    android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                info.set(0, size, extractor.sampleTime, flags)
+                muxer.writeSampleData(track, buffer, info)
+                extractor.advance()
+            }
+            muxer.stop()
+        } finally {
+            extractor.release()
+            muxer.release()
         }
     }
 
@@ -429,7 +446,7 @@ object YoutubeDownloader {
             }
             audio.commit()
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-            // Sin etiquetas el MP3 sigue siendo válido: se guarda igual.
+            // Sin etiquetas el M4A sigue siendo válido: se guarda igual.
             Log.w(TAG, "No se pudieron escribir las etiquetas", e)
         }
     }
@@ -474,7 +491,7 @@ object YoutubeDownloader {
         val tree = cfg.treeUri?.let { Uri.parse(it) }
         if (tree != null) {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mpeg", displayName)
+            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mp4", displayName)
                 ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
             resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
@@ -484,7 +501,7 @@ object YoutubeDownloader {
         val folder = normalizeFolder(cfg.folderName)
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
             put(MediaStore.Audio.Media.RELATIVE_PATH, if (folder.isEmpty()) "Music" else "Music/$folder")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
@@ -530,7 +547,7 @@ object YoutubeDownloader {
             if (rel.isBlank()) return
             val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
             val path = "$root/$rel"
-            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mpeg"), null)
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mp4"), null)
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo indexar la canción en la carpeta elegida", e)
         }

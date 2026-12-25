@@ -12,8 +12,6 @@ import androidx.compose.runtime.setValue
  */
 class YoutubeSettings private constructor(private val prefs: SharedPreferences) {
 
-    var quality by mutableStateOf(prefs.getInt(K_QUALITY, 192).let { if (it in QUALITIES) it else 192 })
-        private set
     var folderName by mutableStateOf(prefs.getString(K_FOLDER, DEFAULT_FOLDER) ?: DEFAULT_FOLDER)
         private set
     var treeUri by mutableStateOf(prefs.getString(K_TREE, null))
@@ -38,7 +36,6 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
     var mode by mutableStateOf(prefs.getString(K_MODE, MODE_VIDEO).let { if (it == MODE_MUSIC) MODE_MUSIC else MODE_VIDEO })
         private set
 
-    fun updateQuality(v: Int) { quality = v; prefs.edit().putInt(K_QUALITY, v).apply() }
     fun updateFolderName(v: String) {
         folderName = v
         prefs.edit().putString(K_FOLDER, v).apply()
@@ -72,9 +69,7 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
     }
 
     companion object {
-        val QUALITIES = listOf(128, 192, 320)
         const val DEFAULT_FOLDER = "MusicFlame"
-        private const val K_QUALITY = "quality"
         private const val K_FOLDER = "folder"
         private const val K_TREE = "tree"
         private const val K_EXCLUDE = "exclude"

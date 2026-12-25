@@ -29,6 +29,11 @@ jobs:
       - name: Aceptar licencias del SDK de Android
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      - name: Instalar Python 3.11 (Chaquopy)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Preparar Gradle (con caché)
         uses: gradle/actions/setup-gradle@v4
 

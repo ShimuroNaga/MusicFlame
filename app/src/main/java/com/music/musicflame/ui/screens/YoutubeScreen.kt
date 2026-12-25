@@ -845,19 +845,12 @@ private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
     var title by remember { mutableStateOf(cleanTitle(video.title)) }
     var artist by remember { mutableStateOf(cleanChannel(video.channel)) }
     var album by remember { mutableStateOf(cfg.defaultAlbum.ifBlank { "YouTube" }) }
-    var quality by remember { mutableStateOf(cfg.quality) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.yt_dl_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.yt_dl_quality), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YoutubeSettings.QUALITIES.forEach { q ->
-                        FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text("$q kbps") })
-                    }
-                }
                 OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.yt_dl_field_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(artist, { artist = it }, label = { Text(stringResource(R.string.yt_dl_field_artist)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(album, { album = it }, label = { Text(stringResource(R.string.yt_dl_field_album)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -871,7 +864,7 @@ private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
                 } else {
                     YoutubeDownloader.enqueue(
                         context,
-                        YoutubeDownloader.Request(video.videoId, title.ifBlank { video.title }, artist, album, quality)
+                        YoutubeDownloader.Request(video.videoId, title.ifBlank { video.title }, artist, album)
                     )
                     onDismiss()
                 }

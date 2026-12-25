@@ -187,13 +187,10 @@
 }
 
 # =============================================================================
-# 21. YOUTUBE (descarga MP3) — youtubedl-android (yt-dlp + ffmpeg)
-#     Usa reflexión/JSON (Jackson) y procesos nativos: no ofuscar ni recortar la librería.
+# 21. YOUTUBE (descarga M4A) — Python llama a ProgressListener.onProgress por nombre
 # =============================================================================
--keep class com.yausername.** { *; }
--keep class com.fasterxml.jackson.** { *; }
--dontwarn com.yausername.**
--dontwarn com.fasterxml.jackson.**
+-keep class com.music.musicflame.data.YoutubeDownloader$ProgressListener { *; }
+-keepclassmembers class * implements com.music.musicflame.data.YoutubeDownloader$ProgressListener { *; }
 -dontwarn org.apache.commons.compress.**
 -dontwarn org.tukaani.xz.**
 

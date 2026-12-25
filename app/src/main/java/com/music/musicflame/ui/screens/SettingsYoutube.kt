@@ -44,16 +44,6 @@ internal fun LazyListScope.settingsYoutubeSection(style: SettingsStyle) {
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-                // ---- Calidad por defecto ----
-                Text(stringResource(R.string.set_yt_quality_default), fontWeight = FontWeight.SemiBold, color = style.highEmphasis)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    YoutubeSettings.QUALITIES.forEach { q ->
-                        FilterChip(selected = cfg.quality == q, onClick = { cfg.updateQuality(q) }, label = { Text("$q kbps") })
-                    }
-                }
-
-                HorizontalDivider(color = style.dividerColor)
-
                 // ---- Destino ----
                 Text(stringResource(R.string.set_yt_destination), fontWeight = FontWeight.SemiBold, color = style.highEmphasis)
                 OutlinedTextField(

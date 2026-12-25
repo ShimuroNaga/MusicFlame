@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     id("com.google.gms.google-services")
     id("com.google.devtools.ksp")
+    id("com.chaquo.python")
 }
 
 // Cargamos local.properties una sola vez para reutilizarlo en varios lugares
@@ -37,12 +38,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // Chaquopy exige los ABI aquí (con -PabiSplits=true van en cada flavor). Python 3.11 es el último con armeabi-v7a.
+        if (!abiSplits) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        externalNativeBuild { cmake { targets("qjs_exe") } }
+
         buildConfigField("String", "YOUTUBE_API_KEY", "\"${localProperties.getProperty("YOUTUBE_API_KEY", "")}\"")
         // Supabase Storage ("En compañía"): se leen de local.properties para no subirlos a GitHub
         buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY", "")}\"")
 
     }
+
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
 
     signingConfigs {
         create("release") {
@@ -58,7 +65,7 @@ android {
 
     // Movido fuera de signingConfigs: aquí es su lugar correcto
     packaging {
-        // youtubedl-android (yt-dlp + Python + ffmpeg) ejecuta binarios empaquetados como .so:
+        // QuickJS es un ejecutable empaquetado como libqjs.so:
         // necesita que se extraigan al instalar (junto con android:extractNativeLibs="true" en el manifest).
         jniLibs { useLegacyPackaging = true }
         resources {
@@ -88,24 +95,17 @@ android {
             )
             // --- CAMBIADO: antes usaba signingConfigs.getByName("debug") ---
             signingConfig = signingConfigs.getByName("release")
-
-            // Solo en el APK release: se empaquetan las librerías nativas para teléfonos (64 y 32 bits) y se
-            // dejan fuera x86/x86_64 (solo emuladores y algunas tablets Intel). Antes iban las 4 arquitecturas.
-            // El debug conserva todas para que el emulador siga funcionando.
-            // (Con -PabiSplits=true no se usa: los splits de abajo ya se encargan de las arquitecturas.)
-            if (!abiSplits) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
 
     // APK por arquitectura (opcional): ./gradlew assembleRelease -PabiSplits=true
-    // Genera MusicFlame-arm64-v8a.apk y MusicFlame-armeabi-v7a.apk (cada uno trae solo sus librerías nativas, ONNX
-    // y LiteRT-LM pesan bastante) y deja el universal MusicFlame.apk. Sin la bandera todo sigue como antes.
-    splits {
-        abi {
-            isEnable = abiSplits
-            reset()
-            include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = true
+    // Chaquopy no es compatible con splits.abi, así que se usa un flavor por arquitectura más el universal.
+    if (abiSplits) {
+        flavorDimensions += "abi"
+        productFlavors {
+            create("universal") { dimension = "abi"; ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } }
+            create("arm64") { dimension = "abi"; ndk { abiFilters += "arm64-v8a" } }
+            create("armv7") { dimension = "abi"; ndk { abiFilters += "armeabi-v7a" } }
         }
     }
 
@@ -128,6 +128,18 @@ android {
     }
 }
 
+// Descarga de audio: yt-dlp + yt-dlp-ejs (Unlicense). --no-deps evita dependencias GPL opcionales.
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        pip {
+            options("--no-deps")
+            install("yt-dlp==2026.12.6")
+            install("yt-dlp-ejs==0.9.0")
+        }
+    }
+}
+
 // Room exporta el esquema de la base a app/schemas/ (súbelo a git: sirve para escribir y probar migraciones).
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -135,23 +147,16 @@ ksp {
 
 androidComponents {
     onVariants { variant ->
+        val suffix = when (variant.flavorName) {
+            "arm64" -> "-arm64-v8a"
+            "armv7" -> "-armeabi-v7a"
+            else -> ""
+        }
         variant.outputs.forEach { output ->
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                val abi = output.filters
-                    .firstOrNull { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }
-                    ?.identifier
-                output.outputFileName.set(if (abi != null) "MusicFlame-$abi.apk" else "MusicFlame.apk")
+                output.outputFileName.set("MusicFlame$suffix.apk")
             }
         }
-    }
-}
-
-// Reportes de estabilidad de Compose (solo se generan si pides: ./gradlew assembleRelease -PcomposeReports=true).
-// Salen en app/build/compose_compiler/*.txt (classes.txt = estabilidad de clases, composables.txt = skippable o no).
-if (project.findProperty("composeReports") == "true") {
-    composeCompiler {
-        reportsDestination = layout.buildDirectory.dir("compose_compiler")
-        metricsDestination = layout.buildDirectory.dir("compose_compiler")
     }
 }
 
@@ -188,10 +193,6 @@ dependencies {
     // OJO: BeatWeave trae onnxruntime-android 1.22.0, así que Gradle subirá la 1.20.0 de arriba a 1.22.0.
     implementation("io.github.adrielggmotion.beatweave:analysis:0.10.0")
     implementation("io.github.adrielggmotion.beatweave:learned-beats:0.10.0")
-    // Descarga de audio de YouTube a MP3 (pestaña YouTube): yt-dlp + ffmpeg. Fork mantenido de JunkFood02 (Seal).
-    // Suma ~30-50 MB al APK universal (Python + ffmpeg); con -PabiSplits=true o el AAB se reparte por arquitectura.
-    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
-    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
     implementation("androidx.media3:media3-session:1.3.1")

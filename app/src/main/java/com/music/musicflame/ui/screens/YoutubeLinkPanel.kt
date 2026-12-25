@@ -33,7 +33,6 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
     val context = LocalContext.current
     val textColor = if (hasBackgroundImage) Color.White else LocalAppTextColor.current
     val cfg = remember { YoutubeSettings.get(context) }
-    var quality by remember { mutableStateOf(cfg.quality) }
     var retry by remember { mutableStateOf(0) }
     var info by remember(link.url) { mutableStateOf<YoutubeDownloader.LinkInfo?>(null) }
     var failed by remember(link.url) { mutableStateOf(false) }
@@ -59,7 +58,7 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
         val album = data.album ?: cfg.defaultAlbum.ifBlank { "YouTube" }
         YoutubeDownloader.enqueue(
             context,
-            YoutubeDownloader.Request(track.videoId, track.title, track.artist, album, quality, data.coverUrl)
+            YoutubeDownloader.Request(track.videoId, track.title, track.artist, album, data.coverUrl)
         )
         return true
     }
@@ -85,11 +84,6 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
             item {
                 Column {
                     data.album?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = textColor) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        YoutubeSettings.QUALITIES.forEach { q ->
-                            FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text("$q kbps") })
-                        }
-                    }
                     if (data.tracks.size > 1) {
                         Button(
                             onClick = {

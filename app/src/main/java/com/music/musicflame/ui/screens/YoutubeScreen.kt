@@ -387,6 +387,7 @@ fun YoutubeScreen(
                         )
                     }
                 }
+                YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
                 Box {
                     IconButton(
                         onClick = { if (loggedIn) accountMenu = true else showLogin = true },

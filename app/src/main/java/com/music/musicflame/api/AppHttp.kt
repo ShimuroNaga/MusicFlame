@@ -78,6 +78,13 @@ object AppHttp {
         override fun intercept(chain: Interceptor.Chain): Response {
             val req = chain.request()
             val resp = chain.proceed(req)
+            // Registra QUÉ petición de YouTube dio 404 (sin la API key ni tokens).
+            if (resp.code == 404 && req.url.host == YT_HOST) {
+                val info = listOf("chart", "videoCategoryId", "playlistId", "channelId", "id")
+                    .mapNotNull { n -> req.url.queryParameter(n)?.let { "$n=$it" } }
+                    .joinToString(" ")
+                com.music.musicflame.data.AppLog.error("YOUTUBE_404", "${req.url.encodedPath} $info")
+            }
             if (req.method != "GET" || !resp.isSuccessful || req.header("Authorization") != null) return resp
             if (req.url.host != YT_HOST) return resp
             val path = req.url.encodedPath

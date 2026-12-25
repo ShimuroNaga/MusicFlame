@@ -115,6 +115,11 @@ object AutomixAnalyzer {
 
     private val mutex = Mutex()
 
+    /** Canciones cuyo último fallo fue temporal del códec: no se marcan como UNUSABLE. */
+    private val retryable: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun canRetry(filePath: String): Boolean = filePath in retryable
+
     /** Última vez (elapsedRealtime) que un análisis avanzó; 0 = ninguno en este proceso. Lo lee el monitor de CPU. */
     @Volatile var lastActiveAt = 0L
         private set
@@ -130,6 +135,7 @@ object AutomixAnalyzer {
      * se pudo decodificar, BeatWeave falló o la confianza es menor a 0.5.
      */
     suspend fun analyze(filePath: String, context: Context): AutomixData? {
+        retryable.remove(filePath)
         if (!isLocalFile(filePath)) return null
         val modelFile = AutomixModelManager.ensureModel(context.applicationContext)
         if (modelFile == null) {
@@ -177,6 +183,13 @@ object AutomixAnalyzer {
                 result
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: MediaCodec.CodecException) {
+                currentCoroutineContext().ensureActive()
+                if (e.isTransient || e.isRecoverable) retryable.add(filePath)
+                // diagnosticInfo dice qué códec falló y por qué: queda en Logs.
+                com.music.musicflame.data.AppLog.error(TAG, "Códec: ${e.diagnosticInfo}", e)
+                AutomixStatus.set("Error de códec: ${File(filePath).name}")
+                null
             } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 // BeatWeave puede envolver la excepción de cancelación en otra: si la coroutine se
                 // canceló, se propaga la cancelación y NO se cuenta como un fallo del archivo.
@@ -891,7 +904,7 @@ object AutomixLibraryAnalysis {
                         repo.set(path, data)
                     } else if (AutomixModelManager.isReady(appContext)) {
                         failCount++
-                        repo.set(path, AutomixData.UNUSABLE)
+                        if (!AutomixAnalyzer.canRetry(path)) repo.set(path, AutomixData.UNUSABLE)
                     } else {
                         return@launch // sin modelo (sin red): no tiene sentido seguir
                     }

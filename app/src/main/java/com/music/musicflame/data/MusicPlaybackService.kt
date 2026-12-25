@@ -586,7 +586,7 @@ class MusicPlaybackService : MediaSessionService() {
                 when {
                     data != null -> automixCacheRepo.set(path, data)
                     // Falló con el modelo ya disponible: se anota para no reintentar en cada reproducción.
-                    AutomixModelManager.isReady(applicationContext) -> automixCacheRepo.set(path, AutomixData.UNUSABLE)
+                    AutomixModelManager.isReady(applicationContext) && !AutomixAnalyzer.canRetry(path) -> automixCacheRepo.set(path, AutomixData.UNUSABLE)
                 }
                 publishAutomixDiag(currentPath, nextPath)
             }

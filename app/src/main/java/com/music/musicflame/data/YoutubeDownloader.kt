@@ -28,9 +28,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Descarga de audio M4A desde YouTube con yt-dlp (vía Chaquopy) y QuickJS.
+ * Descarga de audio MP3 desde YouTube con yt-dlp (vía Chaquopy) y QuickJS.
  *
- * Flujo: yt-dlp baja el M4A a la caché y se reempaqueta -> se etiquetan título/artista/álbum/carátula con
+ * Flujo: yt-dlp baja el M4A a la caché y se convierte a MP3 (Mp3Encoder, LAME) -> se etiquetan título/artista/álbum/carátula con
  * jaudiotagger según Ajustes > YouTube -> se copia al destino (Música/<carpeta> vía MediaStore, o la
  * carpeta personalizada elegida con el selector del sistema). De una en una, en segundo plano.
  */
@@ -378,49 +378,28 @@ object YoutubeDownloader {
                 )
             }
 
-            set(id) { it.copy(phase = Phase.CONVERTING, progress = 1f) }
-            val audio = File(work, "audio.m4a")
-            remux(source, audio)
+            set(id) { it.copy(phase = Phase.CONVERTING, progress = 0f) }
+            val audio = File(work, "audio.mp3")
+            var lastPct = -1
+            com.music.musicflame.audio.Mp3Encoder.convert(source, audio) { f ->
+                val pct = (f * 100).toInt()
+                if (pct != lastPct) {
+                    lastPct = pct
+                    set(id) { it.copy(progress = f) }
+                }
+            }
 
-            set(id) { it.copy(phase = Phase.SAVING) }
+            set(id) { it.copy(phase = Phase.SAVING, progress = 1f) }
             tag(audio, req, cfg)
 
             val safe = "${req.artist} - ${req.title}".trim(' ', '-').ifBlank { id }
                 .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
-            val saved = save(ctx, audio, "$safe.m4a", cfg)
+            val saved = save(ctx, audio, "$safe.mp3", cfg)
             YoutubeDownloads.record(ctx, id, saved.uri)
             set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = saved.label) }
         } finally {
             lastFinishedAt = System.currentTimeMillis()
             work.deleteRecursively()
-        }
-    }
-
-    /** El M4A de YouTube viene fragmentado (DASH): se reempaqueta sin recodificar para poder etiquetarlo. */
-    private fun remux(src: File, dst: File) {
-        val extractor = android.media.MediaExtractor()
-        val muxer = android.media.MediaMuxer(dst.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        try {
-            extractor.setDataSource(src.absolutePath)
-            val format = extractor.getTrackFormat(0)
-            extractor.selectTrack(0)
-            val track = muxer.addTrack(format)
-            muxer.start()
-            val buffer = java.nio.ByteBuffer.allocate(1 shl 20)
-            val info = android.media.MediaCodec.BufferInfo()
-            while (true) {
-                val size = extractor.readSampleData(buffer, 0)
-                if (size < 0) break
-                val flags = if (extractor.sampleFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0)
-                    android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                info.set(0, size, extractor.sampleTime, flags)
-                muxer.writeSampleData(track, buffer, info)
-                extractor.advance()
-            }
-            muxer.stop()
-        } finally {
-            extractor.release()
-            muxer.release()
         }
     }
 
@@ -432,21 +411,27 @@ object YoutubeDownloader {
         try {
             val audio = AudioFileIO.read(file)
             val tag = audio.tagOrCreateAndSetDefault
-            if (cfg.tagTitle && req.title.isNotBlank()) tag.setField(FieldKey.TITLE, req.title)
-            if (cfg.tagArtist && req.artist.isNotBlank()) tag.setField(FieldKey.ARTIST, req.artist)
-            if (cfg.tagAlbum && req.album.isNotBlank()) tag.setField(FieldKey.ALBUM, req.album)
-            if (cfg.coverHd) {
+            if (!cfg.tagTitle) tag.deleteField(FieldKey.TITLE)
+            else if (req.title.isNotBlank()) tag.setField(FieldKey.TITLE, req.title)
+            if (!cfg.tagArtist) tag.deleteField(FieldKey.ARTIST)
+            else if (req.artist.isNotBlank()) tag.setField(FieldKey.ARTIST, req.artist)
+            if (!cfg.tagAlbum) tag.deleteField(FieldKey.ALBUM)
+            else if (req.album.isNotBlank()) tag.setField(FieldKey.ALBUM, req.album)
+            if (!cfg.coverHd) {
+                tag.deleteArtworkField()
+            } else {
                 fetchCover(req.videoId, cfg.coverSquare, req.coverUrl)?.let { bytes ->
                     val art = ArtworkFactory.getNew()
                     art.binaryData = bytes
                     art.mimeType = "image/jpeg"
+                    art.pictureType = 3 // portada frontal (sin esto queda en -1)
                     try { tag.deleteArtworkField() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
                     tag.setField(art)
                 }
             }
             audio.commit()
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-            // Sin etiquetas el M4A sigue siendo válido: se guarda igual.
+            // Sin etiquetas el MP3 sigue siendo válido: se guarda igual.
             Log.w(TAG, "No se pudieron escribir las etiquetas", e)
         }
     }
@@ -491,7 +476,7 @@ object YoutubeDownloader {
         val tree = cfg.treeUri?.let { Uri.parse(it) }
         if (tree != null) {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mp4", displayName)
+            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mpeg", displayName)
                 ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
             resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
@@ -501,7 +486,7 @@ object YoutubeDownloader {
         val folder = normalizeFolder(cfg.folderName)
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
+            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
             put(MediaStore.Audio.Media.RELATIVE_PATH, if (folder.isEmpty()) "Music" else "Music/$folder")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
@@ -547,7 +532,7 @@ object YoutubeDownloader {
             if (rel.isBlank()) return
             val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
             val path = "$root/$rel"
-            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mp4"), null)
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mpeg"), null)
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo indexar la canción en la carpeta elegida", e)
         }

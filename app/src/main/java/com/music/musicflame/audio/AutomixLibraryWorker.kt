@@ -74,6 +74,7 @@ class AutomixLibraryWorker(context: Context, params: WorkerParameters) : Corouti
             currentCoroutineContext().ensureActive() // si se detuvo el trabajo, la canción NO se marca como fallida
             when {
                 data != null -> repo.set(path, data)
+                AutomixAnalyzer.canRetry(path) -> Unit // fallo temporal: se salta sin marcarla
                 AutomixModelManager.isReady(ctx) -> repo.set(path, AutomixData.UNUSABLE)
                 else -> return Result.retry()
             }

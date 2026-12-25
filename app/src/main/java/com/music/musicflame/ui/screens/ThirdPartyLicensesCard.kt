@@ -60,6 +60,9 @@ private val thirdPartyLibs = listOf(
         "https://github.com/PierfrancescoSoffritti/android-youtube-player",
         "https://github.com/PierfrancescoSoffritti/android-youtube-player/blob/master/LICENSE"),
     // --- Descargas ---
+    ThirdPartyLib("LAME 3.100 (codificador MP3)", "LGPL-2.0-or-later",
+        "https://lame.sourceforge.io",
+        "https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html"),
     ThirdPartyLib("Chaquopy (Python en Android)", "MIT",
         "https://github.com/chaquo/chaquopy",
         "https://github.com/chaquo/chaquopy/blob/master/LICENSE.txt"),

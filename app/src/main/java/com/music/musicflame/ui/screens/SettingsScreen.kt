@@ -566,7 +566,6 @@ fun SettingsScreen(
                                 stringResource(R.string.settings_group_playback) to listOf(
                                     "Canciones" to stringResource(R.string.settings_manejo_de_canciones_y_reproduccion),
                                     "IA" to stringResource(R.string.settings_ai_section_sub),
-                                    "YouTube" to stringResource(R.string.settings_youtube_sub)
                                 ),
                                 stringResource(R.string.settings_group_account_data) to listOf(
                                     "Cuenta" to stringResource(R.string.settings_cuenta_de_google_y_sesion),
@@ -878,11 +877,6 @@ fun SettingsScreen(
                     // IA (chat): API key, nombre, burbujas y fondo
                     if (activeSection.value == "IA") {
                         settingsAiSection(settingsStyle)
-                    }
-
-                    // YouTube: descargas MP3 (calidad, destino, filtros y metadatos)
-                    if (activeSection.value == "YouTube") {
-                        settingsYoutubeSection(settingsStyle)
                     }
 
                     // HOGAR DE SHIMURO

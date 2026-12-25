@@ -40,7 +40,7 @@ android {
 
         // Chaquopy exige los ABI aquí (con -PabiSplits=true van en cada flavor). Python 3.11 es el último con armeabi-v7a.
         if (!abiSplits) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        externalNativeBuild { cmake { targets("qjs_exe") } }
+        externalNativeBuild { cmake { targets("qjs_exe", "mfmp3") } }
 
         buildConfigField("String", "YOUTUBE_API_KEY", "\"${localProperties.getProperty("YOUTUBE_API_KEY", "")}\"")
         // Supabase Storage ("En compañía"): se leen de local.properties para no subirlos a GitHub

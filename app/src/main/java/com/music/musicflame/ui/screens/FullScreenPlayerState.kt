@@ -25,6 +25,7 @@ import com.music.musicflame.data.Song
 import com.music.musicflame.ui.components.clipShapeFor
 import com.music.musicflame.ui.components.coverAlphaFor
 import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.pager.PagerState
 import androidx.activity.compose.ManagedActivityResultLauncher
 import com.music.musicflame.ui.components.EqualizerLevelsState
@@ -202,13 +203,17 @@ internal fun rememberPlayerPositionState(
     val currentPositionMsState = remember { mutableLongStateOf(0L) }
     val isDragging by isDraggingState
 
-    LaunchedEffect(isPlaying, isDragging, song) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(isPlaying, isDragging, song, lifecycle) {
         if (!isDragging) {
             currentPositionMsState.longValue = playerManager.currentPosition
         }
-        while (isPlaying && !isDragging) {
-            delay(500)
-            currentPositionMsState.longValue = playerManager.currentPosition
+        // Solo consulta la posición mientras la pantalla se ve.
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (isPlaying && !isDragging) {
+                currentPositionMsState.longValue = playerManager.currentPosition
+                delay(500)
+            }
         }
     }
     return currentPositionMsState

@@ -321,6 +321,7 @@ fun YoutubeMusicScreen(
                         )
                     }
                 }
+                YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             // --- Canciones / Álbumes ---

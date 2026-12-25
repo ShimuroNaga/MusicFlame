@@ -429,7 +429,7 @@
     <string name="floating_notif_close">Apagar</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">Descargas M4A: carpeta, filtros y metadatos</string>
+    <string name="settings_youtube_sub">Descargas MP3: carpeta, filtros y metadatos</string>
     <string name="yt_search_hint">Buscar o pegar video/playlist</string>
     <string name="yt_empty">Escribe para buscar música en YouTube</string>
     <string name="yt_no_results">Sin resultados</string>
@@ -439,9 +439,9 @@
     <string name="yt_like">Me gusta</string>
     <string name="yt_comment">Comentar</string>
     <string name="yt_opens_in_youtube">Canal, me gusta y comentarios se abren en la app de YouTube.</string>
-    <string name="yt_download">Descargar M4A</string>
+    <string name="yt_download">Descargar MP3</string>
     <string name="yt_cancel">Cancelar</string>
-    <string name="yt_dl_title">Descargar M4A</string>
+    <string name="yt_dl_title">Descargar MP3</string>
     <string name="yt_dl_field_title">Título</string>
     <string name="yt_dl_field_artist">Artista</string>
     <string name="yt_dl_field_album">Álbum</string>
@@ -450,7 +450,7 @@
     <string name="yt_dl_queued">En cola</string>
     <string name="yt_dl_preparing">Preparando…</string>
     <string name="yt_dl_downloading">Descargando %1$d%%</string>
-    <string name="yt_dl_converting">Convirtiendo a M4A…</string>
+    <string name="yt_dl_converting">Convirtiendo a MP3…</string>
     <string name="yt_dl_saving">Guardando…</string>
     <string name="yt_dl_done">Guardada en %1$s</string>
     <string name="yt_dl_error">Error: %1$s</string>
@@ -463,7 +463,7 @@
     <string name="set_yt_filters">Qué excluir</string>
     <string name="set_yt_exclude">Excluir títulos con estas palabras (separadas por comas)</string>
     <string name="set_yt_max_minutes">Duración máxima en minutos (0 = sin límite)</string>
-    <string name="set_yt_include">Incluir en el M4A</string>
+    <string name="set_yt_include">Incluir en el MP3</string>
     <string name="set_yt_cover_hd">Carátula en HD</string>
     <string name="set_yt_cover_square">Recortar carátula a cuadrado</string>
     <string name="set_yt_tag_title">Título</string>
@@ -474,7 +474,7 @@
     <!-- Modo YouTube / YouTube Music -->
     <string name="yt_mode_title">Modo de YouTube</string>
     <string name="yt_mode_youtube">YouTube</string>
-    <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga a M4A</string>
+    <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga a MP3</string>
     <string name="yt_mode_music">YouTube Music</string>
     <string name="yt_mode_music_desc">Canciones y álbumes con título, artista, álbum y portada oficiales</string>
     <string name="ytm_search_hint">Buscar o pegar canción/álbum</string>
@@ -482,7 +482,7 @@
     <string name="yt_link_download_all">Descargar todo (%1$d)</string>
     <string name="ytm_songs">Canciones</string>
     <string name="ytm_albums">Álbumes</string>
-    <string name="ytm_empty">Busca canciones o álbumes para descargarlos en M4A</string>
+    <string name="ytm_empty">Busca canciones o álbumes para descargarlos en MP3</string>
     <string name="ytm_no_results">Sin resultados</string>
     <string name="ytm_error">No se pudo buscar en YouTube Music (%1$s)</string>
     <string name="ytm_recent">Búsquedas recientes</string>

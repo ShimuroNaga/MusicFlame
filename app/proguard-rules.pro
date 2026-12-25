@@ -74,6 +74,9 @@
 # 7. JAUDIOTAGGER — carga clases de formato por nombre (AudioFileIO.read)
 # =============================================================================
 -keep class org.jaudiotagger.** { *; }
+# jaudiotagger lee MP4/M4A con jcodec, que crea cada caja por reflexión
+-keep class org.jcodec.** { *; }
+-dontwarn org.jcodec.**
 -dontwarn org.jaudiotagger.**
 
 # =============================================================================
@@ -209,3 +212,6 @@
 #    -keepnames conserva el nombre solo de lo que R8 deja vivo: no impide quitar codigo sin usar.
 # =============================================================================
 -keepnames class com.music.musicflame.** { *; }
+
+# MP3: los métodos nativos se enlazan por nombre de clase y método
+-keep class com.music.musicflame.audio.Mp3Encoder { *; }

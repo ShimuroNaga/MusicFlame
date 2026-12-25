@@ -82,8 +82,13 @@ fun rememberAudioSpectrum(
     val state = remember(barCount) { EqualizerLevelsState(barCount) }
     val targetLevels = remember(barCount) { FloatArray(barCount) }
 
-    DisposableEffect(audioSessionId, isPlaying, hasRecordAudioPermission, barCount) {
+    val captureLifecycle = LocalLifecycleOwner.current.lifecycle
+
+    DisposableEffect(audioSessionId, isPlaying, hasRecordAudioPermission, barCount, captureLifecycle) {
         var visualizer: Visualizer? = null
+        val visible = java.util.concurrent.atomic.AtomicBoolean(
+            captureLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        )
         var handlerThread: HandlerThread? = null
         val mainHandler = Handler(Looper.getMainLooper())
         val active = java.util.concurrent.atomic.AtomicBoolean(true)
@@ -225,7 +230,8 @@ fun rememberAudioSpectrum(
                         /* waveform = */ false,
                         /* fft = */ true
                     )
-                    enabled = true
+                    // Con la pantalla apagada o la app minimizada no se captura FFT.
+                    enabled = visible.get()
                 }
                 visualizer = v0
                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
@@ -244,7 +250,21 @@ fun rememberAudioSpectrum(
             }
         }
 
+        // Se hace directo en el observer: en ON_STOP Compose ya no recompone.
+        val captureObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_STOP) {
+                visible.set(event == Lifecycle.Event.ON_START)
+                bgHandlerRef?.post {
+                    try {
+                        visualizer?.enabled = visible.get()
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e) }
+                }
+            }
+        }
+        captureLifecycle.addObserver(captureObserver)
+
         onDispose {
+            captureLifecycle.removeObserver(captureObserver)
             active.set(false)
             val thread = handlerThread
             val bg = bgHandlerRef

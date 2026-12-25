@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.data.MusicPlayerManager
@@ -96,17 +97,20 @@ fun MiniPlayer(
     }
 
     // 2. Bucle de progreso optimizado
-    LaunchedEffect(isPlaying, currentSong, isDragging) {
+    LaunchedEffect(isPlaying, currentSong, isDragging, lifecycleOwner) {
         if (currentSong != null && !isDragging) {
-            while (isPlaying) {
-                val duration = playerManager.duration
-                val position = playerManager.currentPosition
+            // Solo consulta mientras la app se ve: con pantalla apagada no hay barra que mover.
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isPlaying) {
+                    val duration = playerManager.duration
+                    val position = playerManager.currentPosition
 
-                if (duration > 0) {
-                    progress.floatValue = (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                    currentMs.longValue = position
+                    if (duration > 0) {
+                        progress.floatValue = (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                        currentMs.longValue = position
+                    }
+                    delay(500) // Actualiza la UI cada medio segundo
                 }
-                delay(500) // Actualiza la UI cada medio segundo
             }
 
             // Si se pausa, hacemos una última actualización para asegurar que se quede en el punto exacto

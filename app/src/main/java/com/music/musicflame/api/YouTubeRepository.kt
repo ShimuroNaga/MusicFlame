@@ -30,9 +30,11 @@ object YouTubeRepository {
         val response = RetrofitClient.instance.searchVideos(
             query = key,
             type = "video",
-            videoCategoryId = "10",
-            videoDuration = "medium",
-            relevanceLanguage = "es"
+            // Sin filtros: "medium" (4–20 min) ocultaba casi todas las canciones cortas.
+            videoCategoryId = null,
+            videoDuration = null,
+            relevanceLanguage = null,
+            maxResults = 40
         )
         synchronized(cache) { cache[key] = Entry(now, response) }
         return response

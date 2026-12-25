@@ -13,12 +13,42 @@ interface YouTubeApiService {
         @Query("part") part: String = "snippet",
         @Query("q") query: String,
         @Query("type") type: String = "video",
-        @Query("videoCategoryId") videoCategoryId: String = "10",      // 10 = Música
-        @Query("videoDuration") videoDuration: String = "medium",      // 4–20 min: descarta clips cortos y sets largos
-        @Query("relevanceLanguage") relevanceLanguage: String = "es",  // resultados más relevantes en español
+        @Query("videoCategoryId") videoCategoryId: String? = "10",     // 10 = Música
+        @Query("videoDuration") videoDuration: String? = "medium",      // 4–20 min: descarta clips cortos y sets largos
+        @Query("relevanceLanguage") relevanceLanguage: String? = "es",  // resultados más relevantes en español
         @Query("maxResults") maxResults: Int = 10,
         @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
     ): YouTubeResponse
+
+    // Buscar canales por nombre (100 unidades de cuota)
+    @GET("search")
+    suspend fun searchChannels(
+        @Query("q") query: String,
+        @Query("type") type: String = "channel",
+        @Query("part") part: String = "snippet",
+        @Query("maxResults") maxResults: Int = 10,
+        @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
+    ): ChannelSearchResponse
+
+    // Playlists públicas de un canal (1 unidad de cuota)
+    @GET("playlists")
+    suspend fun getChannelPlaylists(
+        @Query("channelId") channelId: String,
+        @Query("pageToken") pageToken: String? = null,
+        @Query("part") part: String = "snippet",
+        @Query("maxResults") maxResults: Int = 50,
+        @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
+    ): ChannelPageResponse
+
+    // Elementos de una playlist con paginación (subidas de un canal; 1 unidad de cuota)
+    @GET("playlistItems")
+    suspend fun getPlaylistPage(
+        @Query("playlistId") playlistId: String,
+        @Query("pageToken") pageToken: String? = null,
+        @Query("part") part: String = "snippet",
+        @Query("maxResults") maxResults: Int = 50,
+        @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
+    ): ChannelPageResponse
 
     // 2. Tendencias de música (Plan B: cuando NO hay cuenta)
     @GET("videos")

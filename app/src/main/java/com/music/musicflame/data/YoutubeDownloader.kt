@@ -219,10 +219,31 @@ object YoutubeDownloader {
     /** Contenido de un enlace. album = nombre de la lista o álbum (null si es un solo video). */
     class LinkInfo(val album: String?, val coverUrl: String?, val tracks: List<LinkTrack>)
 
+    /** oEmbed público de YouTube. null si no responde (privado, sin inserción, sin red): se usa yt-dlp. */
+    private fun quickVideoInfo(url: String): LinkInfo? = try {
+        val id = android.net.Uri.parse(url).getQueryParameter("v")
+        val endpoint = "https://www.youtube.com/oembed?format=json&url=" + android.net.Uri.encode(url)
+        val client = com.music.musicflame.api.AppHttp.client.newBuilder()
+            .callTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        client.newCall(okhttp3.Request.Builder().url(endpoint).build()).execute().use { r ->
+            val o = if (r.isSuccessful) org.json.JSONObject(r.body?.string().orEmpty()) else null
+            val title = o?.optString("title").orEmpty()
+            if (id == null || title.isEmpty()) null else {
+                val artist = o?.optString("author_name").orEmpty().removeSuffix(" - Topic")
+                LinkInfo(null, null, listOf(LinkTrack(id, title, artist, 0L)))
+            }
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "oEmbed no disponible", e)
+        null
+    }
+
     /** Lee el enlace sin descargar nada. Bloquea: llamar desde Dispatchers.IO. */
     fun resolveLink(ctx: Context, link: YoutubeLink.Parsed): LinkInfo {
+        // Un solo video: título y canal en ~1 s, sin arrancar yt-dlp. La descarga sigue usando yt-dlp.
+        if (!link.playlist) quickVideoInfo(link.url)?.let { return it }
         ensureInit(ctx)
-        updateYtDlpIfNeeded(ctx)
         val request = YoutubeDLRequest(link.url).apply {
             addOption("--flat-playlist")
             addOption("-J")
@@ -230,7 +251,16 @@ object YoutubeDownloader {
             addOption("--socket-timeout", "20")
             addOption("--force-ipv4")
         }
-        val json = org.json.JSONObject(YoutubeDL.getInstance().execute(request).out)
+        // La actualización de yt-dlp (descarga lenta) solo se hace si la lectura falla.
+        val out = try {
+            YoutubeDL.getInstance().execute(request).out
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!forceUpdateYtDlp(ctx)) throw e
+            YoutubeDL.getInstance().execute(request).out
+        }
+        val json = org.json.JSONObject(out)
         val entries = json.optJSONArray("entries")
         val items = if (entries == null) listOf(json) else (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
         fun org.json.JSONObject.text(key: String) = if (isNull(key)) "" else optString(key)

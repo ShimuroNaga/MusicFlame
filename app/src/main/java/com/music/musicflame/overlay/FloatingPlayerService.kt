@@ -380,8 +380,9 @@ private fun FloatingPlayerContent(player: MusicPlayerManager) {
     if (appVisible || current == null) return
 
     val eqLayout = floatingEqLayoutFor(eqStyle)
-    val spectrum = if (hasMic) {
-        rememberAudioSpectrum(sessionId, isPlaying, true, eqLayout.barCount)
+    // En pausa no se anima: el bucle falso no se crea.
+    val spectrum = if (hasMic || !isPlaying) {
+        rememberAudioSpectrum(sessionId, isPlaying, hasMic, eqLayout.barCount)
     } else {
         rememberFakeEqualizerLevels(eqLayout.barCount)
     }

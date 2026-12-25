@@ -1195,7 +1195,13 @@ class MusicPlaybackService : MediaSessionService() {
             reverbUnsupported = true
             return null
         }
-        val r = tryCreateEffect { PresetReverb(1000, sessionId) }
+        // Fallo esperado en algunos equipos (Honor): no se manda a Logs como error.
+        val r = try {
+            PresetReverb(1000, sessionId)
+        } catch (e: Exception) {
+            android.util.Log.w("MusicPlaybackService", "PresetReverb no disponible", e)
+            null
+        }
         if (r == null) {
             reverbUnsupported = true
             prefs.edit().putString("reverb_unsupported", stamp).apply()

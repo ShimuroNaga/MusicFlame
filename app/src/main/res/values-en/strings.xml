@@ -496,4 +496,9 @@
     <string name="ytm_retry">Retry</string>
     <string name="ytm_popular_songs">Popular songs</string>
     <string name="ytm_popular_albums">Popular albums</string>
+    <string name="yt_view_channel">View channel</string>
+    <string name="yt_channel_videos">Videos</string>
+    <string name="yt_channel_playlists">Playlists</string>
+    <string name="yt_load_more">Load more</string>
+    <string name="yt_channel_not_found">No matching channel found for this artist</string>
 </resources>

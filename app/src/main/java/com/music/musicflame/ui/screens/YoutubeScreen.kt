@@ -190,6 +190,7 @@ fun YoutubeScreen(
 
     var selected by remember { mutableStateOf<YtVideo?>(null) }
     var downloadTarget by remember { mutableStateOf<YtVideo?>(null) }
+    var channel by remember { mutableStateOf<Pair<String, String>?>(null) } // id, nombre
 
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
@@ -323,6 +324,7 @@ fun YoutubeScreen(
     }
 
     BackHandler(enabled = isActive && selected != null) { selected = null }
+    BackHandler(enabled = isActive && channel != null && selected == null) { channel = null }
 
     val showingFeed = query.isBlank() && loggedIn && feed.isNotEmpty()
     val list = if (query.isBlank()) (if (showingFeed) feed else trending) else results
@@ -602,8 +604,22 @@ fun YoutubeScreen(
             )
         }
 
+        channel?.let { (channelId, name) ->
+            if (selected == null) YoutubeChannelScreen(
+                channelId = channelId,
+                name = name,
+                hasBackgroundImage = hasBackgroundImage,
+                onClose = { channel = null },
+                onOpen = { id, title, thumb -> selected = YtVideo(id, title, name, channelId, thumb) },
+                onDownload = { id, title, thumb -> downloadTarget = YtVideo(id, title, name, channelId, thumb) }
+            )
+        }
+
         selected?.let { video ->
             VideoDetail(
+                onChannel = {
+                    video.channelId?.let { channel = it to video.channel; selected = null }
+                },
                 video = video,
                 hasBackgroundImage = hasBackgroundImage,
                 jobs = jobs,
@@ -763,7 +779,8 @@ private fun VideoDetail(
     downloaded: Boolean,
     onClose: () -> Unit,
     onDownload: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    onChannel: () -> Unit
 ) {
     val textColor = LocalAppTextColor.current
     val job = jobs.firstOrNull { it.videoId == video.videoId }
@@ -785,6 +802,9 @@ private fun VideoDetail(
                     color = if (hasBackgroundImage) Color.White else textColor
                 )
                 Text(video.channel, fontSize = 14.sp, color = (if (hasBackgroundImage) Color.White else textColor).copy(alpha = 0.7f))
+                if (video.channelId?.startsWith("UC") == true) {
+                    OutlinedButton(onClick = onChannel) { Text(stringResource(R.string.yt_view_channel)) }
+                }
 
                 if (downloaded) {
                     Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) {

@@ -38,6 +38,7 @@ object AppHealthMonitor {
     private const val HIGH_CPU_SAMPLES = 3
     private const val HIGH_CPU_FOREGROUND_PCT = 40.0
     private const val HIGH_CPU_BACKGROUND_PCT = 12.0
+    private const val HIGH_CPU_SCREEN_OFF_PCT = 22.0
     private const val ALERT_COOLDOWN_MS = 10 * 60_000L
 
     private const val DRAIN_MIN_POINTS = 4
@@ -344,7 +345,12 @@ object AppHealthMonitor {
             while (cpuWindow.size > HIGH_CPU_SAMPLES) cpuWindow.removeAt(0)
             while (screenWindow.size > HIGH_CPU_SAMPLES) screenWindow.removeAt(0)
             while (threadWindow.size > HIGH_CPU_SAMPLES) threadWindow.removeAt(0)
-            val limit = if (fg && screenOn) HIGH_CPU_FOREGROUND_PCT else HIGH_CPU_BACKGROUND_PCT
+            // Con pantalla apagada, solo decodificar audio ya ronda 16%.
+            val limit = when {
+                !screenOn -> HIGH_CPU_SCREEN_OFF_PCT
+                fg -> HIGH_CPU_FOREGROUND_PCT
+                else -> HIGH_CPU_BACKGROUND_PCT
+            }
             if (cpuWindow.size == HIGH_CPU_SAMPLES && cpuWindow.all { it > limit } &&
                 nowWall - lastCpuAlertAt >= ALERT_COOLDOWN_MS
             ) {

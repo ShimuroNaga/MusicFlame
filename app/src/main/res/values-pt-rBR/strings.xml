@@ -517,4 +517,6 @@
     <string name="info_date_added">Data de adição</string>
     <string name="info_file">Arquivo</string>
     <string name="info_path">Localização</string>
+    <string name="info_section_tags">Etiquetas</string>
+    <string name="info_section_file">Arquivo</string>
 </resources>

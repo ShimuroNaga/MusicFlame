@@ -522,4 +522,6 @@
     <string name="info_date_added">Date added</string>
     <string name="info_file">File</string>
     <string name="info_path">Location</string>
+    <string name="info_section_tags">Tags</string>
+    <string name="info_section_file">File</string>
 </resources>

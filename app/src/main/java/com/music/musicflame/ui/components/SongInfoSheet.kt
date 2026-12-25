@@ -10,6 +10,10 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -41,14 +45,53 @@ fun SongInfoSheet(song: Song, onDismiss: () -> Unit) {
         SelectionContainer {
             Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 20.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(stringResource(R.string.info_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                rows.forEach { (label, value) ->
-                    Column {
-                        Text(stringResource(label), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AlbumArt(albumArtUri = song.albumArtUri, size = 88.dp, cornerRadius = 12.dp,
+                        filePath = song.path, isCustomCover = song.hasCustomCover)
+                    Column(Modifier.padding(start = 16.dp)) {
+                        Text(song.title, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(song.artist, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                // Lo técnico, de un vistazo.
+                val quick = listOf(R.string.info_format, R.string.info_bitrate, R.string.info_sample_rate, R.string.info_duration)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quick.forEach { key ->
+                        rows.firstOrNull { it.first == key }?.let { (_, value) ->
+                            Surface(Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(12.dp), MaterialTheme.colorScheme.secondaryContainer) {
+                                Box(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                                    Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                }
+                val fileKeys = listOf(R.string.info_channels, R.string.info_size, R.string.info_date_added, R.string.info_file, R.string.info_path)
+                val skip = quick + listOf(R.string.info_song_title, R.string.info_artist)
+                InfoSection(R.string.info_section_tags, rows.filter { it.first !in fileKeys && it.first !in skip })
+                InfoSection(R.string.info_section_file, rows.filter { it.first in fileKeys })
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoSection(title: Int, rows: List<Pair<Int, String>>) {
+    if (rows.isEmpty()) return
+    Column {
+        Text(stringResource(title), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        Surface(Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHighest) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                rows.forEachIndexed { i, (label, value) ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(stringResource(label), Modifier.weight(0.4f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, Modifier.weight(0.6f), fontSize = 14.sp, textAlign = TextAlign.End)
                     }
                 }
             }

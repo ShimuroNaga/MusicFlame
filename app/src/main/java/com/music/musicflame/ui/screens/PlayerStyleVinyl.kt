@@ -113,7 +113,7 @@ private fun VinylDisc(p: PlayerStyleParams, modifier: Modifier) {
         // Etiqueta central: la carátula recortada en círculo.
         AlbumArt(
             albumArtUri = p.song.albumArtUri,
-            size = maxWidth * 0.34f,
+            size = maxWidth * 0.44f,
             cornerRadius = 8.dp,
             shape = AlbumArtShapeType.CIRCLE,
             filePath = p.song.path,

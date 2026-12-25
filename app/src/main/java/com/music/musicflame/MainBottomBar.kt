@@ -63,6 +63,7 @@ internal fun MainState.MainBottomBar() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(bottom = 6.dp)
                                 // Sin padding ni clip aquí: el margen lateral (8dp) y la forma
                                 // los pone el Card del MiniPlayer, así queda más ancho.
                         ) {

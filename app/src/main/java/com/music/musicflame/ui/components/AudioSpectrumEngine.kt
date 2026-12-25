@@ -135,7 +135,10 @@ fun rememberAudioSpectrum(
 
                 // Se crea/configura/libera SIEMPRE en el hilo propio (no en el principal): las
                 // llamadas al Visualizer son binder síncronas y pueden congelar la UI.
-                bgHandler.post {
+                var attempts = 0
+                bgHandler.post(object : Runnable {
+                override fun run() {
+                if (!active.get()) return
                 var created: Visualizer? = null
                 try {
                 val v0 = Visualizer(audioSessionId)
@@ -240,8 +243,11 @@ fun rememberAudioSpectrum(
                     // referencia y quedaba un efecto de audio vivo en el sistema).
                     try { created?.release() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
                     visualizer = null
+                    // En RETRO, al abrir la letra el analizador anterior tarda en soltar la sesión.
+                    if (++attempts < 10) bgHandler.postDelayed(this, 200L)
                 }
                 }
+                })
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 e.printStackTrace()
                 visualizer = null

@@ -556,7 +556,7 @@ private fun VinylStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
                 },
             contentAlignment = Alignment.Center
         ) {
-            MiniCover(a.song, 38.dp, centerShape)
+            MiniCover(a.song, 52.dp, centerShape)
         }
     }
 }

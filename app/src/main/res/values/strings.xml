@@ -439,9 +439,9 @@
     <string name="yt_like">Me gusta</string>
     <string name="yt_comment">Comentar</string>
     <string name="yt_opens_in_youtube">Canal, me gusta y comentarios se abren en la app de YouTube.</string>
-    <string name="yt_download">Descargar MP3</string>
+    <string name="yt_download">Descargar</string>
     <string name="yt_cancel">Cancelar</string>
-    <string name="yt_dl_title">Descargar MP3</string>
+    <string name="yt_dl_title">Descargar</string>
     <string name="yt_dl_field_title">Título</string>
     <string name="yt_dl_field_artist">Artista</string>
     <string name="yt_dl_field_album">Álbum</string>
@@ -450,7 +450,7 @@
     <string name="yt_dl_queued">En cola</string>
     <string name="yt_dl_preparing">Preparando…</string>
     <string name="yt_dl_downloading">Descargando %1$d%%</string>
-    <string name="yt_dl_converting">Convirtiendo a MP3…</string>
+    <string name="yt_dl_converting">Procesando audio…</string>
     <string name="yt_dl_saving">Guardando…</string>
     <string name="yt_dl_done">Guardada en %1$s</string>
     <string name="yt_dl_error">Error: %1$s</string>
@@ -463,7 +463,7 @@
     <string name="set_yt_filters">Qué excluir</string>
     <string name="set_yt_exclude">Excluir títulos con estas palabras (separadas por comas)</string>
     <string name="set_yt_max_minutes">Duración máxima en minutos (0 = sin límite)</string>
-    <string name="set_yt_include">Incluir en el MP3</string>
+    <string name="set_yt_include">Incluir en el archivo</string>
     <string name="set_yt_cover_hd">Carátula en HD</string>
     <string name="set_yt_cover_square">Recortar carátula a cuadrado</string>
     <string name="set_yt_tag_title">Título</string>
@@ -474,7 +474,7 @@
     <!-- Modo YouTube / YouTube Music -->
     <string name="yt_mode_title">Modo de YouTube</string>
     <string name="yt_mode_youtube">YouTube</string>
-    <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga a MP3</string>
+    <string name="yt_mode_youtube_desc">Videos, recomendados de tu cuenta y descarga de audio</string>
     <string name="yt_mode_music">YouTube Music</string>
     <string name="yt_mode_music_desc">Canciones y álbumes con título, artista, álbum y portada oficiales</string>
     <string name="ytm_search_hint">Buscar o pegar canción/álbum</string>
@@ -482,7 +482,7 @@
     <string name="yt_link_download_all">Descargar todo (%1$d)</string>
     <string name="ytm_songs">Canciones</string>
     <string name="ytm_albums">Álbumes</string>
-    <string name="ytm_empty">Busca canciones o álbumes para descargarlos en MP3</string>
+    <string name="ytm_empty">Busca canciones o álbumes para descargarlos</string>
     <string name="ytm_no_results">Sin resultados</string>
     <string name="ytm_error">No se pudo buscar en YouTube Music (%1$s)</string>
     <string name="ytm_recent">Búsquedas recientes</string>
@@ -499,4 +499,27 @@
     <string name="yt_channel_playlists">Playlists</string>
     <string name="yt_load_more">Cargar más</string>
     <string name="yt_channel_not_found">Este artista no tiene un canal propio que coincida</string>
+    <string name="yt_channel_subscribers">%1$s suscriptores</string>
+    <string name="set_yt_format">Formato de descarga</string>
+    <string name="set_yt_format_note">M4A es más rápido: guarda el audio original sin convertirlo.</string>
+    <string name="info_button">Información</string>
+    <string name="info_title">Información de la canción</string>
+    <string name="info_song_title">Título</string>
+    <string name="info_artist">Artista</string>
+    <string name="info_album">Álbum</string>
+    <string name="info_album_artist">Artista del álbum</string>
+    <string name="info_composer">Compositor</string>
+    <string name="info_genre">Género</string>
+    <string name="info_year">Año</string>
+    <string name="info_track">Pista</string>
+    <string name="info_disc">Disco</string>
+    <string name="info_duration">Duración</string>
+    <string name="info_format">Formato</string>
+    <string name="info_bitrate">Calidad (bitrate)</string>
+    <string name="info_sample_rate">Frecuencia de muestreo</string>
+    <string name="info_channels">Canales</string>
+    <string name="info_size">Tamaño</string>
+    <string name="info_date_added">Fecha agregada</string>
+    <string name="info_file">Archivo</string>
+    <string name="info_path">Ubicación</string>
 </resources>

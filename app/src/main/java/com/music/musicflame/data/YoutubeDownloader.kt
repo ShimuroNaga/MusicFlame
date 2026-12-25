@@ -73,11 +73,11 @@ object YoutubeDownloader {
     @Volatile private var consecutiveBlocks = 0
 
     /** Pausa corta entre descargas de una cola (álbumes): descargar 10 canciones seguidas dispara el anti-bot. */
-    private const val GAP_BETWEEN_MS = 4_000L
+    private const val GAP_BETWEEN_MS = 1_500L
     private const val MAX_COOLDOWN_MS = 90_000L
 
     private fun waitTurn(id: String) {
-        val gap = GAP_BETWEEN_MS + (0..2_000).random()
+        val gap = GAP_BETWEEN_MS + (0..1_000).random()
         val until = maxOf(cooldownUntil, lastFinishedAt + gap)
         while (true) {
             val left = until - System.currentTimeMillis()
@@ -286,7 +286,6 @@ object YoutubeDownloader {
         val id = req.videoId
         set(id) { it.copy(phase = Phase.PREPARING) }
         ensureInit(ctx)
-        updateYtDlpIfNeeded(ctx)
         waitTurn(id)
 
         val work = File(ctx.cacheDir, "ytdl/$id").apply { deleteRecursively(); mkdirs() }
@@ -379,13 +378,17 @@ object YoutubeDownloader {
             }
 
             set(id) { it.copy(phase = Phase.CONVERTING, progress = 0f) }
-            val audio = File(work, "audio.mp3")
-            var lastPct = -1
-            com.music.musicflame.audio.Mp3Encoder.convert(source, audio) { f ->
-                val pct = (f * 100).toInt()
-                if (pct != lastPct) {
-                    lastPct = pct
-                    set(id) { it.copy(progress = f) }
+            val m4a = cfg.saveM4a
+            val ext = if (m4a) "m4a" else "mp3"
+            val audio = File(work, "audio.$ext")
+            if (m4a) remux(source, audio) else {
+                var lastPct = -1
+                com.music.musicflame.audio.Mp3Encoder.convert(source, audio) { f ->
+                    val pct = (f * 100).toInt()
+                    if (pct != lastPct) {
+                        lastPct = pct
+                        set(id) { it.copy(progress = f) }
+                    }
                 }
             }
 
@@ -394,12 +397,50 @@ object YoutubeDownloader {
 
             val safe = "${req.artist} - ${req.title}".trim(' ', '-').ifBlank { id }
                 .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
-            val saved = save(ctx, audio, "$safe.mp3", cfg)
+            val saved = save(ctx, audio, "$safe.$ext", cfg)
             YoutubeDownloads.record(ctx, id, saved.uri)
             set(id) { it.copy(phase = Phase.DONE, progress = 1f, message = saved.label) }
         } finally {
             lastFinishedAt = System.currentTimeMillis()
             work.deleteRecursively()
+            // Al final, para que la actualización diaria no retrase esta descarga.
+            updateYtDlpIfNeeded(ctx)
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    //  M4A
+    // ---------------------------------------------------------------------------------------------
+
+    private fun mimeOf(name: String) = if (name.endsWith(".m4a")) "audio/mp4" else "audio/mpeg"
+
+    /** El M4A de YouTube viene fragmentado: se reempaqueta sin recodificar para que se pueda etiquetar e indexar. */
+    private fun remux(src: File, dst: File) {
+        val extractor = android.media.MediaExtractor()
+        var muxer: android.media.MediaMuxer? = null
+        try {
+            extractor.setDataSource(src.absolutePath)
+            val track = (0 until extractor.trackCount).first {
+                extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            }
+            extractor.selectTrack(track)
+            val out = android.media.MediaMuxer(dst.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = out
+            val outTrack = out.addTrack(extractor.getTrackFormat(track))
+            out.start()
+            val buffer = java.nio.ByteBuffer.allocate(1 shl 20)
+            val info = android.media.MediaCodec.BufferInfo()
+            while (true) {
+                val size = extractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                info.set(0, size, extractor.sampleTime, android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME)
+                out.writeSampleData(outTrack, buffer, info)
+                extractor.advance()
+            }
+            out.stop()
+        } finally {
+            muxer?.release()
+            extractor.release()
         }
     }
 
@@ -476,7 +517,7 @@ object YoutubeDownloader {
         val tree = cfg.treeUri?.let { Uri.parse(it) }
         if (tree != null) {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val doc = DocumentsContract.createDocument(resolver, parent, "audio/mpeg", displayName)
+            val doc = DocumentsContract.createDocument(resolver, parent, mimeOf(displayName), displayName)
                 ?: throw java.io.IOException("No se pudo crear el archivo en la carpeta elegida")
             resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
                 ?: throw java.io.IOException("No se pudo escribir en la carpeta elegida")
@@ -486,7 +527,7 @@ object YoutubeDownloader {
         val folder = normalizeFolder(cfg.folderName)
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, mimeOf(displayName))
             put(MediaStore.Audio.Media.RELATIVE_PATH, if (folder.isEmpty()) "Music" else "Music/$folder")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
@@ -532,7 +573,7 @@ object YoutubeDownloader {
             if (rel.isBlank()) return
             val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
             val path = "$root/$rel"
-            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf("audio/mpeg"), null)
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf(mimeOf(path)), null)
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "No se pudo indexar la canción en la carpeta elegida", e)
         }

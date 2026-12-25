@@ -30,6 +30,13 @@ interface YouTubeApiService {
         @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
     ): ChannelSearchResponse
 
+    @GET("channels")
+    suspend fun getChannelInfo(
+        @Query("id") channelId: String,
+        @Query("part") part: String = "snippet,statistics,brandingSettings",
+        @Query("key") apiKey: String = BuildConfig.YOUTUBE_API_KEY
+    ): ChannelInfoResponse
+
     // Playlists públicas de un canal (1 unidad de cuota)
     @GET("playlists")
     suspend fun getChannelPlaylists(

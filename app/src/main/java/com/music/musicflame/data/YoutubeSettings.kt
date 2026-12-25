@@ -20,6 +20,10 @@ class YoutubeSettings private constructor(private val prefs: SharedPreferences) 
         private set
     var maxMinutes by mutableStateOf(prefs.getInt(K_MAX_MIN, 15))
         private set
+    /** false = MP3 (convierte con LAME); true = M4A (audio original, sin recodificar). */
+    var saveM4a by mutableStateOf(prefs.getBoolean("save_m4a", false))
+        private set
+    fun updateSaveM4a(v: Boolean) { saveM4a = v; prefs.edit().putBoolean("save_m4a", v).apply() }
     var coverHd by mutableStateOf(prefs.getBoolean(K_COVER_HD, true))
         private set
     var coverSquare by mutableStateOf(prefs.getBoolean(K_COVER_SQUARE, true))

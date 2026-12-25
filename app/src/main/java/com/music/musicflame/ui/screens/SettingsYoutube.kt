@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,7 +93,16 @@ internal fun LazyListScope.settingsYoutubeSection(style: SettingsStyle) {
 
                 HorizontalDivider(color = style.dividerColor)
 
-                // ---- Qué incluir en el MP3 ----
+                Text(stringResource(R.string.set_yt_format), fontWeight = FontWeight.SemiBold, color = style.highEmphasis)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(false to "MP3", true to "M4A").forEach { (m4a, label) ->
+                        FilterChip(selected = cfg.saveM4a == m4a, onClick = { cfg.updateSaveM4a(m4a) },
+                            label = { Text(label, color = if (cfg.saveM4a == m4a) Color.Unspecified else style.highEmphasis) })
+                    }
+                }
+                Text(stringResource(R.string.set_yt_format_note), fontSize = 12.sp, color = style.mediumEmphasis)
+
+                // ---- Qué incluir en el archivo ----
                 Text(stringResource(R.string.set_yt_include), fontWeight = FontWeight.SemiBold, color = style.highEmphasis)
                 YtSwitchRow(stringResource(R.string.set_yt_cover_hd), cfg.coverHd, style) { cfg.updateCoverHd(it) }
                 YtSwitchRow(stringResource(R.string.set_yt_cover_square), cfg.coverSquare, style, enabled = cfg.coverHd) { cfg.updateCoverSquare(it) }

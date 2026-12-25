@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 import com.music.musicflame.ui.components.SelectionActionsSheet
 import com.music.musicflame.ui.components.SheetAction
 import com.music.musicflame.ui.components.SheetStyle
+import com.music.musicflame.ui.components.SongInfoSheet
+import androidx.compose.material.icons.filled.Info
 import com.music.musicflame.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -59,6 +61,8 @@ internal fun MainState.MainTopBar() {
                 actions = {
                     IconButton(onClick = { showSelectionMenu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.main_options)) }
 
+                    var infoSong by remember { mutableStateOf<com.music.musicflame.data.Song?>(null) }
+                    infoSong?.let { SongInfoSheet(it) { infoSong = null } }
                     if (showSelectionMenu) {
                         val allSelectedAreFavorites = selectedSongs.isNotEmpty() && selectedSongs.all { favoriteIds.contains(it.id) }
                         val openPlaylist = selectedPlaylist
@@ -189,6 +193,12 @@ internal fun MainState.MainTopBar() {
                                     playlistsRefreshTrigger++
                                     Toast.makeText(context, context.getString(R.string.main_n_removed_from_playlist, count), Toast.LENGTH_SHORT).show()
                                     selectedSongs.clear(); manualSongSelectionMode = false
+                                }))
+                            }
+                            if (selectedSongs.size == 1) {
+                                add(SheetAction(Icons.Filled.Info, stringResource(R.string.info_button), sheetPrimary, onClick = {
+                                    showSelectionMenu = false
+                                    infoSong = selectedSongs.firstOrNull()
                                 }))
                             }
                             add(SheetAction(Icons.Filled.Delete, stringResource(R.string.main_move_to_trash), MaterialTheme.colorScheme.error, onClick = { showSelectionMenu = false; showMultiDeleteDialog = true }))

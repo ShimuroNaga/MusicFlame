@@ -1,7 +1,16 @@
 package com.music.musicflame.ui.screens
 
 import androidx.activity.compose.BackHandler
+import android.icu.text.CompactDecimalFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import com.music.musicflame.api.ChannelInfo
+import java.util.Locale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -83,31 +92,75 @@ internal fun YoutubeChannelScreen(
     }
 
     LaunchedEffect(channelId, tab) { load(null) }
+    var info by remember(channelId) { mutableStateOf<ChannelInfo?>(null) }
+    LaunchedEffect(realId) {
+        val id = realId ?: return@LaunchedEffect
+        info = try {
+            RetrofitClient.instance.getChannelInfo(id).items?.firstOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            com.music.musicflame.data.AppLog.caught(e)
+            null
+        }
+    }
     BackHandler(enabled = playlist != null) { playlist = null }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = if (hasBackgroundImage) Color.Black.copy(alpha = 0.95f) else MaterialTheme.colorScheme.surface
-    ) {
-        Column {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, Modifier.weight(1f), color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = { if (playlist != null) playlist = null else onClose() }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.main_close), tint = textColor)
+    val surface = if (hasBackgroundImage) Color.Black else MaterialTheme.colorScheme.surface
+    val artist = name.removeSuffix(" - Topic")
+
+    @Composable
+    fun Header() {
+        val banner = info?.brandingSettings?.image?.bannerExternalUrl
+        val avatar = info?.snippet?.thumbnails?.bestUrl()
+        fun compact(n: String?) = n?.toLongOrNull()?.let {
+            CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(it)
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(212.dp)) {
+                Box(Modifier.fillMaxWidth().height(160.dp).background(MaterialTheme.colorScheme.primaryContainer)) {
+                    if (banner != null) AsyncImage("$banner=w1060", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, surface))))
                 }
+                Box(
+                    Modifier.align(Alignment.BottomCenter).size(112.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(artist.take(1).uppercase(), fontSize = 40.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    if (avatar != null) AsyncImage(avatar, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+                FilledTonalIconButton(
+                    onClick = { if (playlist != null) playlist = null else onClose() },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                ) { Icon(Icons.Filled.Close, stringResource(R.string.main_close)) }
             }
+            Text(artist, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp), color = textColor, fontSize = 28.sp,
+                lineHeight = 32.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            compact(info?.statistics?.subscriberCount)?.let {
+                Text(stringResource(R.string.yt_channel_subscribers, it), color = textColor.copy(alpha = 0.7f), fontSize = 14.sp)
+            }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = surface) {
+        Column {
             val open = playlist
             if (open != null) {
+                Header()
                 YoutubeLinkPanel(YoutubeLink.Parsed("https://www.youtube.com/playlist?list=$open", true), hasBackgroundImage)
                 return@Column
             }
-            TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                listOf(R.string.yt_channel_videos, R.string.yt_channel_playlists).forEachIndexed { i, label ->
-                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label)) })
+            LazyColumn(Modifier.fillMaxSize()) {
+                item { Header() }
+                item {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        listOf(R.string.yt_channel_videos, R.string.yt_channel_playlists).forEachIndexed { i, label ->
+                            FilterChip(selected = tab == i, onClick = { tab = i },
+                                label = { Text(stringResource(label), color = if (tab == i) Color.Unspecified else textColor) })
+                        }
+                    }
                 }
-            }
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 items(items) { item ->
                     val id = if (tab == 0) item.snippet?.resourceId?.videoId else item.id
                     val thumb = item.snippet?.thumbnails?.bestUrl()
@@ -117,10 +170,10 @@ internal fun YoutubeChannelScreen(
                         Row(
                             Modifier.fillMaxWidth()
                                 .clickable { if (tab == 0) onOpen(id, title, thumb.orEmpty()) else playlist = id }
-                                .padding(vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(thumb, null, Modifier.width(96.dp).height(54.dp), contentScale = ContentScale.Crop)
+                            AsyncImage(thumb, null, Modifier.width(128.dp).height(72.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                             Text(title, Modifier.weight(1f).padding(horizontal = 12.dp), color = textColor,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (tab == 0) IconButton(onClick = { onDownload(id, title, thumb.orEmpty()) }) {

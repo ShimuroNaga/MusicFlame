@@ -795,7 +795,8 @@ private fun VideoDetail(
                     Icon(Icons.Filled.Close, stringResource(R.string.main_close), tint = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface)
                 }
             }
-            YoutubePlayerScreen(videoId = video.videoId, modifier = Modifier.fillMaxWidth())
+            YoutubePlayerScreen(videoId = video.videoId, modifier = Modifier.fillMaxWidth(), showSeekBar = true,
+                tint = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface)
 
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(

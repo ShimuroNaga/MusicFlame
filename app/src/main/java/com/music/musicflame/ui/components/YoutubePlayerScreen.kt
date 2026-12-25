@@ -1,6 +1,22 @@
 package com.music.musicflame.ui.components
 
 import android.view.View
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Box
@@ -50,6 +66,7 @@ fun YoutubePlayerScreen(
     videoId: String,
     modifier: Modifier = Modifier,
     showSeekBar: Boolean = false,
+    tint: Color = Color.Unspecified,
     /** Se llama si el reproductor incrustado no puede reproducir el video (p. ej. el dueño bloqueó la inserción). */
     onPlayerError: (() -> Unit)? = null
 ) {
@@ -139,31 +156,48 @@ fun YoutubePlayerScreen(
             val t = s.toInt().coerceAtLeast(0)
             return "%d:%02d".format(t / 60, t % 60)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { if (isPlaying) youtubePlayerRef?.pause() else youtubePlayerRef?.play() }) {
-                Icon(
-                    if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+        val color = tint.takeOrElse { MaterialTheme.colorScheme.onSurface }
+        val total = maxOf(durationSec, 1f)
+        val pos = (if (seeking) sliderPos else currentSec).coerceIn(0f, total)
+        fun seek(s: Float) {
+            val t = s.coerceIn(0f, total)
+            youtubePlayerRef?.seekTo(t)
+            currentSec = t
+            seeking = false
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Canvas(
+                Modifier.fillMaxWidth().height(32.dp)
+                    .progressSemantics(pos, 0f..total)
+                    .semantics { setProgress { seek(it); true } }
+                    .pointerInput(total) { detectTapGestures { seek(it.x / size.width * total) } }
+                    .pointerInput(total) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { seeking = true; sliderPos = (it.x / size.width * total).coerceIn(0f, total) },
+                            onDragEnd = { seek(sliderPos) },
+                            onDragCancel = { seeking = false }
+                        ) { change, _ -> sliderPos = (change.position.x / size.width * total).coerceIn(0f, total) }
+                    }
+            ) {
+                val y = size.height / 2
+                val x = size.width * pos / total
+                val line = (if (seeking) 6.dp else 3.dp).toPx()
+                drawLine(color.copy(alpha = 0.22f), Offset(0f, y), Offset(size.width, y), line, StrokeCap.Round)
+                drawLine(color, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)
+                drawCircle(color, (if (seeking) 10.dp else 6.dp).toPx(), Offset(x, y))
             }
-            Text(fmt(if (seeking) sliderPos else currentSec), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-            Slider(
-                value = (if (seeking) sliderPos else currentSec).coerceIn(0f, maxOf(durationSec, 1f)),
-                onValueChange = { seeking = true; sliderPos = it },
-                onValueChangeFinished = {
-                    youtubePlayerRef?.seekTo(sliderPos)
-                    currentSec = sliderPos
-                    seeking = false
-                },
-                valueRange = 0f..maxOf(durationSec, 1f),
-                enabled = durationSec > 0f,
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-            )
-            Text(fmt(durationSec), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(fmt(pos), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
+                Text(fmt(durationSec), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                IconButton(onClick = { seek(currentSec - 10f) }) { Icon(Icons.Filled.Replay10, "-10 s", tint = color) }
+                FilledIconButton(
+                    onClick = { if (isPlaying) youtubePlayerRef?.pause() else youtubePlayerRef?.play() },
+                    modifier = Modifier.size(64.dp)
+                ) { Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(36.dp)) }
+                IconButton(onClick = { seek(currentSec + 10f) }) { Icon(Icons.Filled.Forward10, "+10 s", tint = color) }
+            }
         }
     }
     }

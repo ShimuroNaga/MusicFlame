@@ -591,6 +591,7 @@ private fun MusicPreview(
                 videoId = item.videoId.orEmpty(),
                 modifier = Modifier.fillMaxWidth(),
                 showSeekBar = true,
+                tint = textColor,
                 onPlayerError = { blocked = true }
             )
             if (blocked) {

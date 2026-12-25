@@ -52,7 +52,7 @@ def download(url, out, qjs, client, cookies, max_minutes, listener):
             listener.onProgress(float(d.get("downloaded_bytes", 0)) / total)
     opts = dict(_base(qjs), format="bestaudio[ext=m4a]", outtmpl=out, noplaylist=True,
                 retries=5, fragment_retries=5, extractor_retries=3, updatetime=False,
-                sleep_interval_requests=1, fixup="never", progress_hooks=[hook])
+                sleep_interval_requests=0.25, fixup="never", progress_hooks=[hook])
     if client:
         opts["extractor_args"] = {"youtube": {"player_client": [client]}}
     if cookies:

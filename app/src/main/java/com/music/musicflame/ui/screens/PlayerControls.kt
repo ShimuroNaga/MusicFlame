@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
@@ -125,7 +126,7 @@ internal fun PlayerActionRow(
     ) {
         IconButton(onClick = { playerManager.toggleCycleMode() }) {
             Icon(
-                painter = painterResource(id = playerManager.cycleIconRes), // ¡Aquí se actualiza solo!
+                painter = painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, playerManager.cycleIconRes)), // ¡Aquí se actualiza solo!
                 contentDescription = stringResource(R.string.fp_play_mode),
                 // Pinta de color primario solo si NO es el modo 0 (Normal)
                 tint = if (playerManager.cycleMode.value != 0)

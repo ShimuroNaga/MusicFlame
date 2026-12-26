@@ -39,6 +39,8 @@ private val thirdPartyLibs = listOf(
         "https://m3.material.io", APACHE_URL),
     ThirdPartyLib("Material Icons Extended", "Apache-2.0",
         "https://github.com/google/material-design-icons", APACHE_URL),
+    ThirdPartyLib("Solar Icons, de 480 Design (estilo Destello, adaptados)", "CC BY 4.0",
+        "https://icon-sets.iconify.design/solar/", "https://creativecommons.org/licenses/by/4.0/"),
     ThirdPartyLib("Coil (compose, gif)", "Apache-2.0",
         "https://github.com/coil-kt/coil", APACHE_URL),
     // --- AndroidX ---

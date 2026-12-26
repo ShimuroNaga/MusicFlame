@@ -1,5 +1,6 @@
 package com.music.musicflame
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,8 +44,24 @@ internal fun MainState.MainBottomBar() {
     with(activity) {
         if (!showWrapped && !(showTogether && togetherManager.chatScreenOpen)) {
 
+            // El estilo Vinilo deja 24dp transparentes sobre su tarjeta (ahí asoma el disco).
+            // Con los 8dp de arriba de la barra, se ve como una franja que corta el contenido.
+            val vinylOverlap = if (currentSong != null && isMiniPlayerVisible &&
+                com.music.musicflame.ui.screens.MiniPlayerStyleHolder.state(settingsRepo).value ==
+                com.music.musicflame.ui.screens.MiniPlayerStyle.VINYL
+            ) 32.dp else 0.dp
+
             Column(
                 modifier = Modifier
+                    // Reporta menos alto al Scaffold para que el contenido llegue hasta la
+                    // tarjeta; la barra se dibuja en el mismo sitio de siempre.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val overlap = vinylOverlap.roundToPx().coerceAtMost(placeable.height)
+                        layout(placeable.width, placeable.height - overlap) {
+                            placeable.place(0, -overlap)
+                        }
+                    }
                     .fillMaxWidth()
                     // Sin padding lateral: la barra va de borde a borde
                     // El padding inferior es SOLO el inset del sistema (gestos o 3 botones),

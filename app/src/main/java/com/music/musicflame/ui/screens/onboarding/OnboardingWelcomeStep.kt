@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens.onboarding
 
+import com.music.musicflame.ui.icons.Icon
 import android.app.Activity
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode

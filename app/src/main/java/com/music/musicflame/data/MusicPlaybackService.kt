@@ -1123,7 +1123,7 @@ class MusicPlaybackService : MediaSessionService() {
         // que es el que de verdad decide cómo se intercalan con los controles nativos.
 
         // 1. Botón Favorito (Corazón)
-        val favoriteIcon = if (isCurrentSongFavorite) R.drawable.ic_favorite_on else R.drawable.ic_favorite_off
+        val favoriteIcon = if (isCurrentSongFavorite) com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_favorite_on) else com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_favorite_off)
         val favoriteButton = CommandButton.Builder()
             .setDisplayName("Favorito")
             .setSessionCommand(SessionCommand(CUSTOM_COMMAND_FAVORITE, Bundle.EMPTY))
@@ -1135,12 +1135,12 @@ class MusicPlaybackService : MediaSessionService() {
 
         // Le damos icono y texto en base al orden: Normal -> Aleatorio -> Repetir Todo -> Repetir Una
         val (cycleIcon, cycleTitle) = when (cycleState) {
-            0 -> Pair(R.drawable.ic_straight_arrow, getString(R.string.pb_cycle_normal))
-            1 -> Pair(R.drawable.ic_shuffle, getString(R.string.pb_cycle_shuffle))
-            2 -> Pair(R.drawable.ic_autorenew, getString(R.string.pb_cycle_repeat_all))
-            3 -> Pair(R.drawable.ic_autoplay, getString(R.string.pb_cycle_repeat_one))
-            4 -> Pair(R.drawable.ic_autorenew_shuffle, getString(R.string.pb_cycle_shuffle_repeat_all))
-            else -> Pair(R.drawable.ic_straight_arrow, getString(R.string.pb_cycle_normal))
+            0 -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_straight_arrow), getString(R.string.pb_cycle_normal))
+            1 -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_shuffle), getString(R.string.pb_cycle_shuffle))
+            2 -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_autorenew), getString(R.string.pb_cycle_repeat_all))
+            3 -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_autoplay), getString(R.string.pb_cycle_repeat_one))
+            4 -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_autorenew_shuffle), getString(R.string.pb_cycle_shuffle_repeat_all))
+            else -> Pair(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_straight_arrow), getString(R.string.pb_cycle_normal))
         }
 
         val cycleButton = CommandButton.Builder()
@@ -1471,7 +1471,7 @@ class MusicPlaybackService : MediaSessionService() {
                 buttons.add(
                     CommandButton.Builder()
                         .setPlayerCommand(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                        .setIconResId(R.drawable.ic_widget_skip_previous)
+                        .setIconResId(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_widget_skip_previous))
                         .setDisplayName("Anterior")
                         .setExtras(extras)
                         .build()
@@ -1484,7 +1484,7 @@ class MusicPlaybackService : MediaSessionService() {
                 buttons.add(
                     CommandButton.Builder()
                         .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
-                        .setIconResId(if (showPauseButton) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
+                        .setIconResId(if (showPauseButton) com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_widget_pause) else com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_widget_play))
                         .setDisplayName(this@MusicPlaybackService.getString(if (showPauseButton) R.string.fp_pause else R.string.fp_play))
                         .setExtras(extras)
                         .build()
@@ -1505,7 +1505,7 @@ class MusicPlaybackService : MediaSessionService() {
                 buttons.add(
                     CommandButton.Builder()
                         .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                        .setIconResId(R.drawable.ic_widget_skip_next)
+                        .setIconResId(com.music.musicflame.ui.icons.styledRes(this@MusicPlaybackService, R.drawable.ic_widget_skip_next))
                         .setDisplayName("Siguiente")
                         .setExtras(extras)
                         .build()

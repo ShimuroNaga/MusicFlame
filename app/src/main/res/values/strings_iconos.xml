@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_style_title">Estilo de iconos</string>
+    <string name="icon_style_classic">Clásico</string>
+    <string name="icon_style_destello">Destello</string>
+</resources>

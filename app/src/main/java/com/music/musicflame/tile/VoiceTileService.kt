@@ -37,7 +37,7 @@ class VoiceTileService : TileService() {
     private fun updateTile() {
         val tile = qsTile ?: return
         tile.state = if (VoiceSettings(this).isEnabled()) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_voice)
+        tile.icon = Icon.createWithResource(this, com.music.musicflame.ui.icons.styledRes(this, R.drawable.ic_tile_voice))
         tile.label = getString(R.string.tile_voice)
         tile.updateTile()
     }

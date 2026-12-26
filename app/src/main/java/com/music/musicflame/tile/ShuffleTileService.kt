@@ -174,7 +174,7 @@ class ShuffleTileService : TileService() {
     private fun updateTile(shuffleModeEnabled: Boolean) {
         val tile = qsTile ?: return
         tile.state = if (shuffleModeEnabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_shuffle)
+        tile.icon = Icon.createWithResource(this, com.music.musicflame.ui.icons.styledRes(this, R.drawable.ic_tile_shuffle))
         tile.label = getString(R.string.tile_shuffle)
         tile.updateTile()
     }

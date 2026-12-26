@@ -145,7 +145,9 @@ fun rememberAudioSpectrum(
                 created = v0
                 v0.apply {
                     val maxCapture = Visualizer.getCaptureSizeRange()[1]
-                    captureSize = minOf(CAPTURE_SIZE, maxCapture)
+                    // Si el efecto de esta sesión ya está activo, cambiar el tamaño lanza
+                    // IllegalStateException: se usa el que tenga (el FFT admite cualquiera).
+                    if (!enabled) captureSize = minOf(CAPTURE_SIZE, maxCapture)
 
                     setDataCaptureListener(
                         object : Visualizer.OnDataCaptureListener {

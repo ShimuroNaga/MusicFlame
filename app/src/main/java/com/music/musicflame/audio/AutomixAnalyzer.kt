@@ -183,12 +183,15 @@ object AutomixAnalyzer {
                 result
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: MediaCodec.CodecException) {
+            } catch (e: DecodeFailure) {
                 currentCoroutineContext().ensureActive()
-                if (e.isTransient || e.isRecoverable) retryable.add(filePath)
-                // diagnosticInfo dice qué códec falló y por qué: queda en Logs.
-                com.music.musicflame.data.AppLog.error(TAG, "Códec: ${e.diagnosticInfo}", e)
-                AutomixStatus.set("Error de códec: ${File(filePath).name}")
+                val codecError = e.cause as? MediaCodec.CodecException
+                if (codecError != null) {
+                    if (codecError.isTransient || codecError.isRecoverable) retryable.add(filePath)
+                    else AutomixCodecFailures.add(context.applicationContext, filePath)
+                }
+                logDecodeFailure(e, filePath, recovered = false)
+                AutomixStatus.set("Error al decodificar: ${File(filePath).name} (${e.group})")
                 null
             } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
                 // BeatWeave puede envolver la excepción de cancelación en otra: si la coroutine se
@@ -450,6 +453,33 @@ object AutomixAnalyzer {
         val durationMs: Long
     )
 
+    /**
+     * Fallo al decodificar con todo el contexto para Logs. [group] (formato + etapa) separa las líneas del
+     * registro; [usedSeek] indica que se había saltado al final, así que vale la pena repetir sin salto.
+     */
+    private class DecodeFailure(
+        val group: String,
+        val detail: String,
+        val usedSeek: Boolean,
+        cause: Exception
+    ) : RuntimeException(detail, cause)
+
+    /**
+     * Una línea de Logs por combinación formato + etapa: el contador suma cada fallo y el mensaje muestra
+     * el ÚLTIMO archivo. AppLog recorta el mensaje a 400 caracteres: lo importante va primero.
+     */
+    private fun logDecodeFailure(failure: DecodeFailure, filePath: String, recovered: Boolean) {
+        val file = File(filePath.removePrefix("file://"))
+        val note = if (recovered) "RECUPERADO sin salto · " else ""
+        com.music.musicflame.data.AppLog.event(
+            kind = if (recovered) com.music.musicflame.data.LogKind.CAUGHT else com.music.musicflame.data.LogKind.ERROR,
+            tag = TAG,
+            message = "$note${failure.group} · ${failure.detail} · ${file.length() / 1024} KB · archivo: ${file.name.takeLast(60)}",
+            stack = failure.cause?.stackTraceToString().orEmpty(),
+            key = "AUTOMIX|$recovered|${failure.group}"
+        )
+    }
+
     /** Fallo recuperable del salto al final: el llamador repite la decodificación en orden, sin seek. */
     private class SeekFailed(message: String) : RuntimeException(message)
 
@@ -477,6 +507,13 @@ object AutomixAnalyzer {
         } catch (e: SeekFailed) { com.music.musicflame.data.AppLog.caught(e);
             Log.w(TAG, "Salto al final no fiable (${e.message}); se decodifica en orden: $filePath")
             decodeHeadTailImpl(filePath, headSec, tailSec, cancel, allowSeek = false)
+        } catch (e: DecodeFailure) {
+            // Solo si hubo salto: sin él, repetir sería exactamente el mismo camino.
+            if (!e.usedSeek || e.cause !is IllegalStateException) throw e
+            cancel()
+            val decoded = decodeHeadTailImpl(filePath, headSec, tailSec, cancel, allowSeek = false)
+            logDecodeFailure(e, filePath, recovered = true)
+            decoded
         }
 
     private fun decodeHeadTailImpl(
@@ -488,6 +525,18 @@ object AutomixAnalyzer {
     ): Decoded? {
         var extractor: MediaExtractor? = null
         var codec: MediaCodec? = null
+        // Solo para diagnóstico: en qué punto iba la decodificación si algo falla.
+        var stage = "abrir archivo"
+        var mimeName = "?"
+        var decoderName = "?"
+        var inRate = 0
+        var inChannels = 0
+        var durationUs = -1L
+        var inputCount = 0
+        var outputCount = 0
+        var lastInputUs = -1L
+        var lastInputSize = 0
+        var didSeek = false
         try {
             extractor = MediaExtractor()
             extractor.setDataSource(filePath)
@@ -497,13 +546,21 @@ object AutomixAnalyzer {
             val declaredDurationUs =
                 if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else -1L
             extractor.selectTrack(track)
+            mimeName = mime
+            durationUs = declaredDurationUs
+            stage = "crear decodificador"
 
             codec = MediaCodec.createDecoderByType(mime)
+            decoderName = codec.name
+            stage = "configurar"
             codec.configure(format, null, null, 0)
+            stage = "arrancar"
             codec.start()
 
             var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            inRate = sampleRate
+            inChannels = channels
             var pcmFloat = false
             var resampler: StreamingResampler? = null
 
@@ -548,26 +605,34 @@ object AutomixAnalyzer {
             while (!sawOutputEos) {
                 cancel()
                 if (!sawInputEos) {
+                    stage = "pedir búfer de entrada"
                     val inIdx = codec.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                     if (inIdx >= 0) {
                         val inBuf = codec.getInputBuffer(inIdx)
                         val size = inBuf?.let { extractor.readSampleData(it, 0) } ?: -1
                         val timeUs = extractor.sampleTime
+                        lastInputUs = timeUs
+                        lastInputSize = size
                         if (size < 0) {
                             coversWhole = true
+                            stage = "enviar fin de archivo"
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             sawInputEos = true
                         } else if (timeUs > maxInputUs) {
                             if (tailEnabled) truncated = true // no se llegó al final real: no hay cola válida
+                            stage = "enviar fin por tope de duración"
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             sawInputEos = true
                         } else {
+                            stage = "enviar audio"
                             codec.queueInputBuffer(inIdx, 0, size, timeUs, 0)
+                            inputCount++
                             extractor.advance()
                         }
                     }
                 }
 
+                stage = "leer salida"
                 val outIdx = codec.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)
                 when {
                     outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -579,6 +644,8 @@ object AutomixAnalyzer {
                         resampler = null
                     }
                     outIdx >= 0 -> {
+                        stage = "procesar salida"
+                        outputCount++
                         if (info.size > 0 && channels > 0) {
                             codec.getOutputBuffer(outIdx)?.let { bb ->
                                 bb.order(ByteOrder.LITTLE_ENDIAN)
@@ -638,6 +705,7 @@ object AutomixAnalyzer {
                             modeDecided = true
                             if (seekWanted) {
                                 val targetUs = (seekTargetSec * 1_000_000.0).toLong()
+                                stage = "saltar al final"
                                 extractor.seekTo(targetUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
                                 val landedUs = extractor.sampleTime
                                 if (landedUs < 0L || landedUs > targetUs + 1_000_000L ||
@@ -645,6 +713,8 @@ object AutomixAnalyzer {
                                 ) {
                                     throw SeekFailed("pedido ${targetUs / 1000} ms, aterrizó en ${landedUs / 1000} ms")
                                 }
+                                didSeek = true
+                                stage = "vaciar tras el salto"
                                 codec.flush() // modo síncrono: tras flush() se sigue sin llamar a start()
                                 sink.resetTail() // lo que cayó en el anillo al llenarse la cabeza no es de la cola
                                 resampler = null
@@ -699,6 +769,26 @@ object AutomixAnalyzer {
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SeekFailed) {
+            throw e
+        } catch (e: Exception) {
+            val ext = File(filePath).extension.lowercase()
+            val error = if (e is MediaCodec.CodecException) {
+                "${e.diagnosticInfo} (temporal=${e.isTransient}, recuperable=${e.isRecoverable})"
+            } else {
+                "${e.javaClass.simpleName}: ${e.message}"
+            }
+            fun secs(us: Long) = if (us < 0L) "?" else (us / 1_000_000L).toString()
+            throw DecodeFailure(
+                group = "$ext $mimeName · etapa: $stage${if (didSeek) " (tras salto)" else ""}",
+                detail = "$error · $decoderName · $inRate Hz $inChannels ch · " +
+                    "seg ${secs(lastInputUs)}/${secs(durationUs)} · entradas $inputCount salidas $outputCount · " +
+                    "última muestra $lastInputSize B",
+                usedSeek = didSeek,
+                cause = e
+            )
         } finally {
             try { codec?.stop() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); }
             try { codec?.release() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); }
@@ -888,7 +978,11 @@ object AutomixLibraryAnalysis {
             try {
                 // El botón manual también REINTENTA las marcadas como fallidas (UNUSABLE): antes solo miraba
                 // las "nunca intentadas", y con todas ya marcadas terminaba al instante con 0 y 0.
-                val todo = songs.map { it.path }.filter { it.isNotEmpty() && (!repo.has(it) || repo.isUnusable(it)) }
+                // Excepción: las que el decodificador rechazó no se reintentan hasta reinstalar o actualizar.
+                val codecFailed = AutomixCodecFailures.all(appContext)
+                val todo = songs.map { it.path }.filter {
+                    it.isNotEmpty() && (!repo.has(it) || (repo.isUnusable(it) && it !in codecFailed))
+                }
                 var okCount = 0
                 var failCount = 0
                 if (todo.isEmpty()) {
@@ -924,4 +1018,31 @@ object AutomixLibraryAnalysis {
     fun cancel() {
         job?.cancel()
     }
+}
+
+/**
+ * Canciones que el decodificador rechazó con un error no temporal. Se olvidan al instalar otro APK,
+ * para que una versión con arreglos las vuelva a intentar.
+ */
+private object AutomixCodecFailures {
+    private const val PREFS = "automix_codec_failures"
+    private const val KEY_PATHS = "paths"
+    private const val KEY_INSTALL = "install_time"
+
+    fun all(context: Context): Set<String> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getLong(KEY_INSTALL, 0L) != installTime(context)) return emptySet()
+        return prefs.getStringSet(KEY_PATHS, null)?.toSet().orEmpty()
+    }
+
+    fun add(context: Context, path: String) {
+        val updated = all(context) + path
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_INSTALL, installTime(context))
+            .putStringSet(KEY_PATHS, updated)
+            .apply()
+    }
+
+    private fun installTime(context: Context): Long =
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
 }

@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens.onboarding
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

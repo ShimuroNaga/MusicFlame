@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.Icon
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -219,7 +219,7 @@ private fun SkipButton(next: Boolean, enabled: Boolean, onClick: () -> Unit, tin
 private fun CycleButton(a: MiniPlayerActions, inactiveTint: Color, activeTint: Color = MaterialTheme.colorScheme.primary, size: Dp = 36.dp) {
     IconButton(onClick = a.onCycle, enabled = a.song != null, modifier = Modifier.size(size)) {
         Icon(
-            painter = androidx.compose.ui.res.painterResource(id = a.cycleIconRes),
+            painter = androidx.compose.ui.res.painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, a.cycleIconRes)),
             contentDescription = stringResource(R.string.mp_play_mode),
             tint = if (a.cycleActive) activeTint else inactiveTint
         )

@@ -324,7 +324,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
             manager.notify(
                 NOTIFICATION_ID,
                 Notification.Builder(c, CHANNEL)
-                    .setSmallIcon(R.drawable.ic_tile_play_pause)
+                    .setSmallIcon(com.music.musicflame.ui.icons.styledRes(c, R.drawable.ic_tile_play_pause))
                     .setContentTitle(header)
                     .setContentText(song)
                     .setStyle(Notification.BigTextStyle().bigText(if (extra.isBlank()) song else "$song\n$extra"))

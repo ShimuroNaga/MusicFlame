@@ -79,7 +79,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -206,6 +206,28 @@ internal fun LazyListScope.settingsAppearanceSection(
                 headlineContent = { Text(stringResource(R.string.settings_apariencia_de_la_aplicacion)) },
                 supportingContent = { Text(stringResource(R.string.settings_tema_actual_1_s, settingsOptionLabel(appTheme.value))) },
                 trailingContent = { TextButton(onClick = { showThemeDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
+                colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            val destello = com.music.musicflame.ui.icons.IconStyle.isDestello(context)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.icon_style_title)) },
+                supportingContent = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(false to R.string.icon_style_classic, true to R.string.icon_style_destello).forEach { (value, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = destello == value,
+                                onClick = { com.music.musicflame.ui.icons.IconStyle.setDestello(context, value) },
+                                label = { Text(stringResource(label)) }
+                            )
+                        }
+                    }
+                },
                 colors = style.listItemColors
             )
             SettingsDivider(style)

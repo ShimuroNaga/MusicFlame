@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_style_title">Icon style</string>
+    <string name="icon_style_classic">Classic</string>
+    <string name="icon_style_destello">Destello</string>
+</resources>

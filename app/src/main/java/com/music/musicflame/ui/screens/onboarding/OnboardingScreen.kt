@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens.onboarding
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween

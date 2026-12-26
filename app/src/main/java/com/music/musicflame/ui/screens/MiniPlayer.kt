@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.basicMarquee
@@ -284,7 +285,7 @@ fun MiniPlayer(
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                painter = painterResource(id = playerManager.cycleIconRes),
+                                painter = painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, playerManager.cycleIconRes)),
                                 contentDescription = stringResource(R.string.mp_play_mode),
                                 tint = if (playerManager.cycleMode.value != 0)
                                     MaterialTheme.colorScheme.primary

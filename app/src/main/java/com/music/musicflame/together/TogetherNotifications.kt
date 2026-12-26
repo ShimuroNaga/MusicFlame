@@ -81,7 +81,7 @@ object TogetherNotifications {
         }
 
         val builder = NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_together_notif)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_together_notif))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -138,7 +138,7 @@ object TogetherNotifications {
             PendingIntent.getActivity(ctx, 4, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val builder = NotificationCompat.Builder(ctx, PROGRESS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_together_notif)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_together_notif))
             .setContentTitle(ctx.getString(R.string.tgn_uploading_title))
             .setContentText(songTitle)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -195,7 +195,7 @@ object TogetherNotifications {
             PendingIntent.getActivity(ctx, 3, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val builder = NotificationCompat.Builder(ctx, CHAT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_together_notif)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_together_notif))
             .setContentTitle(title)
             .setContentText(lines.last())
             .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))

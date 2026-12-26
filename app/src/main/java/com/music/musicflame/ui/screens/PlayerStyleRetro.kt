@@ -2,6 +2,7 @@
 
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -220,7 +221,7 @@ private fun RetroWheel(p: PlayerStyleParams, size: Dp) {
         },
         WheelItem(sweep = 36f, onClick = { p.playerManager.toggleCycleMode() }) { c ->
             Icon(
-                painterResource(id = p.playerManager.cycleIconRes),
+                painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, p.playerManager.cycleIconRes)),
                 stringResource(R.string.fp_play_mode),
                 tint = if (p.playerManager.cycleMode.value != 0) primary else c,
                 modifier = Modifier.size(22.dp)

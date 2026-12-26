@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons

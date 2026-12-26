@@ -94,7 +94,7 @@ class PlayPauseTileService : TileService() {
         // Icono fijo (combina play + pause en un solo símbolo); el estado
         // "activo" del tile (resaltado) es lo que indica si está sonando.
         tile.state = if (isPlaying) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_play_pause)
+        tile.icon = Icon.createWithResource(this, com.music.musicflame.ui.icons.styledRes(this, R.drawable.ic_tile_play_pause))
         tile.label = getString(R.string.tile_play_pause)
         tile.updateTile()
     }

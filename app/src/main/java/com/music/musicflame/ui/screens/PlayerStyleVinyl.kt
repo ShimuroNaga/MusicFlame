@@ -2,6 +2,7 @@
 
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat

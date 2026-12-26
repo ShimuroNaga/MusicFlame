@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens.onboarding
 
+import com.music.musicflame.ui.icons.Icon
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager

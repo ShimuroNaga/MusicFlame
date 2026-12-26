@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens.onboarding
 
+import com.music.musicflame.ui.icons.Icon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke

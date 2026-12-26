@@ -141,7 +141,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(componentName)
             if (ids.isEmpty()) return
 
-            val icon = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
+            val icon = if (isPlaying) com.music.musicflame.ui.icons.styledRes(appContext, R.drawable.ic_widget_pause) else com.music.musicflame.ui.icons.styledRes(appContext, R.drawable.ic_widget_play)
             ids.forEach { id ->
                 manager.partiallyUpdateAppWidget(
                     id,
@@ -302,7 +302,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
             views.setImageViewResource(
                 R.id.widget_play_pause,
-                if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
+                if (state.isPlaying) com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_pause) else com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_play)
             )
 
             views.setInt(R.id.widget_album_art, "setBackgroundColor", Color.TRANSPARENT)
@@ -310,6 +310,8 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
             // Fondo y botones con los colores de la paleta (la opacidad sigue siendo la de Ajustes)
             views.applyWidgetBackground(R.id.widget_root, colors, backgroundAlpha)
+            views.setImageViewResource(R.id.widget_previous, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_skip_previous))
+            views.setImageViewResource(R.id.widget_next_or_prev, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_skip_next))
             views.applyButtonColors(colors, listOf(R.id.widget_previous, R.id.widget_play_pause, R.id.widget_next_or_prev))
 
             return views
@@ -409,7 +411,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
 
             views.setImageViewResource(
                 R.id.widget_play_pause,
-                if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
+                if (state.isPlaying) com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_pause) else com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_play)
             )
 
             // El fondo decorativo fijo del layout (rectángulo translúcido detrás del
@@ -432,6 +434,8 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             } else {
                 listOf(R.id.widget_play_pause, R.id.widget_next_or_prev)
             }
+            views.setImageViewResource(R.id.widget_previous, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_skip_previous))
+            views.setImageViewResource(R.id.widget_next_or_prev, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_skip_next))
             views.applyButtonColors(colors, buttonIds)
 
             return views
@@ -543,7 +547,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             val canvas = Canvas(base)
             canvas.drawColor(Color.rgb(58, 56, 64))
 
-            ContextCompat.getDrawable(context, R.drawable.ic_widget_music_placeholder)?.let { icon ->
+            ContextCompat.getDrawable(context, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_music_placeholder))?.let { icon ->
                 val iconSize = (size * 0.5f).toInt()
                 val offset = (size - iconSize) / 2
                 icon.setBounds(offset, offset, offset + iconSize, offset + iconSize)

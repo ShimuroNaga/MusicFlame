@@ -382,7 +382,7 @@ class MusicFlameVinylWidgetProvider : AppWidgetProvider() {
             val canvas = Canvas(base)
             canvas.drawColor(Color.rgb(58, 56, 64))
 
-            ContextCompat.getDrawable(context, R.drawable.ic_widget_music_placeholder)?.let { icon ->
+            ContextCompat.getDrawable(context, com.music.musicflame.ui.icons.styledRes(context, R.drawable.ic_widget_music_placeholder))?.let { icon ->
                 val iconSize = (size * 0.5f).toInt()
                 val offset = (size - iconSize) / 2
                 icon.setBounds(offset, offset, offset + iconSize, offset + iconSize)

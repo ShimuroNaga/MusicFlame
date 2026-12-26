@@ -37,7 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
+import com.music.musicflame.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -147,7 +147,7 @@ class FloatingPlayerService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_tile_voice)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(this@FloatingPlayerService, R.drawable.ic_tile_voice))
             .setContentTitle(getString(R.string.floating_notif_title))
             .setContentText(getString(R.string.floating_notif_text))
             .setContentIntent(open)

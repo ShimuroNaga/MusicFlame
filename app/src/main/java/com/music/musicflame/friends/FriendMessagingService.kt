@@ -39,7 +39,7 @@ class FriendMessagingService : FirebaseMessagingService() {
         manager.notify(
             REQUEST_NOTIFICATION_ID,
             Notification.Builder(this, REQUEST_CHANNEL)
-                .setSmallIcon(R.drawable.ic_tile_play_pause)
+                .setSmallIcon(com.music.musicflame.ui.icons.styledRes(this@FriendMessagingService, R.drawable.ic_tile_play_pause))
                 .setContentTitle(c.getString(R.string.friends_title))
                 .setContentText(c.getString(R.string.friends_request_received, name.ifBlank { "MusicFlame" }))
                 .setAutoCancel(true)

@@ -2,6 +2,7 @@
 
 package com.music.musicflame.ui.screens
 
+import com.music.musicflame.ui.icons.Icon
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -221,7 +222,7 @@ internal fun StyleHideButton(p: PlayerStyleParams, tint: Color = p.adaptiveConte
 internal fun StyleCycleButton(p: PlayerStyleParams, tint: Color = p.adaptiveContentColor, modifier: Modifier = Modifier) {
     IconButton(onClick = { p.playerManager.toggleCycleMode() }, modifier = modifier.size(48.dp)) {
         Icon(
-            painter = painterResource(id = p.playerManager.cycleIconRes),
+            painter = painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, p.playerManager.cycleIconRes)),
             contentDescription = stringResource(R.string.fp_play_mode),
             tint = if (p.playerManager.cycleMode.value != 0) MaterialTheme.colorScheme.primary else tint
         )

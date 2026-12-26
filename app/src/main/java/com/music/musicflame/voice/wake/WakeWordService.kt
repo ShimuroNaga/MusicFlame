@@ -302,10 +302,10 @@ object WakeNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val action = Notification.Action.Builder(
-            Icon.createWithResource(ctx, R.drawable.ic_tile_voice), ctx.getString(R.string.wake_notif_stop), stop
+            Icon.createWithResource(ctx, com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_tile_voice)), ctx.getString(R.string.wake_notif_stop), stop
         ).build()
         return Notification.Builder(ctx, CH_LISTENING)
-            .setSmallIcon(R.drawable.ic_tile_voice)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_tile_voice))
             .setContentTitle(ctx.getString(R.string.wake_notif_title, name))
             .setContentText(ctx.getString(R.string.wake_notif_text))
             .setContentIntent(openApp(ctx))
@@ -324,7 +324,7 @@ object WakeNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = Notification.Builder(ctx, CH_ALERTS)
-            .setSmallIcon(R.drawable.ic_tile_voice)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_tile_voice))
             .setContentTitle(ctx.getString(R.string.wake_notif_stopped_title))
             .setContentText(ctx.getString(reason))
             .setContentIntent(pi)
@@ -341,7 +341,7 @@ object WakeNotifications {
             .putExtra(WakeWordService.EXTRA_WAKE_TOKEN, WakeWord.launchToken)
         val pi = PendingIntent.getActivity(ctx, 3, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(ctx, CH_ALERTS)
-            .setSmallIcon(R.drawable.ic_tile_voice)
+            .setSmallIcon(com.music.musicflame.ui.icons.styledRes(ctx, R.drawable.ic_tile_voice))
             .setContentTitle(ctx.getString(R.string.wake_notif_tap_title))
             .setContentText(ctx.getString(R.string.wake_notif_tap_text, AiChatSettings(ctx).getName()))
             .setContentIntent(pi)

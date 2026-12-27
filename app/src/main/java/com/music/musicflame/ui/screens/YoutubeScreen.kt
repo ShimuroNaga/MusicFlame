@@ -224,7 +224,7 @@ fun YoutubeScreen(
             return true
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", "Error al cargar el feed de la cuenta", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
             if (e is YoutubeAccountFeed.NotLoggedInException) {
                 loggedIn = false
                 feed = emptyList()
@@ -254,7 +254,7 @@ fun YoutubeScreen(
             return true
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_API", "Error al cargar tendencias", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_API", com.music.musicflame.data.LogText.of("e_yt_trending"), e)
             return false
         } finally {
             trendingLoading = false
@@ -274,7 +274,7 @@ fun YoutubeScreen(
             true
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", "Error al refrescar búsqueda", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_refresh_search"), e)
             false
         }
     }
@@ -309,7 +309,7 @@ fun YoutubeScreen(
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
             error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", "Error: ", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
         }
         searching = false
     }
@@ -574,7 +574,7 @@ fun YoutubeScreen(
                                         feedContinuation = page.continuation
                                     } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                         if (e is kotlinx.coroutines.CancellationException) throw e
-                                        com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", "Error al cargar más", e)
+                                        com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_more"), e)
                                         feedContinuation = null
                                     } finally {
                                         feedLoading = false

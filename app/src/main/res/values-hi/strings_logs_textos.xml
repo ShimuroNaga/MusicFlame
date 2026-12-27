@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logx_scr_start" formatted="false">ऐप की शुरुआत</string>
+    <string name="logx_scr_songs" formatted="false">गाने</string>
+    <string name="logx_scr_playlists" formatted="false">प्लेलिस्ट</string>
+    <string name="logx_scr_albums" formatted="false">एल्बम</string>
+    <string name="logx_scr_youtube" formatted="false">YouTube</string>
+    <string name="logx_scr_mix" formatted="false">मिक्स</string>
+    <string name="logx_scr_ai" formatted="false">AI</string>
+    <string name="logx_scr_trash" formatted="false">ट्रैश</string>
+    <string name="logx_scr_main" formatted="false">मुख्य</string>
+    <string name="logx_scr_player" formatted="false">पूर्ण स्क्रीन प्लेयर</string>
+    <string name="logx_scr_settings" formatted="false">सेटिंग्स</string>
+    <string name="logx_scr_together" formatted="false">Together</string>
+    <string name="logx_scr_wrapped" formatted="false">Wrapped</string>
+    <string name="logx_scr_welcome" formatted="false">स्वागत</string>
+    <string name="logx_playing" formatted="false">चल रहा है</string>
+    <string name="logx_paused" formatted="false">रुका हुआ</string>
+    <string name="logx_detail_style" formatted="false">शैली %1$s, %2$s</string>
+    <string name="logx_dur_ms" formatted="false">%1$s मिनट %2$s से</string>
+    <string name="logx_dur_s" formatted="false">%1$s से</string>
+    <string name="logx_st_fg" formatted="false">अग्रभूमि</string>
+    <string name="logx_st_bg" formatted="false">पृष्ठभूमि, स्क्रीन चालू</string>
+    <string name="logx_st_off" formatted="false">स्क्रीन बंद</string>
+    <string name="logx_crash" formatted="false">थ्रेड %1$s में ऐप अचानक बंद हुआ</string>
+    <string name="logx_at_screen" formatted="false">[स्क्रीन: %1$s]</string>
+    <string name="logx_freeze" formatted="false">इंटरफ़ेस %1$s से या अधिक तक अटका रहा। स्क्रीन: %2$s</string>
+    <string name="logx_cpu" formatted="false">लगातार अधिक CPU: एक कोर का %1$s%%, %2$s मिनट तक (%3$s)। सामान्य: %4$s%% से कम।\n%5$s\nउस दौरान की स्क्रीन: %6$s। अभी: %7$s।\nसबसे अधिक CPU वाले थ्रेड (एक कोर का %%, औसत): %8$s।\n%9$s</string>
+    <string name="logx_cpu_extra" formatted="false">%1$s\nअभी सक्रिय: %2$s।</string>
+    <string name="logx_automix_yes" formatted="false">AutoMix विश्लेषण: इस दौरान चला।</string>
+    <string name="logx_automix_no" formatted="false">AutoMix विश्लेषण: इस दौरान नहीं चला।</string>
+    <string name="logx_music_on" formatted="false">संगीत चल रहा है</string>
+    <string name="logx_music_off" formatted="false">संगीत नहीं चल रहा</string>
+    <string name="logx_wake_off" formatted="false">वेक वर्ड सुनना बंद</string>
+    <string name="logx_wake_on" formatted="false">वेक वर्ड सुनना चालू है (माइक्रोफ़ोन + आवाज़ विश्लेषण)</string>
+    <string name="logx_wake_paused" formatted="false">वेक वर्ड सुनना रुका है (%1$s)</string>
+    <string name="logx_none_threads" formatted="false">कोई खास नहीं</string>
+    <string name="logx_h_main" formatted="false">मुख्य थ्रेड पर UI / Compose</string>
+    <string name="logx_h_render" formatted="false">स्क्रीन ड्रॉइंग (GPU/HWUI): एनिमेशन, ब्लर, इक्वलाइज़र</string>
+    <string name="logx_h_hwui" formatted="false">स्क्रीन ड्रॉइंग (HWUI)</string>
+    <string name="logx_h_visualizer" formatted="false">लाइव इक्वलाइज़र (Visualizer/FFT)</string>
+    <string name="logx_h_exo" formatted="false">ऑडियो प्लेयर (ExoPlayer)</string>
+    <string name="logx_h_audio" formatted="false">ऑडियो आउटपुट</string>
+    <string name="logx_h_coroutines" formatted="false">Kotlin कोरूटीन (Dispatchers.Default/IO): विश्लेषण, डाउनलोड, कवर</string>
+    <string name="logx_h_net" formatted="false">नेटवर्क / बैकग्राउंड कार्य</string>
+    <string name="logx_h_binder" formatted="false">सिस्टम कॉल (Binder)</string>
+    <string name="logx_h_applog" formatted="false">लॉग रिकॉर्डर खुद</string>
+    <string name="logx_anims" formatted="false">उस दौरान एनिमेशन: %1$s। औसतन प्रति सेकंड %2$s फ़्रेम।</string>
+    <string name="logx_anims_none" formatted="false">कोई दर्ज नहीं</string>
+    <string name="logx_anim_rate" formatted="false">%1$s (%2$s बार/से)</string>
+    <string name="logx_an_spectrum" formatted="false">ऑडियो स्पेक्ट्रम</string>
+    <string name="logx_an_eqstyle" formatted="false">इक्वलाइज़र शैली %1$s</string>
+    <string name="logx_an_eq" formatted="false">इक्वलाइज़र</string>
+    <string name="logx_an_rings" formatted="false">बटन की तरंगें</string>
+    <string name="logx_an_lyrics" formatted="false">बोल</string>
+    <string name="logx_an_rainbow" formatted="false">इंद्रधनुषी रंग</string>
+    <string name="logx_an_chat" formatted="false">AI चैट</string>
+    <string name="logx_an_orbita" formatted="false">ऑर्बिट</string>
+    <string name="logx_an_miniplayer" formatted="false">मिनी प्लेयर</string>
+    <string name="logx_an_orb" formatted="false">Jarvis ऑर्ब</string>
+    <string name="logx_an_shimmer" formatted="false">लोडिंग (shimmer)</string>
+    <string name="logx_an_glow" formatted="false">Experimental चमक</string>
+    <string name="logx_an_vinyl" formatted="false">विनाइल घुमाव</string>
+    <string name="logx_an_mascot" formatted="false">सेटअप शुभंकर</string>
+    <string name="logx_an_flame" formatted="false">स्वागत लौ</string>
+    <string name="logx_drain" formatted="false">स्क्रीन बंद रहते %2$s मिनट में बैटरी %1$s%% घटी (%3$s%%/घंटा)। उस दौरान ऐप CPU: एक कोर का %4$s%% (कम हो तो खपत किसी और चीज़ से है)। आखिरी स्क्रीन: %5$s। तापमान: %6$s °C।</string>
+    <string name="logx_tag_battery" formatted="false">बैटरी</string>
+    <string name="logx_tag_system" formatted="false">सिस्टम</string>
+    <string name="logx_tag_friends" formatted="false">दोस्त</string>
+    <string name="logx_tag_player" formatted="false">प्लेयर</string>
+    <string name="logx_tag_crossfade" formatted="false">क्रॉसफ़ेड</string>
+    <string name="logx_exit_anr" formatted="false">ANR: ऐप अटक गया और सिस्टम ने बंद किया</string>
+    <string name="logx_exit_native" formatted="false">नेटिव क्रैश (C/C++ कोड में त्रुटि)</string>
+    <string name="logx_exit_resources" formatted="false">ज़्यादा संसाधन (CPU या बैटरी) के कारण सिस्टम ने ऐप बंद किया</string>
+    <string name="logx_exit_memory" formatted="false">कम मेमोरी के कारण सिस्टम ने ऐप बंद किया</string>
+    <string name="logx_exit_init" formatted="false">ऐप शुरू नहीं हो सका</string>
+    <string name="logx_exit_signal" formatted="false">सिस्टम ने प्रक्रिया बंद की (सिग्नल %1$s); आमतौर पर निर्माता का बैटरी सेवर</string>
+    <string name="logx_exit_dependency" formatted="false">जिस प्रक्रिया पर निर्भर था उसके बंद होने से ऐप बंद हुआ</string>
+    <string name="logx_am_recovered" formatted="false">बिना सीक के ठीक हुआ</string>
+    <string name="logx_am_file" formatted="false">फ़ाइल: %1$s</string>
+    <string name="logx_am_group" formatted="false">%1$s · चरण: %2$s</string>
+    <string name="logx_am_after_seek" formatted="false">(सीक के बाद)</string>
+    <string name="logx_am_open" formatted="false">फ़ाइल खोलना</string>
+    <string name="logx_am_create" formatted="false">डिकोडर बनाना</string>
+    <string name="logx_am_config" formatted="false">कॉन्फ़िगर करना</string>
+    <string name="logx_am_boot" formatted="false">शुरू करना</string>
+    <string name="logx_am_inbuf" formatted="false">इनपुट बफ़र माँगना</string>
+    <string name="logx_am_eof" formatted="false">फ़ाइल का अंत भेजना</string>
+    <string name="logx_am_eofcap" formatted="false">अवधि सीमा पर अंत भेजना</string>
+    <string name="logx_am_send" formatted="false">ऑडियो भेजना</string>
+    <string name="logx_am_read" formatted="false">आउटपुट पढ़ना</string>
+    <string name="logx_am_proc" formatted="false">आउटपुट प्रोसेस करना</string>
+    <string name="logx_am_seek" formatted="false">अंत पर जाना</string>
+    <string name="logx_am_flush" formatted="false">सीक के बाद फ़्लश</string>
+    <string name="logx_e_yt_load" formatted="false">YouTube लोड नहीं हुआ: %1$s (url=%2$s)</string>
+    <string name="logx_e_crop_decode" formatted="false">02 डिकोड: विफल</string>
+    <string name="logx_e_crop_default" formatted="false">04 डिफ़ॉल्ट क्रॉप: अपवाद</string>
+    <string name="logx_e_crop_confirm" formatted="false">10-13 पुष्टि: अपवाद</string>
+    <string name="logx_e_crop_drag" formatted="false">08 ड्रैग: अपवाद %1$s</string>
+    <string name="logx_e_yt_account" formatted="false">खाते की फ़ीड लोड करने में त्रुटि</string>
+    <string name="logx_e_yt_trending" formatted="false">ट्रेंडिंग लोड करने में त्रुटि</string>
+    <string name="logx_e_refresh_search" formatted="false">खोज रीफ़्रेश करने में त्रुटि</string>
+    <string name="logx_e_generic" formatted="false">त्रुटि:</string>
+    <string name="logx_e_more" formatted="false">और लोड करने में त्रुटि</string>
+    <string name="logx_e_refresh" formatted="false">रीफ़्रेश करने में त्रुटि</string>
+    <string name="logx_e_search" formatted="false">खोजने में त्रुटि</string>
+    <string name="logx_e_home" formatted="false">होम लोड करने में त्रुटि</string>
+    <string name="logx_e_popular" formatted="false">लोकप्रिय एल्बम लोड करने में त्रुटि</string>
+    <string name="logx_e_album" formatted="false">एल्बम लोड करने में त्रुटि</string>
+    <string name="logx_e_link" formatted="false">लिंक पढ़ा नहीं जा सका</string>
+    <string name="logx_e_presence_quit" formatted="false">ऑनलाइन / बंद स्थिति भेजना छोड़ा (प्रयास %1$s)</string>
+    <string name="logx_e_presence_apply" formatted="false">ऑनलाइन / बंद स्थिति लागू नहीं हुई (सर्वर की स्थायी त्रुटि)</string>
+    <string name="logx_e_firebase" formatted="false">Firebase उपलब्ध नहीं</string>
+    <string name="logx_e_together" formatted="false">साथ सुनें मोड में त्रुटि</string>
+    <string name="logx_e_upload" formatted="false">अपलोड विफल</string>
+    <string name="logx_e_download" formatted="false">डाउनलोड विफल</string>
+    <string name="logx_e_settings_timeout" formatted="false">सेटिंग्स %1$s ms में लोड नहीं हुईं; अभी पुरानी फ़ाइल इस्तेमाल हो रही है</string>
+    <string name="logx_e_datastore" formatted="false">DataStore/माइग्रेशन विफल; पुरानी फ़ाइल जारी, अगली बार फिर कोशिश होगी</string>
+    <string name="logx_e_batch" formatted="false">सेटिंग्स का बैच DataStore में सेव नहीं हुआ (%1$s बदलाव)</string>
+    <string name="logx_e_playback" formatted="false">प्लेबैक त्रुटि (%1$s)</string>
+    <string name="logx_e_room" formatted="false">Room/माइग्रेशन विफल; पुराना डेटा जारी, अगली बार फिर कोशिश होगी</string>
+    <string name="logx_e_queue" formatted="false">कतार विफल (%1$s)</string>
+    <string name="logx_e_slow" formatted="false">शुरुआती लोड में 3 से से ज़्यादा लगा; मेमोरी में मौजूद डेटा से जारी</string>
+    <string name="logx_r_title" formatted="false">MusicFlame — त्रुटि रिपोर्ट</string>
+    <string name="logx_r_version" formatted="false">संस्करण: %1$s (%2$s) %3$s</string>
+    <string name="logx_r_device" formatted="false">डिवाइस: %1$s</string>
+    <string name="logx_r_android" formatted="false">Android: %1$s (API %2$s)</string>
+    <string name="logx_r_language" formatted="false">भाषा: %1$s</string>
+    <string name="logx_r_battery" formatted="false">अभी बैटरी: %1$s%%%2$s, %3$s °C</string>
+    <string name="logx_r_charging" formatted="false">(चार्ज हो रही है)</string>
+    <string name="logx_r_none" formatted="false">कोई त्रुटि दर्ज नहीं।</string>
+    <string name="logx_r_count" formatted="false">रिकॉर्ड: %1$s प्रकार, %2$s घटनाएँ (नवीनतम पहले)</string>
+    <string name="logx_r_omitted" formatted="false">... आकार के कारण %1$s पुराने रिकॉर्ड छोड़े गए</string>
+    <string name="logx_r_first" formatted="false">(पहली बार: %1$s)</string>
+    <string name="logx_r_origin" formatted="false">स्रोत: %1$s</string>
+</resources>

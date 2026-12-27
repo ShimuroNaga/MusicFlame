@@ -650,7 +650,7 @@ class CrossfadeController(
             t.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     Log.w(TAG, "La cola falló, esta canción pasa sin fundido", error)
-                    com.music.musicflame.data.AppLog.error("Fundido cruzado", "La cola falló (${error.errorCodeName})", error)
+                    com.music.musicflame.data.AppLog.error(com.music.musicflame.data.LogText.of("tag_crossfade"), com.music.musicflame.data.LogText.of("e_queue", error.errorCodeName), error)
                     if (tail === t) {
                         giveUpKey = key
                         publishStatus("La cola falló (${error.errorCodeName}): esta canción pasa sin fundido")

@@ -399,7 +399,12 @@ internal fun LazyListScope.settingsAppearanceSection(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_tipo_de_letra)) },
                 supportingContent = {
-                    Text(appFontPref.value.displayName, fontFamily = appFontPref.value.fontFamily)
+                    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+                    if (appFontPref.value.isAvailableFor(language)) {
+                        Text(appFontPref.value.displayName, fontFamily = appFontPref.value.fontFamily)
+                    } else {
+                        Text(stringResource(R.string.font_unavailable))
+                    }
                 },
                 trailingContent = {
                     TextButton(onClick = { showFontDialog.value = true }) {

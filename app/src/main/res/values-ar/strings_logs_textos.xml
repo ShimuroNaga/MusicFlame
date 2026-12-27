@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logx_scr_start" formatted="false">بدء التطبيق</string>
+    <string name="logx_scr_songs" formatted="false">الأغاني</string>
+    <string name="logx_scr_playlists" formatted="false">قوائم التشغيل</string>
+    <string name="logx_scr_albums" formatted="false">الألبومات</string>
+    <string name="logx_scr_youtube" formatted="false">YouTube</string>
+    <string name="logx_scr_mix" formatted="false">المزيج</string>
+    <string name="logx_scr_ai" formatted="false">الذكاء الاصطناعي</string>
+    <string name="logx_scr_trash" formatted="false">المهملات</string>
+    <string name="logx_scr_main" formatted="false">الرئيسية</string>
+    <string name="logx_scr_player" formatted="false">المشغّل الكامل</string>
+    <string name="logx_scr_settings" formatted="false">الإعدادات</string>
+    <string name="logx_scr_together" formatted="false">Together</string>
+    <string name="logx_scr_wrapped" formatted="false">Wrapped</string>
+    <string name="logx_scr_welcome" formatted="false">الترحيب</string>
+    <string name="logx_playing" formatted="false">قيد التشغيل</string>
+    <string name="logx_paused" formatted="false">متوقف مؤقتًا</string>
+    <string name="logx_detail_style" formatted="false">النمط %1$s، %2$s</string>
+    <string name="logx_dur_ms" formatted="false">%1$s د %2$s ث</string>
+    <string name="logx_dur_s" formatted="false">%1$s ث</string>
+    <string name="logx_st_fg" formatted="false">المقدمة</string>
+    <string name="logx_st_bg" formatted="false">الخلفية والشاشة مضاءة</string>
+    <string name="logx_st_off" formatted="false">الشاشة مطفأة</string>
+    <string name="logx_crash" formatted="false">إغلاق غير متوقع في الخيط %1$s</string>
+    <string name="logx_at_screen" formatted="false">[الشاشة: %1$s]</string>
+    <string name="logx_freeze" formatted="false">لم تستجب الواجهة لمدة %1$s ثانية أو أكثر. الشاشة: %2$s</string>
+    <string name="logx_cpu" formatted="false">استهلاك مرتفع مستمر للمعالج: %1$s%% من نواة واحدة لمدة %2$s دقيقة (%3$s). الطبيعي: أقل من %4$s%%.\n%5$s\nالشاشات خلال هذه المدة: %6$s. الآن: %7$s.\nأكثر الخيوط استهلاكًا (%% من نواة، المتوسط): %8$s.\n%9$s</string>
+    <string name="logx_cpu_extra" formatted="false">%1$s\nالنشط الآن: %2$s.</string>
+    <string name="logx_automix_yes" formatted="false">تحليل AutoMix: نعم خلال هذه المدة.</string>
+    <string name="logx_automix_no" formatted="false">تحليل AutoMix: لا خلال هذه المدة.</string>
+    <string name="logx_music_on" formatted="false">الموسيقى تعمل</string>
+    <string name="logx_music_off" formatted="false">لا توجد موسيقى</string>
+    <string name="logx_wake_off" formatted="false">الاستماع لكلمة التنبيه متوقف</string>
+    <string name="logx_wake_on" formatted="false">الاستماع لكلمة التنبيه مفعّل ويسمع (الميكروفون + تحليل الصوت)</string>
+    <string name="logx_wake_paused" formatted="false">الاستماع لكلمة التنبيه متوقف مؤقتًا (%1$s)</string>
+    <string name="logx_none_threads" formatted="false">لا يوجد خيط بارز</string>
+    <string name="logx_h_main" formatted="false">الواجهة / Compose على الخيط الرئيسي</string>
+    <string name="logx_h_render" formatted="false">رسم الشاشة (GPU/HWUI): الحركات والتمويه والمعادل</string>
+    <string name="logx_h_hwui" formatted="false">رسم الشاشة (HWUI)</string>
+    <string name="logx_h_visualizer" formatted="false">المعادل المباشر (Visualizer/FFT)</string>
+    <string name="logx_h_exo" formatted="false">مشغّل الصوت (ExoPlayer)</string>
+    <string name="logx_h_audio" formatted="false">خرج الصوت</string>
+    <string name="logx_h_coroutines" formatted="false">روتينات Kotlin (Dispatchers.Default/IO): التحليل والتنزيلات والأغلفة</string>
+    <string name="logx_h_net" formatted="false">الشبكة / مهام الخلفية</string>
+    <string name="logx_h_binder" formatted="false">استدعاءات النظام (Binder)</string>
+    <string name="logx_h_applog" formatted="false">مسجّل السجلات نفسه</string>
+    <string name="logx_anims" formatted="false">الحركات خلال هذه المدة: %1$s. الإطارات المرسومة: %2$s في الثانية بالمتوسط.</string>
+    <string name="logx_anims_none" formatted="false">لا شيء مسجّل</string>
+    <string name="logx_anim_rate" formatted="false">%1$s (%2$s مرة/ث)</string>
+    <string name="logx_an_spectrum" formatted="false">طيف الصوت</string>
+    <string name="logx_an_eqstyle" formatted="false">نمط المعادل %1$s</string>
+    <string name="logx_an_eq" formatted="false">المعادل</string>
+    <string name="logx_an_rings" formatted="false">موجات الزر</string>
+    <string name="logx_an_lyrics" formatted="false">الكلمات</string>
+    <string name="logx_an_rainbow" formatted="false">لون قوس قزح</string>
+    <string name="logx_an_chat" formatted="false">دردشة الذكاء الاصطناعي</string>
+    <string name="logx_an_orbita" formatted="false">المدار</string>
+    <string name="logx_an_miniplayer" formatted="false">المشغّل المصغّر</string>
+    <string name="logx_an_orb" formatted="false">كرة Jarvis</string>
+    <string name="logx_an_shimmer" formatted="false">التحميل (وميض)</string>
+    <string name="logx_an_glow" formatted="false">توهج التجريبي</string>
+    <string name="logx_an_vinyl" formatted="false">دوران الأسطوانة</string>
+    <string name="logx_an_mascot" formatted="false">تميمة المعالج</string>
+    <string name="logx_an_flame" formatted="false">شعلة الترحيب</string>
+    <string name="logx_drain" formatted="false">انخفضت البطارية %1$s%% خلال %2$s دقيقة والشاشة مطفأة (%3$s%%/ساعة). معالج التطبيق خلالها: %4$s%% من نواة (إن كان منخفضًا فالاستهلاك من شيء آخر). آخر شاشة: %5$s. الحرارة: %6$s °C.</string>
+    <string name="logx_tag_battery" formatted="false">البطارية</string>
+    <string name="logx_tag_system" formatted="false">النظام</string>
+    <string name="logx_tag_friends" formatted="false">الأصدقاء</string>
+    <string name="logx_tag_player" formatted="false">المشغّل</string>
+    <string name="logx_tag_crossfade" formatted="false">التلاشي المتقاطع</string>
+    <string name="logx_exit_anr" formatted="false">ANR: تجمّد التطبيق وأغلقه النظام</string>
+    <string name="logx_exit_native" formatted="false">انهيار أصلي (خلل في كود C/C++)</string>
+    <string name="logx_exit_resources" formatted="false">أغلق النظام التطبيق بسبب الاستهلاك المفرط للموارد (المعالج أو البطارية)</string>
+    <string name="logx_exit_memory" formatted="false">أغلق النظام التطبيق لقلة الذاكرة</string>
+    <string name="logx_exit_init" formatted="false">فشل بدء التطبيق</string>
+    <string name="logx_exit_signal" formatted="false">أنهى النظام العملية (إشارة %1$s)؛ عادةً بسبب موفّر البطارية لدى المصنّع</string>
+    <string name="logx_exit_dependency" formatted="false">أُغلق لتوقف عملية يعتمد عليها</string>
+    <string name="logx_am_recovered" formatted="false">تمت الاستعادة دون قفز</string>
+    <string name="logx_am_file" formatted="false">الملف: %1$s</string>
+    <string name="logx_am_group" formatted="false">%1$s · المرحلة: %2$s</string>
+    <string name="logx_am_after_seek" formatted="false">(بعد القفز)</string>
+    <string name="logx_am_open" formatted="false">فتح الملف</string>
+    <string name="logx_am_create" formatted="false">إنشاء فاكّ الترميز</string>
+    <string name="logx_am_config" formatted="false">التهيئة</string>
+    <string name="logx_am_boot" formatted="false">التشغيل</string>
+    <string name="logx_am_inbuf" formatted="false">طلب مخزن الإدخال</string>
+    <string name="logx_am_eof" formatted="false">إرسال نهاية الملف</string>
+    <string name="logx_am_eofcap" formatted="false">إرسال النهاية عند حد المدة</string>
+    <string name="logx_am_send" formatted="false">إرسال الصوت</string>
+    <string name="logx_am_read" formatted="false">قراءة الخرج</string>
+    <string name="logx_am_proc" formatted="false">معالجة الخرج</string>
+    <string name="logx_am_seek" formatted="false">القفز إلى النهاية</string>
+    <string name="logx_am_flush" formatted="false">التفريغ بعد القفز</string>
+    <string name="logx_e_yt_load" formatted="false">فشل تحميل YouTube: %1$s (url=%2$s)</string>
+    <string name="logx_e_crop_decode" formatted="false">02 فك الترميز: فشل</string>
+    <string name="logx_e_crop_default" formatted="false">04 القص الافتراضي: استثناء</string>
+    <string name="logx_e_crop_confirm" formatted="false">10-13 التأكيد: استثناء</string>
+    <string name="logx_e_crop_drag" formatted="false">08 السحب: استثناء %1$s</string>
+    <string name="logx_e_yt_account" formatted="false">خطأ في تحميل خلاصة الحساب</string>
+    <string name="logx_e_yt_trending" formatted="false">خطأ في تحميل الرائج</string>
+    <string name="logx_e_refresh_search" formatted="false">خطأ في تحديث البحث</string>
+    <string name="logx_e_generic" formatted="false">خطأ:</string>
+    <string name="logx_e_more" formatted="false">خطأ في تحميل المزيد</string>
+    <string name="logx_e_refresh" formatted="false">خطأ في التحديث</string>
+    <string name="logx_e_search" formatted="false">خطأ في البحث</string>
+    <string name="logx_e_home" formatted="false">خطأ في تحميل الصفحة الرئيسية</string>
+    <string name="logx_e_popular" formatted="false">خطأ في تحميل الألبومات الشائعة</string>
+    <string name="logx_e_album" formatted="false">خطأ في تحميل الألبوم</string>
+    <string name="logx_e_link" formatted="false">تعذّرت قراءة الرابط</string>
+    <string name="logx_e_presence_quit" formatted="false">تم التخلي عن إرسال حالة متصل / متوقف (المحاولة %1$s)</string>
+    <string name="logx_e_presence_apply" formatted="false">تعذّر تطبيق حالة متصل / متوقف (خطأ دائم في الخادم)</string>
+    <string name="logx_e_firebase" formatted="false">Firebase غير متاح</string>
+    <string name="logx_e_together" formatted="false">خطأ في وضع الاستماع معًا</string>
+    <string name="logx_e_upload" formatted="false">فشل الرفع</string>
+    <string name="logx_e_download" formatted="false">فشل التنزيل</string>
+    <string name="logx_e_settings_timeout" formatted="false">لم يكتمل تحميل الإعدادات خلال %1$s مللي ثانية؛ يُستخدم الملف القديم مؤقتًا</string>
+    <string name="logx_e_datastore" formatted="false">فشل DataStore/الترحيل؛ نتابع بالملف القديم ونعيد المحاولة عند التشغيل التالي</string>
+    <string name="logx_e_batch" formatted="false">تعذّر حفظ دفعة إعدادات في DataStore ‏(%1$s تغييرات)</string>
+    <string name="logx_e_playback" formatted="false">خطأ في التشغيل (%1$s)</string>
+    <string name="logx_e_room" formatted="false">فشل Room/الترحيل؛ نتابع بالبيانات القديمة ونعيد المحاولة عند التشغيل التالي</string>
+    <string name="logx_e_queue" formatted="false">فشلت قائمة الانتظار (%1$s)</string>
+    <string name="logx_e_slow" formatted="false">استغرق التحميل الأولي أكثر من 3 ثوانٍ؛ نتابع بما في الذاكرة</string>
+    <string name="logx_r_title" formatted="false">MusicFlame — تقرير الأخطاء</string>
+    <string name="logx_r_version" formatted="false">الإصدار: %1$s (%2$s) %3$s</string>
+    <string name="logx_r_device" formatted="false">الجهاز: %1$s</string>
+    <string name="logx_r_android" formatted="false">Android: %1$s (API %2$s)</string>
+    <string name="logx_r_language" formatted="false">اللغة: %1$s</string>
+    <string name="logx_r_battery" formatted="false">البطارية الآن: %1$s%%%2$s، %3$s °C</string>
+    <string name="logx_r_charging" formatted="false">(قيد الشحن)</string>
+    <string name="logx_r_none" formatted="false">لا توجد أخطاء مسجلة.</string>
+    <string name="logx_r_count" formatted="false">السجلات: %1$s أنواع، %2$s أحداث (الأحدث أولًا)</string>
+    <string name="logx_r_omitted" formatted="false">... حُذف %1$s من السجلات الأقدم بسبب الحجم</string>
+    <string name="logx_r_first" formatted="false">(الأول: %1$s)</string>
+    <string name="logx_r_origin" formatted="false">المصدر: %1$s</string>
+</resources>

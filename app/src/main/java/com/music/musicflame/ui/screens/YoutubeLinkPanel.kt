@@ -48,7 +48,7 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
-            com.music.musicflame.data.AppLog.e("YOUTUBE_LINK", "No se pudo leer el enlace", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_LINK", com.music.musicflame.data.LogText.of("e_link"), e)
             failed = true
         }
     }

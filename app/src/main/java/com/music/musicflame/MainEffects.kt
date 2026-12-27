@@ -45,8 +45,8 @@ internal fun MainState.MainEffects() {
                     showOnboarding -> "Bienvenida"
                     else -> tab
                 }
-                val play = if (isPlaying) "reproduciendo" else "en pausa"
-                val detail = if (showFullScreenPlayer) "estilo ${playerStyleForLog.value.name}, $play" else play
+                val play = com.music.musicflame.data.LogText.of(if (isPlaying) "playing" else "paused")
+                val detail = if (showFullScreenPlayer) com.music.musicflame.data.LogText.of("detail_style", playerStyleForLog.value.name, play) else play
                 name to detail
             }.collect { (name, detail) -> ScreenTracker.setScreen(name, detail) }
         }

@@ -33,6 +33,12 @@ enum class AppFont(
         )
     );
 
+    /**
+     * Ninguna de las fuentes incluidas trae glifos para chino, devanagari (hindi) ni árabe.
+     * [language] es el código de idioma ("zh", "hi", "ar"...).
+     */
+    fun isAvailableFor(language: String): Boolean = language !in setOf("zh", "hi", "ar")
+
     companion object {
         val DEFAULT: AppFont = ROBOTO
 

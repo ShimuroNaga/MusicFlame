@@ -3,6 +3,8 @@ package com.music.musicflame.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +41,9 @@ fun appLanguageLabel(language: AppLanguage): String = when (language) {
     AppLanguage.SPANISH -> stringResource(R.string.language_spanish)
     AppLanguage.ENGLISH -> stringResource(R.string.language_english)
     AppLanguage.PORTUGUESE_BR -> stringResource(R.string.language_portuguese)
+    AppLanguage.CHINESE -> stringResource(R.string.language_chinese)
+    AppLanguage.HINDI -> stringResource(R.string.language_hindi)
+    AppLanguage.ARABIC -> stringResource(R.string.language_arabic)
 }
 
 /**
@@ -58,7 +63,10 @@ fun LanguagePickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language_title), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     stringResource(R.string.language_hint),
                     fontSize = 12.sp,

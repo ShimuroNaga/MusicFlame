@@ -157,7 +157,7 @@ fun YoutubeMusicScreen(
         }
     } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
         if (e is kotlinx.coroutines.CancellationException) throw e
-        com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", "Error al refrescar", e)
+        com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_refresh"), e)
         false
     }
 
@@ -181,7 +181,7 @@ fun YoutubeMusicScreen(
             if (e is kotlinx.coroutines.CancellationException) throw e
             results = emptyList()
             error = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", "Error al buscar", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
         }
         searching = false
     }
@@ -196,7 +196,7 @@ fun YoutubeMusicScreen(
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
             homeError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", "Error al cargar la portada", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
         }
         homeLoading = false
     }
@@ -209,7 +209,7 @@ fun YoutubeMusicScreen(
             popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = homeRetry > 0).take(20)
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", "Error al cargar álbumes populares", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_popular"), e)
         }
         albumsLoading = false
     }
@@ -234,7 +234,7 @@ fun YoutubeMusicScreen(
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
             albumError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", "Error al cargar el álbum", e)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
         }
         albumLoading = false
     }

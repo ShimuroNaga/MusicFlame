@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_unavailable">Não disponível</string>
+    <string name="font_system_note">Este idioma usa a fonte do sistema.</string>
+</resources>

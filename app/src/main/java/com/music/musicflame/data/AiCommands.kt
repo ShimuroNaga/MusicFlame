@@ -15,6 +15,9 @@ enum class AiCommand(
     val es: String,
     val en: String,
     val pt: String,
+    val zh: String,
+    val hi: String,
+    val ar: String,
     val aliases: List<String>,
     val descRes: Int,
     val argHintRes: Int?,
@@ -23,17 +26,17 @@ enum class AiCommand(
     /** Se ejecuta de inmediato al tocarlo en el menú (no necesita argumentos). */
     val runsAlone: Boolean = false
 ) {
-    ANALYZE("analiza", "analyze", "analisa", listOf("analize", "analizar", "analyse", "analise", "analisar"), R.string.ai_cmd_analyze_desc, R.string.ai_cmd_arg_songs, usesPicker = true),
-    TELL("tell", "tell", "conta", listOf("cuenta", "dato", "curiosidad", "curiosidade", "fato"), R.string.ai_cmd_tell_desc, null, runsAlone = true),
-    OPINION("opinion", "opinion", "opiniao", listOf("opina", "rate", "avalia", "nota"), R.string.ai_cmd_opinion_desc, R.string.ai_cmd_arg_songs, usesPicker = true),
-    PLAYLIST("playlist", "playlist", "playlist", listOf("lista"), R.string.ai_cmd_playlist_desc, R.string.ai_cmd_arg_theme),
-    WRAPPED("wrapped", "wrapped", "wrapped", listOf("resumen", "resumo", "retrospectiva"), R.string.ai_cmd_wrapped_desc, null, runsAlone = true),
-    ROAST("roast", "roast", "zoeira", listOf("burla", "zoa", "zoar"), R.string.ai_cmd_roast_desc, null, runsAlone = true),
-    QUIZ("quiz", "quiz", "quiz", listOf("trivia", "pergunta"), R.string.ai_cmd_quiz_desc, null, runsAlone = true),
-    DUEL("duelo", "duel", "duelo", listOf("versus"), R.string.ai_cmd_duel_desc, R.string.ai_cmd_arg_ab);
+    ANALYZE("analiza", "analyze", "analisa", "分析", "विश्लेषण", "تحليل", listOf("analize", "analizar", "analyse", "analise", "analisar"), R.string.ai_cmd_analyze_desc, R.string.ai_cmd_arg_songs, usesPicker = true),
+    TELL("tell", "tell", "conta", "趣闻", "तथ्य", "معلومة", listOf("cuenta", "dato", "curiosidad", "curiosidade", "fato"), R.string.ai_cmd_tell_desc, null, runsAlone = true),
+    OPINION("opinion", "opinion", "opiniao", "点评", "राय", "رأي", listOf("opina", "rate", "avalia", "nota"), R.string.ai_cmd_opinion_desc, R.string.ai_cmd_arg_songs, usesPicker = true),
+    PLAYLIST("playlist", "playlist", "playlist", "歌单", "प्लेलिस्ट", "قائمة", listOf("lista"), R.string.ai_cmd_playlist_desc, R.string.ai_cmd_arg_theme),
+    WRAPPED("wrapped", "wrapped", "wrapped", "总结", "सारांश", "ملخص", listOf("resumen", "resumo", "retrospectiva"), R.string.ai_cmd_wrapped_desc, null, runsAlone = true),
+    ROAST("roast", "roast", "zoeira", "吐槽", "रोस्ट", "مزاح", listOf("burla", "zoa", "zoar"), R.string.ai_cmd_roast_desc, null, runsAlone = true),
+    QUIZ("quiz", "quiz", "quiz", "问答", "क्विज़", "مسابقة", listOf("trivia", "pergunta"), R.string.ai_cmd_quiz_desc, null, runsAlone = true),
+    DUEL("duelo", "duel", "duelo", "对决", "मुकाबला", "مبارزة", listOf("versus"), R.string.ai_cmd_duel_desc, R.string.ai_cmd_arg_ab);
 
     /** Nombre visible según el idioma de la app. */
-    fun label(lang: String): String = when (lang) { "en" -> en; "pt" -> pt; else -> es }
+    fun label(lang: String): String = when (lang) { "en" -> en; "pt" -> pt; "zh" -> zh; "hi" -> hi; "ar" -> ar; else -> es }
 }
 
 object AiCommands {
@@ -49,16 +52,21 @@ object AiCommands {
     private fun fold(s: String): String =
         RE_MARKS.replace(Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD), "").filter { it.isLetterOrDigit() }
 
+    /** Los teclados chinos suelen escribir la barra de ancho completo "／". */
+    fun normalizeSlash(s: String): String = if (s.startsWith("／")) "/" + s.drop(1) else s
+
     /** "/analiza a; b" → (ANALYZE, "a; b"). null si no empieza con "/" o el comando no existe. */
     fun parse(text: String): Parsed? {
-        val t = text.trim()
+        val t = normalizeSlash(text.trim())
         if (!t.startsWith("/")) return null
         val body = t.drop(1)
-        val word = body.takeWhile { !it.isWhitespace() }
+        var word = body.takeWhile { !it.isWhitespace() }
+        // En chino se escribe sin espacios: "/分析歌名" separa el comando del argumento.
+        AiCommand.values().firstOrNull { word.startsWith(it.zh) }?.let { word = it.zh }
         val key = fold(word)
         if (key.isEmpty()) return null
         val cmd = AiCommand.values().firstOrNull { c ->
-            key == fold(c.es) || key == fold(c.en) || key == fold(c.pt) || c.aliases.any { key == fold(it) }
+            listOf(c.es, c.en, c.pt, c.zh, c.hi, c.ar).any { key == fold(it) } || c.aliases.any { key == fold(it) }
         } ?: return null
         return Parsed(cmd, body.drop(word.length).trim())
     }
@@ -86,7 +94,7 @@ object AiCommands {
 
     /** Convierte "tema a; tema b, tema c" en canciones REALES de la biblioteca (máx. [MAX_SONGS]). */
     fun resolveSongs(args: String, library: List<Song>): Resolved {
-        val pieces = args.split('\n', ';', '|', ',').map { it.trim().trim('"', '«', '»') }.filter { it.isNotEmpty() }
+        val pieces = args.split('\n', ';', '|', ',', '，', '、', '；', '،', '؛').map { it.trim().trim('"', '«', '»') }.filter { it.isNotEmpty() }
         val found = LinkedHashMap<Long, Song>()
         val missing = ArrayList<String>()
         for (p in pieces) {
@@ -219,7 +227,7 @@ object AiCommands {
     class Side(val label: String, val desc: String, val songs: List<Song>)
 
     fun splitDuel(args: String): Pair<String, String>? {
-        val parts = Regex("(?i)\\s+(?:vs\\.?|versus|contra)\\s+").split(args.trim(), 2)
+        val parts = Regex("(?i)\\s+(?:vs\\.?|versus|contra|बनाम|ضد)\\s+|\\s*(?:对决|对战)\\s*|\\s+对\\s+").split(args.trim(), 2)
         if (parts.size != 2) return null
         val a = parts[0].trim(); val b = parts[1].trim()
         return if (a.isNotEmpty() && b.isNotEmpty()) a to b else null

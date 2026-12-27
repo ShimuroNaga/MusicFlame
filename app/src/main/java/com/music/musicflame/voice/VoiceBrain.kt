@@ -174,10 +174,19 @@ object VoiceBrain {
     private val NO_WORDS = setOf("no", "nope", "nel", "cancela", "cancelar", "descarta", "descartar", "descartala", "descartalo", "cancel", "discard", "nao", "cancele", "descarte", "descarta", "descartar")
     private val YES_WORDS = setOf("si", "sip", "claro", "dale", "va", "ok", "okay", "yes", "yeah", "yep", "sure", "guardala", "guardalo", "guardar", "hazlo", "adelante", "save", "go", "sim", "bora", "beleza", "pode", "salva", "salvar", "faz", "faca", "manda", "vai", "vamos")
 
+    private val OTHER_YES = listOf("हाँ", "हां", "ठीक", "نعم", "أجل", "ايوه", "حسنا", "تمام")
+    private val OTHER_NO = listOf("नहीं", "नही", "मत", "لا", "كلا")
+
     /** true = sí, false = no, null = no quedó claro. "No" gana si aparece (ej. "mejor no"). */
     fun yesNo(text: String?): Boolean? {
         val words = fold(text ?: return null).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
+        // El chino no separa palabras: se busca dentro del texto. La negación gana ("不好").
+        val all = words.joinToString("")
+        if (listOf("不", "别", "取消").any { it in all }) return false
+        if (listOf("是", "好", "对", "可以", "行").any { it in all }) return true
+        if (words.any { w -> OTHER_NO.any { fold(it) == w } }) return false
+        if (words.any { w -> OTHER_YES.any { fold(it) == w } }) return true
         if (words.any { it in NO_WORDS }) return false
         if (words.any { it in YES_WORDS }) return true
         return null

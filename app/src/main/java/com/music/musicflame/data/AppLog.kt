@@ -38,7 +38,7 @@ object AppLog {
 
     private const val MAX_ENTRIES = 200
     private const val MAX_STACK_CHARS = 4000
-    private const val MAX_MESSAGE_CHARS = 400
+    private const val MAX_MESSAGE_CHARS = 1500 // los textos van como código + datos (ver LogText)
     private const val PUBLISH_DELAY_MS = 250L
     private const val SAVE_DELAY_MS = 2000L
 
@@ -86,7 +86,7 @@ object AppLog {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
-                report(LogKind.CRASH, throwable, "Cierre inesperado en el hilo ${thread.name}", null)
+                report(LogKind.CRASH, throwable, LogText.of("crash", thread.name), null)
                 loaded.await(500, TimeUnit.MILLISECONDS)
                 writeFile(synchronized(lock) { buffer.snapshot() })
             } catch (_: Throwable) {
@@ -112,7 +112,7 @@ object AppLog {
 
     /** Reemplazo de android.util.Log.e: imprime en Logcat igual que antes y además lo registra. */
     fun e(tag: String, message: String, tr: Throwable? = null): Int {
-        val result = android.util.Log.e(tag, message, tr)
+        val result = android.util.Log.e(tag, LogText.render(message) { null }, tr)
         error(tag, message, tr)
         return result
     }
@@ -161,9 +161,10 @@ object AppLog {
     }
 
     /** Texto completo para correo / portapapeles: cabecera con versión y equipo + registros. */
-    fun buildReport(context: Context, maxChars: Int): String {
+    fun buildReport(context: Context, maxChars: Int, locale: Locale? = null): String {
         val snapshot = synchronized(lock) { buffer.snapshot() }
-        return LogReport.format(header(context), snapshot, maxChars)
+        val ctx = if (locale != null) LogTextRes.localized(context, locale) else context
+        return LogReport.format(LogTextRes.render(ctx, header(context)), snapshot, maxChars) { LogTextRes.render(ctx, it) }
     }
 
     // ------------------------------------------------------------------------------------------
@@ -191,7 +192,7 @@ object AppLog {
                 if (note != null) append(note).append(" — ")
                 append(e.javaClass.simpleName)
                 e.message?.let { append(": ").append(it) }
-                append("  [pantalla: ").append(ScreenTracker.describe()).append("]")
+                append("  ").append(LogText.of("at_screen", ScreenTracker.describe()))
             }
             val stack = e.stackTraceToString()
             synchronized(lock) {
@@ -301,17 +302,16 @@ object AppLog {
 
     private fun header(context: Context): String {
         val sb = StringBuilder()
-        sb.append("MusicFlame — reporte de errores\n")
+        sb.append(LogText.of("r_title")).append('\n')
         try {
             val pi = context.packageManager.getPackageInfo(context.packageName, 0)
             val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            sb.append("Versión: ").append(pi.versionName).append(" (").append(pi.longVersionCode).append(")")
-                .append(if (debug) " debug" else " release").append('\n')
+            sb.append(LogText.of("r_version", pi.versionName, pi.longVersionCode, if (debug) "debug" else "release")).append('\n')
         } catch (_: Throwable) {
         }
-        sb.append("Equipo: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
-        sb.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
-        sb.append("Idioma: ").append(Locale.getDefault().toLanguageTag()).append('\n')
+        sb.append(LogText.of("r_device", "${Build.MANUFACTURER} ${Build.MODEL}")).append('\n')
+        sb.append(LogText.of("r_android", Build.VERSION.RELEASE, Build.VERSION.SDK_INT)).append('\n')
+        sb.append(LogText.of("r_language", context.resources.configuration.locales[0].toLanguageTag())).append('\n')
         try {
             val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             if (i != null) {
@@ -320,8 +320,8 @@ object AppLog {
                 val charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                 val temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0
                 if (level >= 0) {
-                    sb.append("Batería ahora: ").append(level * 100 / scale).append("%")
-                        .append(if (charging) " (cargando)" else "").append(", ").append(temp).append(" °C\n")
+                    val state = if (charging) " " + LogText.of("r_charging") else ""
+                    sb.append(LogText.of("r_battery", level * 100 / scale, state, temp)).append('\n')
                 }
             }
         } catch (_: Throwable) {

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logx_scr_start" formatted="false">Início do app</string>
+    <string name="logx_scr_songs" formatted="false">Músicas</string>
+    <string name="logx_scr_playlists" formatted="false">Playlists</string>
+    <string name="logx_scr_albums" formatted="false">Álbuns</string>
+    <string name="logx_scr_youtube" formatted="false">YouTube</string>
+    <string name="logx_scr_mix" formatted="false">Mix</string>
+    <string name="logx_scr_ai" formatted="false">IA</string>
+    <string name="logx_scr_trash" formatted="false">Lixeira</string>
+    <string name="logx_scr_main" formatted="false">Principal</string>
+    <string name="logx_scr_player" formatted="false">Player expandido</string>
+    <string name="logx_scr_settings" formatted="false">Ajustes</string>
+    <string name="logx_scr_together" formatted="false">Together</string>
+    <string name="logx_scr_wrapped" formatted="false">Wrapped</string>
+    <string name="logx_scr_welcome" formatted="false">Boas-vindas</string>
+    <string name="logx_playing" formatted="false">reproduzindo</string>
+    <string name="logx_paused" formatted="false">pausado</string>
+    <string name="logx_detail_style" formatted="false">estilo %1$s, %2$s</string>
+    <string name="logx_dur_ms" formatted="false">%1$s min %2$s s</string>
+    <string name="logx_dur_s" formatted="false">%1$s s</string>
+    <string name="logx_st_fg" formatted="false">primeiro plano</string>
+    <string name="logx_st_bg" formatted="false">segundo plano com a tela ligada</string>
+    <string name="logx_st_off" formatted="false">tela desligada</string>
+    <string name="logx_crash" formatted="false">Fechamento inesperado na thread %1$s</string>
+    <string name="logx_at_screen" formatted="false">[tela: %1$s]</string>
+    <string name="logx_freeze" formatted="false">A interface não respondeu por %1$s s ou mais. Tela: %2$s</string>
+    <string name="logx_cpu" formatted="false">CPU alta contínua: %1$s%% de um núcleo por %2$s min (%3$s). Normal: menos de %4$s%%.\n%5$s\nTelas nesse período: %6$s. Agora: %7$s.\nThreads que mais usaram CPU (%% de um núcleo, média): %8$s.\n%9$s</string>
+    <string name="logx_cpu_extra" formatted="false">%1$s\nAtivo agora: %2$s.</string>
+    <string name="logx_automix_yes" formatted="false">Análise AutoMix: SIM neste período.</string>
+    <string name="logx_automix_no" formatted="false">Análise AutoMix: não neste período.</string>
+    <string name="logx_music_on" formatted="false">música tocando</string>
+    <string name="logx_music_off" formatted="false">música parada</string>
+    <string name="logx_wake_off" formatted="false">escuta da palavra de ativação desligada</string>
+    <string name="logx_wake_on" formatted="false">escuta da palavra de ativação LIGADA e ouvindo (microfone + análise de voz)</string>
+    <string name="logx_wake_paused" formatted="false">escuta da palavra de ativação em pausa (%1$s)</string>
+    <string name="logx_none_threads" formatted="false">nenhuma se destaca</string>
+    <string name="logx_h_main" formatted="false">interface / Compose na thread principal</string>
+    <string name="logx_h_render" formatted="false">desenho de tela (GPU/HWUI): animações, desfoque, equalizador</string>
+    <string name="logx_h_hwui" formatted="false">desenho de tela (HWUI)</string>
+    <string name="logx_h_visualizer" formatted="false">equalizador ao vivo (Visualizer/FFT)</string>
+    <string name="logx_h_exo" formatted="false">player de áudio (ExoPlayer)</string>
+    <string name="logx_h_audio" formatted="false">saída de áudio</string>
+    <string name="logx_h_coroutines" formatted="false">corrotinas do Kotlin (Dispatchers.Default/IO): análise, downloads, capas</string>
+    <string name="logx_h_net" formatted="false">rede / tarefas em segundo plano</string>
+    <string name="logx_h_binder" formatted="false">chamadas ao sistema (Binder)</string>
+    <string name="logx_h_applog" formatted="false">o próprio registro de logs</string>
+    <string name="logx_anims" formatted="false">Animações nesse período: %1$s. Quadros desenhados: %2$s por segundo em média.</string>
+    <string name="logx_anims_none" formatted="false">nenhuma registrada</string>
+    <string name="logx_anim_rate" formatted="false">%1$s (%2$s vezes/s)</string>
+    <string name="logx_an_spectrum" formatted="false">Espectro de áudio</string>
+    <string name="logx_an_eqstyle" formatted="false">Estilo de equalizador %1$s</string>
+    <string name="logx_an_eq" formatted="false">Equalizador</string>
+    <string name="logx_an_rings" formatted="false">Ondas do botão</string>
+    <string name="logx_an_lyrics" formatted="false">Letras</string>
+    <string name="logx_an_rainbow" formatted="false">Cor arco-íris</string>
+    <string name="logx_an_chat" formatted="false">Chat IA</string>
+    <string name="logx_an_orbita" formatted="false">Órbita</string>
+    <string name="logx_an_miniplayer" formatted="false">Mini player</string>
+    <string name="logx_an_orb" formatted="false">Orbe do Jarvis</string>
+    <string name="logx_an_shimmer" formatted="false">Carregamento (shimmer)</string>
+    <string name="logx_an_glow" formatted="false">Brilho de Experimental</string>
+    <string name="logx_an_vinyl" formatted="false">Giro do vinil</string>
+    <string name="logx_an_mascot" formatted="false">Mascote do assistente</string>
+    <string name="logx_an_flame" formatted="false">Chama de boas-vindas</string>
+    <string name="logx_drain" formatted="false">A bateria caiu %1$s%% em %2$s min com a tela desligada (%3$s%%/h). CPU do app nesse período: %4$s%% de um núcleo (se for baixa, o consumo vem de outra coisa). Última tela usada: %5$s. Temperatura: %6$s °C.</string>
+    <string name="logx_tag_battery" formatted="false">Bateria</string>
+    <string name="logx_tag_system" formatted="false">Sistema</string>
+    <string name="logx_tag_friends" formatted="false">Amigos</string>
+    <string name="logx_tag_player" formatted="false">Player</string>
+    <string name="logx_tag_crossfade" formatted="false">Crossfade</string>
+    <string name="logx_exit_anr" formatted="false">ANR: o app travou e o sistema o fechou</string>
+    <string name="logx_exit_native" formatted="false">Fechamento nativo (falha em código C/C++)</string>
+    <string name="logx_exit_resources" formatted="false">O sistema fechou o app por uso excessivo de recursos (CPU ou bateria)</string>
+    <string name="logx_exit_memory" formatted="false">O sistema fechou o app por pouca memória</string>
+    <string name="logx_exit_init" formatted="false">Falha ao iniciar o app</string>
+    <string name="logx_exit_signal" formatted="false">O sistema encerrou o processo (sinal %1$s); costuma ser a economia de bateria do fabricante</string>
+    <string name="logx_exit_dependency" formatted="false">Fechado porque um processo do qual depende morreu</string>
+    <string name="logx_am_recovered" formatted="false">RECUPERADO sem salto</string>
+    <string name="logx_am_file" formatted="false">arquivo: %1$s</string>
+    <string name="logx_am_group" formatted="false">%1$s · etapa: %2$s</string>
+    <string name="logx_am_after_seek" formatted="false">(após salto)</string>
+    <string name="logx_am_open" formatted="false">abrir arquivo</string>
+    <string name="logx_am_create" formatted="false">criar decodificador</string>
+    <string name="logx_am_config" formatted="false">configurar</string>
+    <string name="logx_am_boot" formatted="false">iniciar</string>
+    <string name="logx_am_inbuf" formatted="false">pedir buffer de entrada</string>
+    <string name="logx_am_eof" formatted="false">enviar fim do arquivo</string>
+    <string name="logx_am_eofcap" formatted="false">enviar fim por limite de duração</string>
+    <string name="logx_am_send" formatted="false">enviar áudio</string>
+    <string name="logx_am_read" formatted="false">ler saída</string>
+    <string name="logx_am_proc" formatted="false">processar saída</string>
+    <string name="logx_am_seek" formatted="false">saltar para o final</string>
+    <string name="logx_am_flush" formatted="false">esvaziar após o salto</string>
+    <string name="logx_e_yt_load" formatted="false">Falha ao carregar o YouTube: %1$s (url=%2$s)</string>
+    <string name="logx_e_crop_decode" formatted="false">02 decodificar: FALHOU</string>
+    <string name="logx_e_crop_default" formatted="false">04 recorte inicial: EXCEÇÃO</string>
+    <string name="logx_e_crop_confirm" formatted="false">10-13 CONFIRMAR: EXCEÇÃO</string>
+    <string name="logx_e_crop_drag" formatted="false">08 arraste: EXCEÇÃO %1$s</string>
+    <string name="logx_e_yt_account" formatted="false">Erro ao carregar o feed da conta</string>
+    <string name="logx_e_yt_trending" formatted="false">Erro ao carregar tendências</string>
+    <string name="logx_e_refresh_search" formatted="false">Erro ao atualizar a busca</string>
+    <string name="logx_e_generic" formatted="false">Erro:</string>
+    <string name="logx_e_more" formatted="false">Erro ao carregar mais</string>
+    <string name="logx_e_refresh" formatted="false">Erro ao atualizar</string>
+    <string name="logx_e_search" formatted="false">Erro ao buscar</string>
+    <string name="logx_e_home" formatted="false">Erro ao carregar a página inicial</string>
+    <string name="logx_e_popular" formatted="false">Erro ao carregar álbuns populares</string>
+    <string name="logx_e_album" formatted="false">Erro ao carregar o álbum</string>
+    <string name="logx_e_link" formatted="false">Não foi possível ler o link</string>
+    <string name="logx_e_presence_quit" formatted="false">Desistiu de enviar o status Online / Desativado (tentativa %1$s)</string>
+    <string name="logx_e_presence_apply" formatted="false">Não foi possível aplicar o status Online / Desativado (erro permanente do servidor)</string>
+    <string name="logx_e_firebase" formatted="false">Firebase indisponível</string>
+    <string name="logx_e_together" formatted="false">Erro no modo Em companhia</string>
+    <string name="logx_e_upload" formatted="false">Falha no envio</string>
+    <string name="logx_e_download" formatted="false">Falha no download</string>
+    <string name="logx_e_settings_timeout" formatted="false">O carregamento dos ajustes não terminou em %1$s ms; usando o arquivo antigo por enquanto</string>
+    <string name="logx_e_datastore" formatted="false">DataStore/migração falhou; mantendo o arquivo antigo e tentando na próxima abertura</string>
+    <string name="logx_e_batch" formatted="false">Não foi possível salvar um lote de ajustes no DataStore (%1$s alterações)</string>
+    <string name="logx_e_playback" formatted="false">Erro de reprodução (%1$s)</string>
+    <string name="logx_e_room" formatted="false">Room/migração falhou; mantendo os dados antigos e tentando na próxima abertura</string>
+    <string name="logx_e_queue" formatted="false">A fila falhou (%1$s)</string>
+    <string name="logx_e_slow" formatted="false">O carregamento inicial levou mais de 3 s; seguindo com o que há na memória</string>
+    <string name="logx_r_title" formatted="false">MusicFlame — relatório de erros</string>
+    <string name="logx_r_version" formatted="false">Versão: %1$s (%2$s) %3$s</string>
+    <string name="logx_r_device" formatted="false">Aparelho: %1$s</string>
+    <string name="logx_r_android" formatted="false">Android: %1$s (API %2$s)</string>
+    <string name="logx_r_language" formatted="false">Idioma: %1$s</string>
+    <string name="logx_r_battery" formatted="false">Bateria agora: %1$s%%%2$s, %3$s °C</string>
+    <string name="logx_r_charging" formatted="false">(carregando)</string>
+    <string name="logx_r_none" formatted="false">Nenhum erro registrado.</string>
+    <string name="logx_r_count" formatted="false">Registros: %1$s tipos, %2$s eventos (mais recente primeiro)</string>
+    <string name="logx_r_omitted" formatted="false">... %1$s registros mais antigos omitidos pelo tamanho</string>
+    <string name="logx_r_first" formatted="false">(primeiro: %1$s)</string>
+    <string name="logx_r_origin" formatted="false">Origem: %1$s</string>
+</resources>

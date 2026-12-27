@@ -90,7 +90,7 @@ fun FreeCropDialog(
         Log.d(TAG, "02 decode: inicio uri=$uri")
         val bmp = withContext(Dispatchers.IO) {
             com.music.musicflame.data.runLogged { decodeSampled(context, uri, 1600) }
-                .onFailure { com.music.musicflame.data.AppLog.e(TAG, "02 decode: FALLÓ", it) }
+                .onFailure { com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_crop_decode"), it) }
                 .getOrNull()
         }
         Log.d(TAG, "02 decode: fin bmp=${bmp?.width}x${bmp?.height} config=${bmp?.config}")
@@ -115,7 +115,7 @@ fun FreeCropDialog(
             try {
                 crop = defaultCrop(src, areaSize)
             } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                com.music.musicflame.data.AppLog.e(TAG, "04 defaultCrop: EXCEPCIÓN", e)
+                com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_crop_default"), e)
                 throw e
             }
         }
@@ -156,7 +156,7 @@ fun FreeCropDialog(
                                 onConfirm(bmp)
                                 Log.d(TAG, "13 onConfirm terminó OK")
                             } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                                com.music.musicflame.data.AppLog.e(TAG, "10-13 CONFIRMAR: EXCEPCIÓN", e)
+                                com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_crop_confirm"), e)
                                 isRendering = false
                                 throw e
                             }
@@ -211,7 +211,7 @@ fun FreeCropDialog(
                                                     Log.v(TAG, "07 drag mode=$mode delta=$delta -> $n")
                                                     crop = n
                                                 } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                                                    com.music.musicflame.data.AppLog.e(TAG, "08 applyDrag: EXCEPCIÓN mode=$mode delta=$delta r=$r bounds=$bounds minSide=$minSide aspect=$aspect", e)
+                                                    com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_crop_drag", "mode=$mode delta=$delta r=$r bounds=$bounds minSide=$minSide aspect=$aspect"), e)
                                                     // Se traga el error para que no crashee; el log queda arriba
                                                 }
                                             }

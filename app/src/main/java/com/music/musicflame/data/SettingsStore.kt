@@ -124,7 +124,7 @@ class SettingsStore private constructor(private val appContext: Context) {
         }
         val waited = SystemClock.elapsedRealtime() - t0
         if (!finished) {
-            com.music.musicflame.data.AppLog.e(TAG, "La carga de ajustes no terminó en ${MAX_WAIT_MS}ms; se usa el archivo viejo por ahora")
+            com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_settings_timeout", MAX_WAIT_MS))
         } else if (onMain && waited > 30) {
             Log.w(TAG, "Lectura de ajustes en el hilo principal esperó ${waited}ms a la carga inicial")
         }
@@ -162,7 +162,7 @@ class SettingsStore private constructor(private val appContext: Context) {
             }
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             dsReady = false
-            com.music.musicflame.data.AppLog.e(TAG, "DataStore/migración falló; sigo con el archivo viejo y reintento en el próximo arranque", e)
+            com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_datastore"), e)
         } finally {
             loaded = true
             loadedLatch.countDown()
@@ -180,7 +180,7 @@ class SettingsStore private constructor(private val appContext: Context) {
             try {
                 ds.edit { prefs -> ops.forEach { applyOp(prefs, it) } }
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                com.music.musicflame.data.AppLog.e(TAG, "No se pudo guardar un lote de ajustes en DataStore (${ops.size} cambios)", e)
+                com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_batch", ops.size), e)
             }
         }
     }

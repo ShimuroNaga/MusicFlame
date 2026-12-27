@@ -108,7 +108,7 @@ object YoutubeDownloader {
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                    com.music.musicflame.data.AppLog.e(TAG, "Descarga fallida", e)
+                    com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_download"), e)
                     set(req.videoId) {
                         it.copy(
                             phase = Phase.ERROR,

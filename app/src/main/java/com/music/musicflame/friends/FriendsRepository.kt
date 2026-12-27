@@ -135,7 +135,7 @@ object FriendsRepository {
         if (PresenceLogic.isRetryable((error as? FriendsException)?.code)) {
             enqueueFlush(app)
         } else {
-            com.music.musicflame.data.AppLog.error("Amigos", "No se pudo aplicar el estado En línea / Desactivado (error permanente del servidor)", error)
+            com.music.musicflame.data.AppLog.error(com.music.musicflame.data.LogText.of("tag_friends"), com.music.musicflame.data.LogText.of("e_presence_apply"), error)
         }
     }
 

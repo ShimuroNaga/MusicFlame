@@ -161,7 +161,7 @@ object AppHealthMonitor {
         val stack = frames.take(40).joinToString("\n") { "    at $it" }
         AppLog.event(
             LogKind.FREEZE, where,
-            "La interfaz no respondió durante ${blockedMs / 1000} s o más. Pantalla: ${ScreenTracker.describe()}",
+            LogText.of("freeze", blockedMs / 1000, ScreenTracker.describe()),
             stack, key = "FREEZE|$where"
         )
     }
@@ -196,23 +196,23 @@ object AppHealthMonitor {
     private fun describeAutomix(): String {
         val last = com.music.musicflame.audio.AutomixAnalyzer.lastActiveAt
         val active = last != 0L && SystemClock.elapsedRealtime() - last < HIGH_CPU_SAMPLES * SAMPLE_PERIOD_MS
-        return if (active) "Análisis AutoMix: SÍ en este lapso." else "Análisis AutoMix: no en este lapso."
+        return LogText.of(if (active) "automix_yes" else "automix_no")
     }
 
     /** Componentes en segundo plano que pueden explicar CPU aunque no haya pantalla (música, escucha de voz). */
     private fun describeActive(): String {
         val wake = try { com.music.musicflame.voice.wake.WakeWord.state.value.name } catch (_: Throwable) { "?" }
         val listening = when (wake) {
-            "OFF" -> "escucha de palabra de activación apagada"
-            "LISTENING" -> "escucha de palabra de activación ENCENDIDA y oyendo (micrófono + análisis de voz)"
-            else -> "escucha de palabra de activación en pausa ($wake)"
+            "OFF" -> LogText.of("wake_off")
+            "LISTENING" -> LogText.of("wake_on")
+            else -> LogText.of("wake_paused", wake)
         }
-        return "música ${if (ScreenTracker.musicPlaying) "sonando" else "sin sonar"}, $listening"
+        return "${LogText.of(if (ScreenTracker.musicPlaying) "music_on" else "music_off")}, $listening"
     }
 
     private fun fmtDuration(ms: Long): String {
         val s = ms / 1000
-        return if (s >= 60) "${s / 60} min ${s % 60} s" else "$s s"
+        return if (s >= 60) LogText.of("dur_ms", s / 60, s % 60) else LogText.of("dur_s", s)
     }
 
     /** Promedia threadWindow y deja los 4 hilos con más CPU, con una pista de a qué componente pertenecen. */
@@ -221,7 +221,7 @@ object AppHealthMonitor {
         for (m in threadWindow) for ((k, v) in m) sum[k] = (sum[k] ?: 0.0) + v
         val n = threadWindow.size.coerceAtLeast(1)
         val top = sum.entries.map { it.key to it.value / n }.filter { it.second >= 2.0 }.sortedByDescending { it.second }.take(4)
-        if (top.isEmpty()) return "ninguno destaca"
+        if (top.isEmpty()) return LogText.of("none_threads")
         return top.joinToString(", ") { (name, pct) ->
             val hint = threadHint(name)
             "$name ${pct.toInt()}%" + if (hint != null) " ($hint)" else ""
@@ -237,26 +237,25 @@ object AppHealthMonitor {
             for ((k, v) in m.ticks) ticks[k] = (ticks[k] ?: 0L) + v
             for ((k, v) in m.liveMs) ms[k] = (ms[k] ?: 0L) + v
         }
-        val parts = ms.entries.sortedByDescending { it.value }.map { "${it.key} (${fmtDuration(it.value)})" } +
-            ticks.entries.sortedByDescending { it.value }.map { "${it.key} (${it.value / seconds} veces/s)" }
+        val parts = ms.entries.sortedByDescending { it.value }.map { "${AnimationTracker.label(it.key)} (${fmtDuration(it.value)})" } +
+            ticks.entries.sortedByDescending { it.value }.map { LogText.of("anim_rate", AnimationTracker.label(it.key), it.value / seconds) }
         val fps = animWindow.sumOf { it.frames } / seconds
-        return "Animaciones en ese lapso: ${parts.joinToString(", ").ifEmpty { "ninguna registrada" }}. " +
-            "Cuadros dibujados: $fps por segundo en promedio."
+        return LogText.of("anims", parts.joinToString(", ").ifEmpty { LogText.of("anims_none") }, fps)
     }
 
     private fun threadHint(name: String): String? = when {
-        name == "main" -> "interfaz / Compose en el hilo principal"
-        name.startsWith("RenderThread") -> "dibujo de pantalla (GPU/HWUI): animaciones, blur, ecualizador"
-        name.startsWith("hwuiTask") -> "dibujo de pantalla (HWUI)"
-        name.startsWith("AudioVisualizer") -> "ecualizador en vivo (Visualizer/FFT)"
-        name.startsWith("ExoPlayer") || name.startsWith("exo") -> "reproductor de audio (ExoPlayer)"
-        name.startsWith("AudioTrack") || name.startsWith("AudioOut") -> "salida de audio"
-        name.startsWith("DefaultDispatch") -> "corrutinas de Kotlin (Dispatchers.Default/IO): análisis, descargas, carátulas"
-        name.startsWith("pool-") || name.startsWith("OkHttp") -> "red / tareas en segundo plano"
-        name.startsWith("Binder") -> "llamadas al sistema (Binder)"
-        name.startsWith("applog") -> "el propio registro de logs"
+        name == "main" -> "h_main"
+        name.startsWith("RenderThread") -> "h_render"
+        name.startsWith("hwuiTask") -> "h_hwui"
+        name.startsWith("AudioVisualizer") -> "h_visualizer"
+        name.startsWith("ExoPlayer") || name.startsWith("exo") -> "h_exo"
+        name.startsWith("AudioTrack") || name.startsWith("AudioOut") -> "h_audio"
+        name.startsWith("DefaultDispatch") -> "h_coroutines"
+        name.startsWith("pool-") || name.startsWith("OkHttp") -> "h_net"
+        name.startsWith("Binder") -> "h_binder"
+        name.startsWith("applog") -> "h_applog"
         else -> null
-    }
+    }?.let { LogText.of(it) }
 
     /**
      * CPU por hilo del propio proceso desde la lectura anterior (/proc/self/task/<tid>/stat), agrupado por nombre
@@ -355,15 +354,14 @@ object AppHealthMonitor {
                 nowWall - lastCpuAlertAt >= ALERT_COOLDOWN_MS
             ) {
                 lastCpuAlertAt = nowWall
+                val stateId = if (fg && screenOn) "st_fg" else if (screenOn) "st_bg" else "st_off"
                 AppLog.event(
                     LogKind.BATTERY, "CPU",
-                    "CPU alta sostenida: ${cpuWindow.average().toInt()}% de un núcleo durante $HIGH_CPU_SAMPLES min ($state). " +
-                        "Normal: menos de ${limit.toInt()}%.\n" +
-                        "${describeAutomix()}\n" +
-                        "Pantallas en ese lapso: ${describeScreens()}. Ahora: ${ScreenTracker.describe()}.\n" +
-                        "Hilos que más CPU usaron (% de un núcleo, promedio): ${describeThreads()}.\n" +
-                        "${describeAnimations()}\n" +
-                        "Activo ahora: ${describeActive()}.",
+                    LogText.of(
+                        "cpu", cpuWindow.average().toInt(), HIGH_CPU_SAMPLES, LogText.of(stateId), limit.toInt(),
+                        describeAutomix(), describeScreens(), ScreenTracker.describe(), describeThreads(),
+                        LogText.of("cpu_extra", describeAnimations(), describeActive())
+                    ),
                     key = "BATTERY|cpu|$state"
                 )
             }
@@ -389,11 +387,8 @@ object AppHealthMonitor {
             val ratePerHour = (drop * 3_600_000.0 / dt).toInt()
             val appCpu = (100.0 * (cpu - refCpu) / dt).toInt()
             AppLog.event(
-                LogKind.BATTERY, "Batería",
-                "La batería bajó $drop% en ${dt / 60_000} min con la pantalla apagada ($ratePerHour%/h). " +
-                    "CPU de la app en ese lapso: $appCpu% de un núcleo (si es baja, el consumo viene de otra cosa). " +
-                    "Última pantalla usada: ${ScreenTracker.describe()}. " +
-                    "Temperatura: ${b.tempC} °C.",
+                LogKind.BATTERY, LogText.of("tag_battery"),
+                LogText.of("drain", drop, dt / 60_000, ratePerHour, appCpu, ScreenTracker.describe(), b.tempC),
                 key = "BATTERY|drain"
             )
             refLevel = b.level
@@ -422,13 +417,13 @@ object AppHealthMonitor {
                 if (r.timestamp <= lastSeen) continue
                 newest = maxOf(newest, r.timestamp)
                 val label = when (r.reason) {
-                    ApplicationExitInfo.REASON_ANR -> "ANR: la app se congeló y el sistema la cerró"
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "Cierre nativo (fallo en código C/C++)"
-                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "El sistema cerró la app por uso excesivo de recursos (CPU o batería)"
-                    ApplicationExitInfo.REASON_LOW_MEMORY -> "El sistema cerró la app por poca memoria"
-                    ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "Falló el arranque de la app"
-                    ApplicationExitInfo.REASON_SIGNALED -> "El sistema terminó el proceso (señal ${r.status}); suele ser el ahorro de batería del fabricante"
-                    ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "Cerrada porque murió un proceso del que depende"
+                    ApplicationExitInfo.REASON_ANR -> LogText.of("exit_anr")
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> LogText.of("exit_native")
+                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> LogText.of("exit_resources")
+                    ApplicationExitInfo.REASON_LOW_MEMORY -> LogText.of("exit_memory")
+                    ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> LogText.of("exit_init")
+                    ApplicationExitInfo.REASON_SIGNALED -> LogText.of("exit_signal", r.status)
+                    ApplicationExitInfo.REASON_DEPENDENCY_DIED -> LogText.of("exit_dependency")
                     else -> null
                 } ?: continue
                 if (!seen.add("${r.reason}|${r.status}|${r.description}|${r.timestamp / 1000}")) continue
@@ -441,7 +436,7 @@ object AppHealthMonitor {
                     }
                 }
                 AppLog.event(
-                    LogKind.SYSTEM, "Sistema", label + detail, trace,
+                    LogKind.SYSTEM, LogText.of("tag_system"), label + detail, trace,
                     key = "SYSTEM|exit|${r.reason}|${r.timestamp}", ts = r.timestamp
                 )
             }

@@ -81,7 +81,7 @@ internal fun TogetherManager.startUpload(key: String) {
             publishNow() // ahora el estado incluye filePath y los invitados la descargan
             toast(appContext.getString(R.string.tgm_song_shared, song.title))
         } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
-            com.music.musicflame.data.AppLog.e(TAG, "Falló la subida", t)
+            com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_upload"), t)
             declinedKeys += key
             toast(appContext.getString(R.string.tgm_upload_failed, t.message ?: appContext.getString(R.string.tgm_unknown_error)))
         } finally {
@@ -134,7 +134,7 @@ internal fun TogetherManager.startDownload(st: HostState) {
             // Se aplica el ESTADO MÁS RECIENTE (la posición ya avanzó mientras se descargaba).
             latestHostState?.takeIf { it.key == st.key }?.let { applyHostState(it) }
         } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
-            com.music.musicflame.data.AppLog.e(TAG, "Falló la descarga", t)
+            com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_download"), t)
             toast(appContext.getString(R.string.tgm_download_failed))
         } finally {
             downloadingKey = null

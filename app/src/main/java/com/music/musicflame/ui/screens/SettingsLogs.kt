@@ -42,6 +42,7 @@ import com.music.musicflame.R
 import com.music.musicflame.data.AppLog
 import com.music.musicflame.data.LogEntry
 import com.music.musicflame.data.LogKind
+import com.music.musicflame.data.LogTextRes
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -144,6 +145,7 @@ private fun LogsListCard(style: SettingsStyle) {
 @Composable
 private fun LogRow(entry: LogEntry, expanded: Boolean, style: SettingsStyle, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val accent = when (entry.kind) {
         LogKind.CRASH, LogKind.ERROR -> scheme.error
         LogKind.CAUGHT -> style.mediumEmphasis
@@ -174,7 +176,7 @@ private fun LogRow(entry: LogEntry, expanded: Boolean, style: SettingsStyle, onC
             }
         }
         Text(
-            text = entry.message,
+            text = LogTextRes.render(context, entry.message),
             fontSize = 13.sp,
             color = style.highEmphasis,
             // 2 líneas contraído: la 1.ª dice qué pasó y la 2.ª (CPU, bloqueos) en qué pantalla / hilos.
@@ -182,7 +184,7 @@ private fun LogRow(entry: LogEntry, expanded: Boolean, style: SettingsStyle, onC
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = entry.tag,
+            text = LogTextRes.render(context, entry.tag),
             fontSize = 11.sp,
             color = style.mediumEmphasis,
             maxLines = 1,
@@ -216,7 +218,7 @@ private fun sendLogsByEmail(context: Context) {
         data = Uri.parse("mailto:")
         putExtra(Intent.EXTRA_EMAIL, arrayOf(LOGS_SUPPORT_EMAIL))
         putExtra(Intent.EXTRA_SUBJECT, LOGS_EMAIL_SUBJECT)
-        putExtra(Intent.EXTRA_TEXT, AppLog.buildReport(context, LOGS_EMAIL_MAX_CHARS))
+        putExtra(Intent.EXTRA_TEXT, AppLog.buildReport(context, LOGS_EMAIL_MAX_CHARS, Locale("es")))
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     try {

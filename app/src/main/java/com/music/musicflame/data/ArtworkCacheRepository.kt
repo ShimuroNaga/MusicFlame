@@ -147,7 +147,7 @@ class ArtworkCacheRepository(context: Context) {
                 Log.i(TAG, "Room listo: ${memory.size} entradas cargadas en memoria")
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 roomAvailable = false
-                com.music.musicflame.data.AppLog.e(TAG, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
+                com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_room"), e)
                 if (!alreadyMigrated) {
                     legacyPrefs.getString(LEGACY_KEY_MAP, null)?.let { json ->
                         try {

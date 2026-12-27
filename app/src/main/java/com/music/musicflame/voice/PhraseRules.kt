@@ -105,7 +105,11 @@ object PhraseMatcher {
     const val MIN_PHRASE_FOLDED = 2
     const val MAX_ACTIONS = 4
 
-    private val FILLERS = listOf("por favor", "porfa", "please", "por favor jarvis", "pf")
+    private val FILLERS = listOf("por favor", "porfa", "please", "por favor jarvis", "pf", "कृपया", "من فضلك", "لو سمحت")
+
+    // El chino no separa palabras con espacios: se compara sin ellos.
+    private val RE_HAN = Regex("\\p{IsHan}")
+    private fun compact(f: String) = if (RE_HAN.containsMatchIn(f)) f.replace(" ", "") else f
 
     fun fold(s: String) = JarvisBrain.fold(s)
 
@@ -152,6 +156,7 @@ object PhraseMatcher {
     /** ¿Aparece [phrase] (ya con fold) dentro de [heard] (ya con fold)? Por palabras completas, con tolerancia solo en frases largas. */
     private fun containsPhrase(heard: String, phrase: String): Boolean {
         if (phrase.isEmpty() || heard.isEmpty()) return false
+        if (RE_HAN.containsMatchIn(phrase)) return compact(heard).contains(compact(phrase))
         val hw = heard.split(' ')
         val pw = phrase.split(' ')
         if (pw.size > hw.size) return false
@@ -169,11 +174,11 @@ object PhraseMatcher {
         // 1) Lista negra: tiene prioridad sobre la blanca.
         for (b in rules.blacklist) if (containsPhrase(heard, fold(b))) return PhraseMatch.Ignore
         // 2) Lista blanca: la frase completa (con tolerancia a errores pequeños), tal vez con un "por favor".
-        val h = stripFillers(heard)
+        val h = compact(stripFillers(heard)).let { if (RE_HAN.containsMatchIn(it)) it.removePrefix("请") else it }
         var best: PhraseEntry? = null
         var bestDist = Int.MAX_VALUE
         for (e in rules.whitelist) {
-            val p = fold(e.phrase)
+            val p = compact(fold(e.phrase))
             if (p.isEmpty()) continue
             val d = levenshtein(h, p)
             if (d <= tolerance(p.length) && d < bestDist) { best = e; bestDist = d }

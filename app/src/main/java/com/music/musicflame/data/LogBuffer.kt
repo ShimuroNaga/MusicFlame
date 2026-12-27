@@ -85,7 +85,7 @@ class LogBuffer(private val maxEntries: Int = 200) {
 /** Quita claves, tokens y correos de cualquier texto antes de guardarlo o enviarlo. */
 object LogRedactor {
     private val rules: List<Pair<Regex, String>> = listOf(
-        Regex("(?i)(api[_-]?key|key|token|access_token|id_token|refresh_token|authorization|secret|password|passwd|pass)=([^&\\s\"']+)") to "$1=***",
+        Regex("(?i)(api[_-]?key|key|token|access_token|id_token|refresh_token|authorization|secret|password|passwd|pass)=([^&\\s\"'\u0001-\u0003]+)") to "$1=***",
         Regex("(?i)Bearer\\s+[A-Za-z0-9._\\-]+") to "Bearer ***",
         Regex("eyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{5,}") to "***jwt***",
         Regex("AIza[0-9A-Za-z_\\-]{20,}") to "AIza***",
@@ -100,29 +100,39 @@ object LogRedactor {
     }
 }
 
-/** Texto del reporte (correo / portapapeles). Siempre en español: lo lee el desarrollador. */
+/** Texto del reporte. [render] traduce los códigos: el correo va en español y la copia en el idioma de la app. */
 object LogReport {
 
     private const val MAX_STACK_IN_REPORT = 1800
 
-    fun format(header: String, entries: List<LogEntry>, maxChars: Int): String {
+    private val SPANISH: Map<String, String> = mapOf(
+        "r_none" to "Sin errores registrados.",
+        "r_count" to "Registros: %1\$s tipos, %2\$s eventos (el más reciente primero)",
+        "r_omitted" to "... %1\$s registros más antiguos omitidos por tamaño",
+        "r_first" to "(primero: %1\$s)",
+        "r_origin" to "Origen: %1\$s"
+    )
+
+    fun format(
+        header: String, entries: List<LogEntry>, maxChars: Int,
+        render: (String) -> String = { text -> LogText.render(text) { SPANISH[it] } }
+    ): String {
         val sb = StringBuilder(header)
         sb.append("\n\n")
         if (entries.isEmpty()) {
-            sb.append("Sin errores registrados.\n")
+            sb.append(render(LogText.of("r_none"))).append('\n')
             return sb.toString()
         }
-        sb.append("Registros: ").append(entries.size)
-            .append(" tipos, ").append(entries.sumOf { it.count }).append(" eventos (el más reciente primero)\n\n")
+        sb.append(render(LogText.of("r_count", entries.size, entries.sumOf { it.count }))).append("\n\n")
         var shown = 0
         for (e in entries) {
-            val block = renderEntry(e)
+            val block = render(renderEntry(e))
             if (shown > 0 && sb.length + block.length > maxChars) break
             sb.append(block)
             shown++
         }
         if (shown < entries.size) {
-            sb.append("... ").append(entries.size - shown).append(" registros más antiguos omitidos por tamaño\n")
+            sb.append(render(LogText.of("r_omitted", entries.size - shown))).append('\n')
         }
         return sb.toString()
     }
@@ -132,10 +142,10 @@ object LogReport {
         val sb = StringBuilder()
         sb.append('[').append(fmt.format(Date(e.lastTs))).append("] ").append(e.kind.name)
         if (e.count > 1) {
-            sb.append(" x").append(e.count).append(" (primero: ").append(fmt.format(Date(e.firstTs))).append(')')
+            sb.append(" x").append(e.count).append(' ').append(LogText.of("r_first", fmt.format(Date(e.firstTs))))
         }
         sb.append('\n')
-        sb.append("Origen: ").append(e.tag).append('\n')
+        sb.append(LogText.of("r_origin", e.tag)).append('\n')
         sb.append(e.message).append('\n')
         if (e.stack.isNotBlank()) {
             val stack = if (e.stack.length > MAX_STACK_IN_REPORT) e.stack.take(MAX_STACK_IN_REPORT) + "\n    ..." else e.stack

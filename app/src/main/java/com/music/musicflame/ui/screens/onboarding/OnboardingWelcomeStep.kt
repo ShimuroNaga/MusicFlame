@@ -138,6 +138,9 @@ fun OnboardingWelcomeStep() {
                                 AppLanguage.SPANISH -> "Español"
                                 AppLanguage.ENGLISH -> "English"
                                 AppLanguage.PORTUGUESE_BR -> "Português (BR)"
+                                AppLanguage.CHINESE -> "简体中文"
+                                AppLanguage.HINDI -> "हिन्दी"
+                                AppLanguage.ARABIC -> "العربية"
                             }
                         )
                     }

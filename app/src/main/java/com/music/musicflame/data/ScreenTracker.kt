@@ -20,9 +20,17 @@ object ScreenTracker {
     private var since = SystemClock.elapsedRealtime()
     private val minute = LinkedHashMap<String, Long>()
 
+    private val screenIds = mapOf(
+        "Inicio de la app" to "scr_start", "Canciones" to "scr_songs", "Playlists" to "scr_playlists",
+        "Álbumes" to "scr_albums", "YouTube" to "scr_youtube", "Mix" to "scr_mix", "IA" to "scr_ai",
+        "Papelera" to "scr_trash", "Principal" to "scr_main", "Reproductor expandido" to "scr_player",
+        "Ajustes" to "scr_settings", "Together" to "scr_together", "Wrapped" to "scr_wrapped", "Bienvenida" to "scr_welcome"
+    )
+
     private fun labelLocked(): String {
         val s = section
-        return if (screen == "Ajustes" && s != null) "Ajustes > $s" else screen
+        val name = screenIds[screen]?.let { LogText.of(it) } ?: screen
+        return if (screen == "Ajustes" && s != null) "$name > ${LogText.of("sec:$s")}" else name
     }
 
     private fun closeSegmentLocked() {

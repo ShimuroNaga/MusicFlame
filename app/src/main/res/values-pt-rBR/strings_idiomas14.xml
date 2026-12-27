@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yt_view_channel">Ver canal</string>
+    <string name="yt_channel_videos">Vídeos</string>
+    <string name="yt_channel_playlists">Playlists</string>
+    <string name="yt_load_more">Carregar mais</string>
+    <string name="yt_channel_not_found">Este artista não tem um canal próprio correspondente</string>
+    <string name="icon_style_title">Estilo dos ícones</string>
+    <string name="icon_style_classic">Clássico</string>
+    <string name="icon_style_destello">Brilho</string>
+</resources>

@@ -17,7 +17,10 @@ enum class AppLanguage(val tag: String?) {
     SYSTEM(null),
     SPANISH("es"),
     ENGLISH("en"),
-    PORTUGUESE_BR("pt-BR");
+    PORTUGUESE_BR("pt-BR"),
+    CHINESE("zh-CN"),
+    HINDI("hi"),
+    ARABIC("ar");
 
     companion object {
         /**

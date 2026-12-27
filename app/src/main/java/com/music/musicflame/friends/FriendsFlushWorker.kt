@@ -23,7 +23,7 @@ class FriendsFlushWorker(context: Context, params: WorkerParameters) : Coroutine
             if (retry) {
                 Result.retry()
             } else {
-                AppLog.error("Amigos", "Se abandonó el envío del estado En línea / Desactivado (intento ${runAttemptCount + 1})", e)
+                AppLog.error(com.music.musicflame.data.LogText.of("tag_friends"), com.music.musicflame.data.LogText.of("e_presence_quit", runAttemptCount + 1), e)
                 Result.failure()
             }
         } catch (e: CancellationException) {
@@ -33,7 +33,7 @@ class FriendsFlushWorker(context: Context, params: WorkerParameters) : Coroutine
             if (runAttemptCount < MAX_ATTEMPTS) {
                 Result.retry()
             } else {
-                AppLog.error("Amigos", "Se abandonó el envío del estado En línea / Desactivado (intento ${runAttemptCount + 1})", e)
+                AppLog.error(com.music.musicflame.data.LogText.of("tag_friends"), com.music.musicflame.data.LogText.of("e_presence_quit", runAttemptCount + 1), e)
                 Result.failure()
             }
         }

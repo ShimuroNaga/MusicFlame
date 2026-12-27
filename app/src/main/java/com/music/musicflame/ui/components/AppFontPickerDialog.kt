@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,21 +56,27 @@ fun AppFontPickerDialog(
     onConfirm: (AppFont) -> Unit
 ) {
     var tempFont by remember { mutableStateOf(currentFont) }
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fn_title), fontWeight = FontWeight.Bold) },
         text = {
             Column {
+                if (!AppFont.DEFAULT.isAvailableFor(language)) {
+                    Text(stringResource(R.string.font_system_note), fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                }
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(vertical = 4.dp),
                     modifier = Modifier.heightIn(max = 420.dp)
                 ) {
                     items(AppFont.entries.toList()) { font ->
+                        val available = font.isAvailableFor(language)
                         AppFontCard(
                             font = font,
-                            isSelected = tempFont == font,
+                            isSelected = available && tempFont == font,
+                            available = available,
                             onClick = { tempFont = font }
                         )
                     }
@@ -91,6 +98,7 @@ fun AppFontPickerDialog(
 private fun AppFontCard(
     font: AppFont,
     isSelected: Boolean,
+    available: Boolean,
     onClick: () -> Unit
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
@@ -104,11 +112,13 @@ private fun AppFontCard(
             .clip(RoundedCornerShape(14.dp))
             .background(containerColor)
             .border(width = if (isSelected) 2.dp else 1.dp, color = borderColor, shape = RoundedCornerShape(14.dp))
-            .clickable { onClick() }
+            .alpha(if (available) 1f else 0.5f)
+            .clickable(enabled = available) { onClick() }
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         RadioButton(
             selected = isSelected,
+            enabled = available,
             onClick = onClick,
             modifier = Modifier.width(36.dp)
         )
@@ -122,7 +132,7 @@ private fun AppFontCard(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                "MusicFlame",
+                if (available) "MusicFlame" else stringResource(R.string.font_unavailable),
                 fontFamily = font.fontFamily,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

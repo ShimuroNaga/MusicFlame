@@ -20,11 +20,34 @@ object JarvisLang {
 
     fun fromContext(context: Context): String = normalize(context.resources.configuration.locales[0].language)
 
+    /**
+     * Idioma del chat de IA (mensajes y comandos "/"): además de es/en/pt admite zh, hi y ar. El resto de Jarvis
+     * (voz, órdenes sin IA) sigue usando [fromContext].
+     */
+    fun chatLang(context: Context): String =
+        when (val code = context.resources.configuration.locales[0].language) {
+            "zh", "hi", "ar" -> code
+            else -> normalize(code)
+        }
+
     /** Idioma para el reconocimiento de voz de Android (RecognizerIntent.EXTRA_LANGUAGE). */
     fun speechTag(lang: String): String = when (lang) {
         "en" -> "en-US"
         "pt" -> "pt-BR"
+        "zh" -> "zh-CN"
+        "hi" -> "hi-IN"
+        "ar" -> "ar-SA"
         else -> "es-MX"
+    }
+
+    /** Idioma de un texto por su escritura (chino, hindi o árabe); null si no es ninguno de esos. */
+    fun scriptOf(text: String): String? = text.firstNotNullOfOrNull { c ->
+        when (c) {
+            in '\u4E00'..'\u9FFF' -> "zh"
+            in '\u0900'..'\u097F' -> "hi"
+            in '\u0600'..'\u06FF' -> "ar"
+            else -> null
+        }
     }
 
     /** Locale del TextToSpeech. */
@@ -34,6 +57,9 @@ object JarvisLang {
     fun outputLanguageName(lang: String): String = when (lang) {
         "en" -> "English"
         "pt" -> "Brazilian Portuguese"
+        "zh" -> "Simplified Chinese"
+        "hi" -> "Hindi"
+        "ar" -> "Arabic"
         else -> "Spanish"
     }
 }

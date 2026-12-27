@@ -20,6 +20,23 @@ object AnimationTracker {
     private class Live { var count = 0; var since = 0L; var total = 0L }
     private val live = HashMap<String, Live>()
 
+    private val labels = mapOf(
+        "Espectro de audio" to "an_spectrum", "Ecualizador" to "an_eq", "Ondas del botón" to "an_rings",
+        "Letras" to "an_lyrics", "Color arcoíris" to "an_rainbow", "Chat IA" to "an_chat", "Órbita" to "an_orbita",
+        "Mix" to "an_mix", "Mini player" to "an_miniplayer", "Orbe de Jarvis" to "an_orb",
+        "Carga (shimmer)" to "an_shimmer", "Brillo de Experimental" to "an_glow", "Giro del vinilo" to "an_vinyl",
+        "Mascota del asistente" to "an_mascot", "Flama de bienvenida" to "an_flame"
+    )
+
+    /** "Mix: rotation" → nombre traducible + el identificador técnico. */
+    fun label(name: String): String {
+        val base = name.substringBefore(": ")
+        val rest = name.removePrefix(base)
+        if (base.startsWith("Estilo de ecualizador ")) return LogText.of("an_eqstyle", base.substringAfterLast(' ')) + rest
+        val id = labels[base] ?: return name
+        return (if (id == "an_mix") LogText.of("scr_mix") else LogText.of(id)) + rest
+    }
+
     fun tick(name: String) {
         ticks.getOrPut(name) { AtomicInteger() }.incrementAndGet()
     }

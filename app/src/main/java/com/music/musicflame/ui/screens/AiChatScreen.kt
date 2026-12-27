@@ -240,7 +240,7 @@ fun AiChatScreen(
         messages.add(AiMessage(System.nanoTime(), true, text))
         persist()
         val replyId = System.nanoTime()
-        val lang = com.music.musicflame.data.JarvisLang.fromContext(context)
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
         val parsed = AiCommands.parse(text)
         if (parsed == null) {
             upsertReply(replyId, context.getString(R.string.ai_cmd_unknown, AiCommands.labels(lang)))
@@ -397,7 +397,7 @@ fun AiChatScreen(
 
     /** Toca un comando del menú: abre el selector, lo ejecuta o lo deja escrito para completar el argumento. */
     fun pickCommand(cmd: AiCommand, send: (String) -> Unit) {
-        val lang = com.music.musicflame.data.JarvisLang.fromContext(context)
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
         slashOpen = false
         if (!onlineMode) {
             input = ""
@@ -412,7 +412,7 @@ fun AiChatScreen(
     }
 
     fun send(override: String? = null) {
-        val text = (override ?: input).trim()
+        val text = AiCommands.normalizeSlash((override ?: input).trim())
         if (text.isEmpty() || isThinking) return
         if (!activeTermsAccepted) return
         if (text.startsWith("/")) {
@@ -436,7 +436,7 @@ fun AiChatScreen(
         }
         val lastUiUpdate = AtomicLong(0L)
         val librarySnapshot = SongLibraryHolder.songs
-        val lang = com.music.musicflame.data.JarvisLang.fromContext(context)   // idioma de la app (es/en)
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)   // idioma de la app
         val statsSnapshot = stats
         scope.launch {
             var fallbackText: String? = null
@@ -537,7 +537,7 @@ fun AiChatScreen(
             songs = librarySongs, max = AiCommands.MAX_SONGS,
             onConfirm = { picked ->
                 pickerFor = null
-                val pickLang = com.music.musicflame.data.JarvisLang.fromContext(context)
+                val pickLang = com.music.musicflame.data.JarvisLang.chatLang(context)
                 // Los títulos escritos en el mensaje son solo para que el historial se lea bien: las canciones ya vienen elegidas.
                 runCommand("/" + cmd.label(pickLang) + " " + picked.joinToString("; ") { it.title }, picked)
             },
@@ -551,7 +551,7 @@ fun AiChatScreen(
     val panelColor = scheme.surfaceContainer.copy(alpha = if (hasBackgroundImage) 0.78f else 0.92f)
     val onPanel = scheme.onSurface
     val pillColor = scheme.surfaceContainerHigh.copy(alpha = if (hasBackgroundImage) 0.90f else 0.97f)
-    val lang = com.music.musicflame.data.JarvisLang.fromContext(context)
+    val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
     val showPanel = activeTermsAccepted && ((slashOpen && input.isEmpty()) || (input.startsWith("/") && !input.any { it.isWhitespace() }))
     val panelCommands = remember(input, slashOpen, lang) {
         val q = input.removePrefix("/").lowercase()
@@ -716,7 +716,7 @@ fun AiChatScreen(
                                         overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant.copy(alpha = 0.8f)
                                     )
                                     BasicTextField(
-                                        value = input, onValueChange = { input = it },
+                                        value = input, onValueChange = { input = AiCommands.normalizeSlash(it) },
                                         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                                         textStyle = TextStyle(color = scheme.onSurface, fontSize = 16.sp, lineHeight = 22.sp),
                                         cursorBrush = SolidColor(scheme.primary),

@@ -175,12 +175,14 @@ fun MusicFlameTheme(
 
     // Todas las fuentes son gratis: se usa la guardada tal cual (o Roboto si el id no existe).
     val effectiveFont = AppFont.fromId(appFontIdState.value)
+    // La elección se conserva: al volver a un idioma compatible se usa de nuevo
+    val fontAvailable = effectiveFont.isAvailableFor(androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language)
     // 16sp es el tamaño original de bodyLarge en M3 (sin cambios = escala 1f).
     val fontScale = appFontSizeState.value / 16f
     // Mismo motivo que finalColorScheme arriba: remember para no reconstruir los 15
     // estilos de Typography de M3 en cada tick del Arcoíris de texto/Now Playing.
-    val appTypography = remember(effectiveFont, fontScale) {
-        appTypographyFor(effectiveFont.fontFamily, fontScale)
+    val appTypography = remember(effectiveFont, fontAvailable, fontScale) {
+        appTypographyFor(if (fontAvailable) effectiveFont.fontFamily else androidx.compose.ui.text.font.FontFamily.Default, fontScale)
     }
 
     MaterialTheme(

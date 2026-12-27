@@ -107,8 +107,10 @@ object JarvisBrain {
     private const val FORGOTTEN_DAYS = 90L
 
     // ---------- Texto ----------
-    private val RE_MARKS = Regex("\\p{M}+")
-    private val RE_SEP = Regex("[^a-z0-9]+")
+    // Solo se quitan los acentos latinos y los signos opcionales del árabe. En hindi las vocales SON marcas:
+    // quitarlas confundiría palabras distintas.
+    private val RE_MARKS = Regex("[\\u0300-\\u036F\\u064B-\\u065F\\u0670\\u0640]+")
+    private val RE_SEP = Regex("[^\\p{L}\\p{M}\\p{N}]+") // letras y números de cualquier escritura
 
     fun fold(s: String): String =
         RE_SEP.replace(RE_MARKS.replace(Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD), ""), " ").trim()

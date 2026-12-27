@@ -727,7 +727,7 @@ class MusicPlaybackService : MediaSessionService() {
             // trabados esperando un toque manual que nunca iba a arreglar nada por sí solo.
             override fun onPlayerError(error: PlaybackException) {
                 error.printStackTrace()
-                com.music.musicflame.data.AppLog.error("Reproductor", "Error de reproducción (${error.errorCodeName})", error)
+                com.music.musicflame.data.AppLog.error(com.music.musicflame.data.LogText.of("tag_player"), com.music.musicflame.data.LogText.of("e_playback", error.errorCodeName), error)
                 when {
                     player.hasNextMediaItem() -> {
                         player.seekToNextMediaItem()

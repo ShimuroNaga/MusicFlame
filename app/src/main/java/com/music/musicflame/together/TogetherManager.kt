@@ -348,7 +348,7 @@ class TogetherManager(
             }
             db.getReference(".info/serverTimeOffset").addValueEventListener(offsetListener!!)
         } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
-            com.music.musicflame.data.AppLog.e(TAG, "Firebase no disponible", t)
+            com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_firebase"), t)
         }
     }
 
@@ -902,7 +902,7 @@ class TogetherManager(
     }
 
     internal fun fail(t: Throwable, friendly: String? = null) {
-        com.music.musicflame.data.AppLog.e(TAG, "Error en el modo En compañía", t)
+        com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_together"), t)
         val msg = friendly ?: when {
             t.message?.contains("permission denied", true) == true ->
                 appContext.getString(R.string.tgm_firebase_denied)

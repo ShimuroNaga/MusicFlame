@@ -470,11 +470,11 @@ object AutomixAnalyzer {
      */
     private fun logDecodeFailure(failure: DecodeFailure, filePath: String, recovered: Boolean) {
         val file = File(filePath.removePrefix("file://"))
-        val note = if (recovered) "RECUPERADO sin salto · " else ""
+        val note = if (recovered) com.music.musicflame.data.LogText.of("am_recovered") + " · " else ""
         com.music.musicflame.data.AppLog.event(
             kind = if (recovered) com.music.musicflame.data.LogKind.CAUGHT else com.music.musicflame.data.LogKind.ERROR,
             tag = TAG,
-            message = "$note${failure.group} · ${failure.detail} · ${file.length() / 1024} KB · archivo: ${file.name.takeLast(60)}",
+            message = "$note${failure.group} · ${failure.detail} · ${file.length() / 1024} KB · ${com.music.musicflame.data.LogText.of("am_file", file.name.takeLast(60))}",
             stack = failure.cause?.stackTraceToString().orEmpty(),
             key = "AUTOMIX|$recovered|${failure.group}"
         )
@@ -526,7 +526,7 @@ object AutomixAnalyzer {
         var extractor: MediaExtractor? = null
         var codec: MediaCodec? = null
         // Solo para diagnóstico: en qué punto iba la decodificación si algo falla.
-        var stage = "abrir archivo"
+        var stage = com.music.musicflame.data.LogText.of("am_open")
         var mimeName = "?"
         var decoderName = "?"
         var inRate = 0
@@ -548,13 +548,13 @@ object AutomixAnalyzer {
             extractor.selectTrack(track)
             mimeName = mime
             durationUs = declaredDurationUs
-            stage = "crear decodificador"
+            stage = com.music.musicflame.data.LogText.of("am_create")
 
             codec = MediaCodec.createDecoderByType(mime)
             decoderName = codec.name
-            stage = "configurar"
+            stage = com.music.musicflame.data.LogText.of("am_config")
             codec.configure(format, null, null, 0)
-            stage = "arrancar"
+            stage = com.music.musicflame.data.LogText.of("am_boot")
             codec.start()
 
             var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -605,7 +605,7 @@ object AutomixAnalyzer {
             while (!sawOutputEos) {
                 cancel()
                 if (!sawInputEos) {
-                    stage = "pedir búfer de entrada"
+                    stage = com.music.musicflame.data.LogText.of("am_inbuf")
                     val inIdx = codec.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                     if (inIdx >= 0) {
                         val inBuf = codec.getInputBuffer(inIdx)
@@ -615,16 +615,16 @@ object AutomixAnalyzer {
                         lastInputSize = size
                         if (size < 0) {
                             coversWhole = true
-                            stage = "enviar fin de archivo"
+                            stage = com.music.musicflame.data.LogText.of("am_eof")
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             sawInputEos = true
                         } else if (timeUs > maxInputUs) {
                             if (tailEnabled) truncated = true // no se llegó al final real: no hay cola válida
-                            stage = "enviar fin por tope de duración"
+                            stage = com.music.musicflame.data.LogText.of("am_eofcap")
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             sawInputEos = true
                         } else {
-                            stage = "enviar audio"
+                            stage = com.music.musicflame.data.LogText.of("am_send")
                             codec.queueInputBuffer(inIdx, 0, size, timeUs, 0)
                             inputCount++
                             extractor.advance()
@@ -632,7 +632,7 @@ object AutomixAnalyzer {
                     }
                 }
 
-                stage = "leer salida"
+                stage = com.music.musicflame.data.LogText.of("am_read")
                 val outIdx = codec.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)
                 when {
                     outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -644,7 +644,7 @@ object AutomixAnalyzer {
                         resampler = null
                     }
                     outIdx >= 0 -> {
-                        stage = "procesar salida"
+                        stage = com.music.musicflame.data.LogText.of("am_proc")
                         outputCount++
                         if (info.size > 0 && channels > 0) {
                             codec.getOutputBuffer(outIdx)?.let { bb ->
@@ -705,7 +705,7 @@ object AutomixAnalyzer {
                             modeDecided = true
                             if (seekWanted) {
                                 val targetUs = (seekTargetSec * 1_000_000.0).toLong()
-                                stage = "saltar al final"
+                                stage = com.music.musicflame.data.LogText.of("am_seek")
                                 extractor.seekTo(targetUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
                                 val landedUs = extractor.sampleTime
                                 if (landedUs < 0L || landedUs > targetUs + 1_000_000L ||
@@ -714,7 +714,7 @@ object AutomixAnalyzer {
                                     throw SeekFailed("pedido ${targetUs / 1000} ms, aterrizó en ${landedUs / 1000} ms")
                                 }
                                 didSeek = true
-                                stage = "vaciar tras el salto"
+                                stage = com.music.musicflame.data.LogText.of("am_flush")
                                 codec.flush() // modo síncrono: tras flush() se sigue sin llamar a start()
                                 sink.resetTail() // lo que cayó en el anillo al llenarse la cabeza no es de la cola
                                 resampler = null
@@ -782,7 +782,7 @@ object AutomixAnalyzer {
             }
             fun secs(us: Long) = if (us < 0L) "?" else (us / 1_000_000L).toString()
             throw DecodeFailure(
-                group = "$ext $mimeName · etapa: $stage${if (didSeek) " (tras salto)" else ""}",
+                group = com.music.musicflame.data.LogText.of("am_group", "$ext $mimeName", stage + if (didSeek) " " + com.music.musicflame.data.LogText.of("am_after_seek") else ""),
                 detail = "$error · $decoderName · $inRate Hz $inChannels ch · " +
                     "seg ${secs(lastInputUs)}/${secs(durationUs)} · entradas $inputCount salidas $outputCount · " +
                     "última muestra $lastInputSize B",

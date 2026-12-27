@@ -120,7 +120,7 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
             Thread.currentThread().interrupt()
             false
         }
-        if (!ok) com.music.musicflame.data.AppLog.e(tag, "La carga inicial tardó más de 3 s; sigo con lo que haya en memoria")
+        if (!ok) com.music.musicflame.data.AppLog.e(tag, com.music.musicflame.data.LogText.of("e_slow"))
     }
 
     fun enqueue(key: K, op: O) {
@@ -139,7 +139,7 @@ abstract class RoomStoreEngine<K : Any, O : Any>(
             Log.i(tag, "Room listo: ${describeMemory()} cargados en memoria")
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             roomAvailable = false
-            com.music.musicflame.data.AppLog.e(tag, "Room/migración falló; sigo con los datos viejos y reintento en el próximo arranque", e)
+            com.music.musicflame.data.AppLog.e(tag, com.music.musicflame.data.LogText.of("e_room"), e)
             if (!alreadyMigrated) {
                 val json = readLegacy(prefs)
                 if (json != null) {

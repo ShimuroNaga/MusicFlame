@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logx_scr_start" formatted="false">应用启动</string>
+    <string name="logx_scr_songs" formatted="false">歌曲</string>
+    <string name="logx_scr_playlists" formatted="false">播放列表</string>
+    <string name="logx_scr_albums" formatted="false">专辑</string>
+    <string name="logx_scr_youtube" formatted="false">YouTube</string>
+    <string name="logx_scr_mix" formatted="false">混合</string>
+    <string name="logx_scr_ai" formatted="false">AI</string>
+    <string name="logx_scr_trash" formatted="false">回收站</string>
+    <string name="logx_scr_main" formatted="false">主界面</string>
+    <string name="logx_scr_player" formatted="false">全屏播放器</string>
+    <string name="logx_scr_settings" formatted="false">设置</string>
+    <string name="logx_scr_together" formatted="false">Together</string>
+    <string name="logx_scr_wrapped" formatted="false">Wrapped</string>
+    <string name="logx_scr_welcome" formatted="false">欢迎页</string>
+    <string name="logx_playing" formatted="false">播放中</string>
+    <string name="logx_paused" formatted="false">已暂停</string>
+    <string name="logx_detail_style" formatted="false">样式 %1$s，%2$s</string>
+    <string name="logx_dur_ms" formatted="false">%1$s 分 %2$s 秒</string>
+    <string name="logx_dur_s" formatted="false">%1$s 秒</string>
+    <string name="logx_st_fg" formatted="false">前台</string>
+    <string name="logx_st_bg" formatted="false">后台（屏幕亮起）</string>
+    <string name="logx_st_off" formatted="false">屏幕关闭</string>
+    <string name="logx_crash" formatted="false">线程 %1$s 意外崩溃</string>
+    <string name="logx_at_screen" formatted="false">[界面：%1$s]</string>
+    <string name="logx_freeze" formatted="false">界面无响应达 %1$s 秒以上。界面：%2$s</string>
+    <string name="logx_cpu" formatted="false">CPU 持续偏高：单核 %1$s%%，持续 %2$s 分钟（%3$s）。正常值：低于 %4$s%%。\n%5$s\n期间的界面：%6$s。当前：%7$s。\n占用 CPU 最多的线程（单核 %%，平均）：%8$s。\n%9$s</string>
+    <string name="logx_cpu_extra" formatted="false">%1$s\n当前活动：%2$s。</string>
+    <string name="logx_automix_yes" formatted="false">AutoMix 分析：此期间有运行。</string>
+    <string name="logx_automix_no" formatted="false">AutoMix 分析：此期间未运行。</string>
+    <string name="logx_music_on" formatted="false">正在播放音乐</string>
+    <string name="logx_music_off" formatted="false">未播放音乐</string>
+    <string name="logx_wake_off" formatted="false">唤醒词监听已关闭</string>
+    <string name="logx_wake_on" formatted="false">唤醒词监听已开启并在收音（麦克风 + 语音分析）</string>
+    <string name="logx_wake_paused" formatted="false">唤醒词监听已暂停（%1$s）</string>
+    <string name="logx_none_threads" formatted="false">没有突出的线程</string>
+    <string name="logx_h_main" formatted="false">主线程上的界面 / Compose</string>
+    <string name="logx_h_render" formatted="false">屏幕绘制（GPU/HWUI）：动画、模糊、均衡器</string>
+    <string name="logx_h_hwui" formatted="false">屏幕绘制（HWUI）</string>
+    <string name="logx_h_visualizer" formatted="false">实时均衡器（Visualizer/FFT）</string>
+    <string name="logx_h_exo" formatted="false">音频播放器（ExoPlayer）</string>
+    <string name="logx_h_audio" formatted="false">音频输出</string>
+    <string name="logx_h_coroutines" formatted="false">Kotlin 协程（Dispatchers.Default/IO）：分析、下载、封面</string>
+    <string name="logx_h_net" formatted="false">网络 / 后台任务</string>
+    <string name="logx_h_binder" formatted="false">系统调用（Binder）</string>
+    <string name="logx_h_applog" formatted="false">日志记录本身</string>
+    <string name="logx_anims" formatted="false">期间的动画：%1$s。平均每秒绘制 %2$s 帧。</string>
+    <string name="logx_anims_none" formatted="false">无记录</string>
+    <string name="logx_anim_rate" formatted="false">%1$s（%2$s 次/秒）</string>
+    <string name="logx_an_spectrum" formatted="false">音频频谱</string>
+    <string name="logx_an_eqstyle" formatted="false">均衡器样式 %1$s</string>
+    <string name="logx_an_eq" formatted="false">均衡器</string>
+    <string name="logx_an_rings" formatted="false">按钮波纹</string>
+    <string name="logx_an_lyrics" formatted="false">歌词</string>
+    <string name="logx_an_rainbow" formatted="false">彩虹色</string>
+    <string name="logx_an_chat" formatted="false">AI 聊天</string>
+    <string name="logx_an_orbita" formatted="false">轨道</string>
+    <string name="logx_an_miniplayer" formatted="false">迷你播放器</string>
+    <string name="logx_an_orb" formatted="false">Jarvis 光球</string>
+    <string name="logx_an_shimmer" formatted="false">加载（微光）</string>
+    <string name="logx_an_glow" formatted="false">实验功能光效</string>
+    <string name="logx_an_vinyl" formatted="false">黑胶旋转</string>
+    <string name="logx_an_mascot" formatted="false">向导吉祥物</string>
+    <string name="logx_an_flame" formatted="false">欢迎火焰</string>
+    <string name="logx_drain" formatted="false">屏幕关闭时电量在 %2$s 分钟内下降了 %1$s%%（%3$s%%/小时）。期间应用 CPU：单核 %4$s%%（若偏低，耗电来自别处）。最后使用的界面：%5$s。温度：%6$s °C。</string>
+    <string name="logx_tag_battery" formatted="false">电池</string>
+    <string name="logx_tag_system" formatted="false">系统</string>
+    <string name="logx_tag_friends" formatted="false">好友</string>
+    <string name="logx_tag_player" formatted="false">播放器</string>
+    <string name="logx_tag_crossfade" formatted="false">交叉淡化</string>
+    <string name="logx_exit_anr" formatted="false">ANR：应用卡死，系统已将其关闭</string>
+    <string name="logx_exit_native" formatted="false">原生崩溃（C/C++ 代码错误）</string>
+    <string name="logx_exit_resources" formatted="false">系统因资源占用过高（CPU 或电量）关闭了应用</string>
+    <string name="logx_exit_memory" formatted="false">系统因内存不足关闭了应用</string>
+    <string name="logx_exit_init" formatted="false">应用启动失败</string>
+    <string name="logx_exit_signal" formatted="false">系统结束了进程（信号 %1$s）；通常是厂商的省电功能</string>
+    <string name="logx_exit_dependency" formatted="false">因依赖的进程终止而关闭</string>
+    <string name="logx_am_recovered" formatted="false">未跳转已恢复</string>
+    <string name="logx_am_file" formatted="false">文件：%1$s</string>
+    <string name="logx_am_group" formatted="false">%1$s · 阶段：%2$s</string>
+    <string name="logx_am_after_seek" formatted="false">（跳转后）</string>
+    <string name="logx_am_open" formatted="false">打开文件</string>
+    <string name="logx_am_create" formatted="false">创建解码器</string>
+    <string name="logx_am_config" formatted="false">配置</string>
+    <string name="logx_am_boot" formatted="false">启动</string>
+    <string name="logx_am_inbuf" formatted="false">请求输入缓冲区</string>
+    <string name="logx_am_eof" formatted="false">发送文件结束</string>
+    <string name="logx_am_eofcap" formatted="false">达到时长上限后发送结束</string>
+    <string name="logx_am_send" formatted="false">发送音频</string>
+    <string name="logx_am_read" formatted="false">读取输出</string>
+    <string name="logx_am_proc" formatted="false">处理输出</string>
+    <string name="logx_am_seek" formatted="false">跳到末尾</string>
+    <string name="logx_am_flush" formatted="false">跳转后清空缓冲</string>
+    <string name="logx_e_yt_load" formatted="false">YouTube 加载失败：%1$s (url=%2$s)</string>
+    <string name="logx_e_crop_decode" formatted="false">02 解码：失败</string>
+    <string name="logx_e_crop_default" formatted="false">04 默认裁剪：异常</string>
+    <string name="logx_e_crop_confirm" formatted="false">10-13 确认：异常</string>
+    <string name="logx_e_crop_drag" formatted="false">08 拖动：异常 %1$s</string>
+    <string name="logx_e_yt_account" formatted="false">加载账号动态出错</string>
+    <string name="logx_e_yt_trending" formatted="false">加载热门内容出错</string>
+    <string name="logx_e_refresh_search" formatted="false">刷新搜索出错</string>
+    <string name="logx_e_generic" formatted="false">错误：</string>
+    <string name="logx_e_more" formatted="false">加载更多出错</string>
+    <string name="logx_e_refresh" formatted="false">刷新出错</string>
+    <string name="logx_e_search" formatted="false">搜索出错</string>
+    <string name="logx_e_home" formatted="false">加载首页出错</string>
+    <string name="logx_e_popular" formatted="false">加载热门专辑出错</string>
+    <string name="logx_e_album" formatted="false">加载专辑出错</string>
+    <string name="logx_e_link" formatted="false">无法读取链接</string>
+    <string name="logx_e_presence_quit" formatted="false">已放弃发送“在线/关闭”状态（第 %1$s 次）</string>
+    <string name="logx_e_presence_apply" formatted="false">无法应用“在线/关闭”状态（服务器永久错误）</string>
+    <string name="logx_e_firebase" formatted="false">Firebase 不可用</string>
+    <string name="logx_e_together" formatted="false">一起听模式出错</string>
+    <string name="logx_e_upload" formatted="false">上传失败</string>
+    <string name="logx_e_download" formatted="false">下载失败</string>
+    <string name="logx_e_settings_timeout" formatted="false">设置未在 %1$s 毫秒内加载完成；暂时使用旧文件</string>
+    <string name="logx_e_datastore" formatted="false">DataStore/迁移失败；继续使用旧文件，下次启动时重试</string>
+    <string name="logx_e_batch" formatted="false">无法将一批设置保存到 DataStore（%1$s 项更改）</string>
+    <string name="logx_e_playback" formatted="false">播放错误（%1$s）</string>
+    <string name="logx_e_room" formatted="false">Room/迁移失败；继续使用旧数据，下次启动时重试</string>
+    <string name="logx_e_queue" formatted="false">播放队列出错（%1$s）</string>
+    <string name="logx_e_slow" formatted="false">初始加载超过 3 秒；使用内存中的现有数据继续</string>
+    <string name="logx_r_title" formatted="false">MusicFlame — 错误报告</string>
+    <string name="logx_r_version" formatted="false">版本：%1$s (%2$s) %3$s</string>
+    <string name="logx_r_device" formatted="false">设备：%1$s</string>
+    <string name="logx_r_android" formatted="false">Android：%1$s (API %2$s)</string>
+    <string name="logx_r_language" formatted="false">语言：%1$s</string>
+    <string name="logx_r_battery" formatted="false">当前电量：%1$s%%%2$s，%3$s °C</string>
+    <string name="logx_r_charging" formatted="false">（充电中）</string>
+    <string name="logx_r_none" formatted="false">没有错误记录。</string>
+    <string name="logx_r_count" formatted="false">记录：%1$s 类，%2$s 次事件（最新在前）</string>
+    <string name="logx_r_omitted" formatted="false">...因大小限制省略了 %1$s 条较早记录</string>
+    <string name="logx_r_first" formatted="false">（首次：%1$s）</string>
+    <string name="logx_r_origin" formatted="false">来源：%1$s</string>
+</resources>

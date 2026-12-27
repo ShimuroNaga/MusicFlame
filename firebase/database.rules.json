@@ -70,6 +70,8 @@
             // Clave de la canción que me falta (songKey = título + artista).
             "missing": { ".validate": "newData.isString() && newData.val().length <= 500" },
             "slot": { ".validate": "newData.isString()" },
+            // Anillo y nota de perfil (JSON corto).
+            "look": { ".validate": "newData.isString() && newData.val().length <= 600" },
             "$other": { ".validate": false }
           }
         },

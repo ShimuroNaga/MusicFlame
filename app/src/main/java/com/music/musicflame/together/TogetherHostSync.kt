@@ -130,6 +130,9 @@ private fun TogetherManager.claimSlotAndRegister(
             // members/$uid ya existe en la BD: ahora es seguro adjuntar los listeners
             // que dependen de esa condición para tener permiso de lectura.
             onRegistered?.invoke()
+            // Aparte del registro (ver refreshLook): un rechazo aquí no afecta la entrada.
+            roomRef.child("members/$uid/look")
+                .setValue(com.music.musicflame.data.ProfileLook.load(appContext).encode())
         }
         .addOnFailureListener { e ->
             // "Permission denied" en el slot → el slot está ocupado; se prueba el siguiente.

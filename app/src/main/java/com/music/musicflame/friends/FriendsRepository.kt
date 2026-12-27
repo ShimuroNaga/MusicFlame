@@ -52,7 +52,9 @@ data class Friend(
     val avatarIcon: String = "",
     val avatarRev: Long = 0L,
     /** Posición de la canción (ms) en el instante [ts], para estimar la línea de la letra. */
-    val posMs: Long = 0L
+    val posMs: Long = 0L,
+    /** Anillo y nota (texto de ProfileLook). */
+    val look: String = ""
 )
 
 class FriendsException(val code: String) : IOException(code)
@@ -274,7 +276,8 @@ object FriendsRepository {
         avatarSeed = o.optString("avatar_seed"),
         avatarIcon = o.optString("avatar_icon"),
         avatarRev = o.optLong("avatar_rev"),
-        posMs = o.optLong("pos")
+        posMs = o.optLong("pos"),
+        look = o.optString("look")
     )
 
     private suspend fun user(): com.google.firebase.auth.FirebaseUser {
@@ -368,7 +371,8 @@ object FriendsRepository {
             mapOf(
                 "name" to name, "phrase" to phrase, "sharing" to sharing.toString(), "fcm_token" to token,
                 "avatar_kind" to avatar.kind, "avatar_url" to avatar.url,
-                "avatar_icon" to avatar.icon, "avatar_seed" to avatar.seed
+                "avatar_icon" to avatar.icon, "avatar_seed" to avatar.seed,
+                "look" to com.music.musicflame.data.ProfileLook.load(c).encode()
             )
         )
         val p = prefs(c)
@@ -415,6 +419,7 @@ object FriendsRepository {
             listOf("name", "phrase", "title", "artist", "since").forEach { key -> o.put(key, data[key].orEmpty()) }
             o.put("playing", data["playing"] == "true").put("ts", data["ts"]?.toLongOrNull() ?: 0L).put("accepted", true)
             o.put("pos", data["pos"]?.toLongOrNull() ?: 0L)
+            data["look"]?.let { o.put("look", it) }
             // Icono: el aviso trae el tipo, la foto de Google y la semilla del Blobatar, pero no el icono de En compañía
             // (no cabe en un push). Si ese cambió, se baja con una sincronización.
             val rev = data["avatar_rev"]?.toLongOrNull()

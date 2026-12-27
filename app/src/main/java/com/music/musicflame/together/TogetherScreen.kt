@@ -1,5 +1,6 @@
 package com.music.musicflame.together
 
+import com.music.musicflame.ui.components.profileRing
 import com.music.musicflame.ui.icons.Icon
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -210,7 +211,8 @@ private fun TogetherScreenContent(
                     name = previewName.trim().ifBlank { guestName },
                     online = true,
                     avatar = ownAvatar,
-                    avatarSize = 56.dp
+                    avatarSize = 56.dp,
+                    look = com.music.musicflame.data.ProfileLook.observe(appCtx).value.encode()
                 )
                 OutlinedTextField(
                     value = manager.userName,
@@ -565,7 +567,7 @@ private fun TogetherScreenContent(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        MemberAvatar(accent = accent, name = m.name, online = m.online, avatar = m.avatar, uid = m.uid)
+                        MemberAvatar(accent = accent, name = m.name, online = m.online, avatar = m.avatar, uid = m.uid, look = m.look)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -1043,17 +1045,24 @@ private fun QueueList(manager: TogetherManager, accent: State<Color>) {
  * Gris y sin movimiento si está desconectada.
  */
 @Composable
-internal fun MemberAvatar(accent: State<Color>, name: String, online: Boolean, avatar: String? = null, avatarSize: Dp = 42.dp, uid: String? = null) {
+internal fun MemberAvatar(accent: State<Color>, name: String, online: Boolean, avatar: String? = null, avatarSize: Dp = 42.dp, uid: String? = null, look: String? = null) {
+    val profile = remember(look) { com.music.musicflame.data.ProfileLook.decode(look) }
+    val ring = if (online) profile.colors else emptyList()
     val initial = name.trim().firstOrNull()?.uppercase() ?: "?"
     val image = remember(avatar) { TogetherAvatar.decode(avatar)?.asImageBitmap() }
+    Box(Modifier.size(avatarSize)) {
     Box(
         modifier = Modifier
-            .size(avatarSize)
+            .fillMaxSize()
+            .profileRing(ring, width = 2.5.dp, gap = 1.5.dp)
             .clip(CircleShape)
             .drawBehind {
                 drawRect(if (online) accent.value.copy(alpha = 0.25f) else Color.Gray.copy(alpha = 0.22f))
             }
-            .border(1.5.dp, if (online) accent.value else Color.Gray.copy(alpha = 0.5f), CircleShape),
+            .then(
+                if (ring.isNotEmpty()) Modifier
+                else Modifier.border(1.5.dp, if (online) accent.value else Color.Gray.copy(alpha = 0.5f), CircleShape)
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (image != null) {
@@ -1079,6 +1088,7 @@ internal fun MemberAvatar(accent: State<Color>, name: String, online: Boolean, a
                 color = if (online) accent.value else Color.Gray
             )
         }
+    }
     }
 }
 

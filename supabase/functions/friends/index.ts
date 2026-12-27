@@ -11,6 +11,16 @@ const MAX_FRIENDS = 5;
 
 type Row = Record<string, any>;
 const clean = (v: unknown, max: number) => str(v, 500).trim().slice(0, max);
+// Anillo y nota: solo se guarda lo que tiene la forma esperada.
+const cleanLook = (v: unknown): string => {
+  try {
+    const o = JSON.parse(str(v, 600));
+    const c = Array.isArray(o.c) ? o.c.filter(Number.isInteger).slice(0, 3) : [];
+    return JSON.stringify({ c, n: String(o.n ?? "").slice(0, 60) });
+  } catch {
+    return "";
+  }
+};
 const pair = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
 
 // ---------- FCM HTTP v1 ----------
@@ -83,6 +93,7 @@ const visible = (u: Row) => ({
   uid: u.uid,
   name: u.name,
   phrase: u.phrase,
+  look: u.look ?? "",
   title: u.sharing ? u.title : "",
   artist: u.sharing ? u.artist : "",
   playing: u.sharing && u.playing,
@@ -115,6 +126,7 @@ async function notifyFriends(me: Row, mine: Row[]) {
       uid: v.uid,
       name: v.name,
       phrase: v.phrase,
+      look: v.look,
       title: v.title,
       artist: v.artist,
       playing: String(v.playing),
@@ -166,9 +178,11 @@ Deno.serve(async (req) => {
         Object.assign(fields, avatar);
         if (avatarChanged) fields.avatar_rev = Date.now();
       }
+      // Los clientes viejos no mandan "look": no se toca.
+      if (body.look !== undefined) fields.look = cleanLook(body.look);
       // Un mismo teléfono no puede recibir avisos de dos cuentas.
       if (fields.fcm_token) await admin.from("friend_users").update({ fcm_token: null }).eq("fcm_token", fields.fcm_token).neq("uid", uid);
-      const changed = !!me && (me.name !== fields.name || me.phrase !== fields.phrase || me.sharing !== fields.sharing || avatarChanged);
+      const changed = !!me && (me.name !== fields.name || me.phrase !== fields.phrase || me.sharing !== fields.sharing || avatarChanged || (fields.look !== undefined && me.look !== fields.look));
       if (me) {
         const { error } = await admin.from("friend_users").update(fields).eq("uid", uid);
         if (error) throw error;

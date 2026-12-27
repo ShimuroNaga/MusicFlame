@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="look_title">头像环与状态</string>
+    <string name="look_desc">头像的气泡和圆环颜色</string>
+    <string name="look_note">你的留言</string>
+    <string name="look_ring_colors">圆环颜色（最多 3 种）</string>
+    <string name="look_add_color">添加颜色</string>
+    <string name="look_remove_color">删除最后一种颜色</string>
+    <string name="look_color_n">颜色 %1$d</string>
+    <string name="paleta_picker_brillo">亮度</string>
+</resources>

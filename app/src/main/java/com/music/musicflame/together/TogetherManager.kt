@@ -93,7 +93,9 @@ class TogetherManager(
         /** Icono de la persona (JPEG pequeño en base64), si lo puso en Ajustes → Cuenta. */
         val avatar: String? = null,
         /** Hora (del servidor) en que entró; decide quién sobra si la sala se pasa de MAX_MEMBERS. */
-        val joinedAt: Long = 0L
+        val joinedAt: Long = 0L,
+        /** Anillo y nota (texto de ProfileLook). */
+        val look: String? = null
     )
 
     /** Pregunta que se le muestra al anfitrión cuando a alguien le falta la canción. */
@@ -373,6 +375,16 @@ class TogetherManager(
         if (status != Status.CONNECTED) return
         val b64 = TogetherAvatar.load(appContext)
         db.getReference("rooms/$code/members/$uid/avatar").setValue(b64)
+    }
+
+    /** Publica mi anillo y nota en la sala abierta. */
+    fun refreshLook() {
+        val code = roomCode ?: return
+        val uid = auth.currentUser?.uid ?: return
+        if (status != Status.CONNECTED) return
+        // Escritura aparte: si las reglas de Firebase aún no admiten "look", entrar a la sala sigue funcionando.
+        db.getReference("rooms/$code/members/$uid/look")
+            .setValue(com.music.musicflame.data.ProfileLook.load(appContext).encode())
     }
 
     /** "+ Crear sala". */

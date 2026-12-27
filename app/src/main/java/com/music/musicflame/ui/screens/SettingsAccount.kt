@@ -139,6 +139,8 @@ import com.music.musicflame.data.LicenseRepository
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.data.AccountSecurityManager
 import com.music.musicflame.together.SupabaseSalas
+import com.music.musicflame.ui.components.NoteBubble
+import com.music.musicflame.ui.components.profileRing
 import com.music.musicflame.ui.theme.LocalAppTextColor
 import com.music.musicflame.widget.MusicFlameWidgetProvider
 import kotlinx.coroutines.delay
@@ -176,6 +178,8 @@ internal fun LazyListScope.settingsAccountSection(
                 if (uri != null) bannerUri = uri
             }
             val avatarSize = 72.dp
+            val look by com.music.musicflame.data.ProfileLook.observe(context)
+            var editingLook by remember { mutableStateOf(false) }
 
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val bannerHeight = maxWidth / com.music.musicflame.data.ProfileBanner.ASPECT
@@ -275,7 +279,10 @@ internal fun LazyListScope.settingsAccountSection(
                         .size(avatarSize)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(3.dp)
+                        .then(
+                            if (look.colors.isEmpty()) Modifier.padding(3.dp)
+                            else Modifier.profileRing(look.colors, width = 3.5.dp, gap = 2.dp)
+                        )
                         .clip(CircleShape)
                         .background(
                             if (isUserSignedIn) Color.Transparent
@@ -307,9 +314,31 @@ internal fun LazyListScope.settingsAccountSection(
                         )
                     }
                 }
+
+                // Burbuja de la nota, encima del avatar
+                Box(
+                    Modifier.padding(start = 22.dp).height(bannerHeight - avatarSize / 2),
+                    contentAlignment = Alignment.BottomStart
+                ) {
+                    NoteBubble(look.note, Modifier.clickable { editingLook = true })
+                }
             }
 
             SettingsDivider(style)
+
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.look_title)) },
+                supportingContent = { Text(stringResource(R.string.look_desc)) },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { editingLook = true }
+            )
+            SettingsDivider(style)
+            if (editingLook) {
+                ProfileLookEditor(
+                    photoUrl = if (isUserSignedIn) userPhotoUrl else null,
+                    onDismiss = { editingLook = false }
+                )
+            }
 
             // Editor de recorte de proporción fija (3:1): el recuadro se mueve y se agranda/achica sin deformarse
             bannerUri?.let { uri ->
@@ -338,6 +367,7 @@ internal fun LazyListScope.settingsAccountSection(
                 com.music.musicflame.together.TogetherAvatar.decode(avatarB64)?.asImageBitmap()
             }
             var pickedUri by remember { mutableStateOf<Uri?>(null) }
+            val look by com.music.musicflame.data.ProfileLook.observe(context)
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
                 if (uri != null) pickedUri = uri
             }
@@ -357,7 +387,8 @@ internal fun LazyListScope.settingsAccountSection(
                         }
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(52.dp)
+                                .profileRing(look.colors, width = 2.5.dp, gap = 1.5.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center

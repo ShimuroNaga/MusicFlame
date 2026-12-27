@@ -121,6 +121,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                             isHost = id == hostUid,
                             missing = c.child("missing").getValue(String::class.java),
                             avatar = c.child("avatar").getValue(String::class.java),
+                            look = c.child("look").getValue(String::class.java),
                             joinedAt = (c.child("joinedAt").value as? Number)?.toLong() ?: 0L
                         )
                     }.sortedWith(compareByDescending<Member> { it.isHost }.thenBy { it.name.lowercase() })

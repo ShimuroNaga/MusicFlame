@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="look_title">Anel e status</string>
+    <string name="look_desc">Balão e cores do anel do seu ícone</string>
+    <string name="look_note">Sua nota</string>
+    <string name="look_ring_colors">Cores do anel (até 3)</string>
+    <string name="look_add_color">Adicionar cor</string>
+    <string name="look_remove_color">Remover última cor</string>
+    <string name="look_color_n">Cor %1$d</string>
+    <string name="paleta_picker_brillo">Brilho</string>
+</resources>

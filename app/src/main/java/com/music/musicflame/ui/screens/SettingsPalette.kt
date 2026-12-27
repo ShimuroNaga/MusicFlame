@@ -1,5 +1,8 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import com.music.musicflame.ui.components.ColorWheel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -615,11 +618,11 @@ private fun PalettePreview(p: ResolvedPalette, style: SettingsStyle, widgetOpaci
 }
 
 // ---------------------------------------------------------------------------------------------
-//  Selector de color tipo Canva: cuadro saturación/brillo + barra de tono + opacidad + hex/RGBA
+//  Selector de color tipo Canva: círculo cromático + brillo + opacidad + hex/RGB/HSV
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun PaletteColorPickerDialog(
+internal fun PaletteColorPickerDialog(
     title: String,
     initial: Int,
     allowAlpha: Boolean,
@@ -650,16 +653,18 @@ private fun PaletteColorPickerDialog(
         title = { Text(stringResource(R.string.paleta_picker_titulo) + ": " + title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                SaturationValueBox(hue, sat, value) { s, v ->
-                    sat = s; value = v; syncHexFromPicker()
-                }
+                ColorWheel(
+                    hue = hue, sat = sat, value = value,
+                    onChange = { h, sv -> hue = h; sat = sv; syncHexFromPicker() },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.paleta_picker_tono), fontSize = 12.sp)
+                Text(stringResource(R.string.paleta_picker_brillo), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 GradientBar(
-                    fraction = hue / 360f,
-                    colors = (0..6).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 60f, 1f, 1f))) },
-                    onChange = { hue = it * 360f; syncHexFromPicker() }
+                    fraction = value,
+                    colors = listOf(Color.Black, Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, 1f)))),
+                    onChange = { value = it; syncHexFromPicker() }
                 )
                 if (allowAlpha) {
                     Spacer(Modifier.height(12.dp))
@@ -697,6 +702,22 @@ private fun PaletteColorPickerDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // Todos los datos del color, editables: RGB y HSV
+                val rgbNow = current()
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("R" to 16, "G" to 8, "B" to 0).forEach { (name, shift) ->
+                        NumberField(name, (rgbNow shr shift) and 0xFF, 255, Modifier.weight(1f)) { n ->
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.colorToHSV((current() and (0xFF shl shift).inv()) or (n shl shift), hsv)
+                            hue = hsv[0]; sat = hsv[1]; value = hsv[2]; syncHexFromPicker()
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NumberField("H°", hue.roundToInt(), 360, Modifier.weight(1f)) { hue = it.toFloat(); syncHexFromPicker() }
+                    NumberField("S%", (sat * 100).roundToInt(), 100, Modifier.weight(1f)) { sat = it / 100f; syncHexFromPicker() }
+                    NumberField("V%", (value * 100).roundToInt(), 100, Modifier.weight(1f)) { value = it / 100f; syncHexFromPicker() }
+                }
                 Spacer(Modifier.height(8.dp))
                 // Antes -> después
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -721,40 +742,21 @@ private fun PaletteColorPickerDialog(
     )
 }
 
+/** Campo numérico que se actualiza solo cuando el color cambia desde el círculo o las barras. */
 @Composable
-private fun SaturationValueBox(hue: Float, sat: Float, value: Float, onChange: (Float, Float) -> Unit) {
-    val hueColor = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))
-    var boxSize by remember { mutableStateOf(IntSize.Zero) }
-    val latestOnChange by rememberUpdatedState(onChange)
-    fun report(o: Offset) {
-        if (boxSize.width == 0 || boxSize.height == 0) return
-        latestOnChange(
-            (o.x / boxSize.width).coerceIn(0f, 1f),
-            1f - (o.y / boxSize.height).coerceIn(0f, 1f)
-        )
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(170.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .onSizeChanged { boxSize = it }
-            .pointerInput(Unit) { detectTapGestures { report(it) } }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    report(change.position)
-                }
-            }
-    ) {
-        Canvas(Modifier.matchParentSize()) {
-            drawRect(Brush.horizontalGradient(listOf(Color.White, hueColor)))
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-            val center = Offset(sat * size.width, (1f - value) * size.height)
-            drawCircle(Color.Black.copy(alpha = 0.35f), 11.dp.toPx(), center, style = Stroke(1.dp.toPx()))
-            drawCircle(Color.White, 10.dp.toPx(), center, style = Stroke(3.dp.toPx()))
-        }
-    }
+private fun NumberField(label: String, value: Int, max: Int, modifier: Modifier, onValue: (Int) -> Unit) {
+    var text by remember(value) { mutableStateOf(value.toString()) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { raw ->
+            text = raw.filter { it.isDigit() }.take(3)
+            text.toIntOrNull()?.let { onValue(it.coerceAtMost(max)) }
+        },
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+        modifier = modifier
+    )
 }
 
 @Composable

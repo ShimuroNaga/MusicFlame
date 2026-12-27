@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="look_title">الحلقة والحالة</string>
+    <string name="look_desc">الفقاعة وألوان الحلقة لأيقونتك</string>
+    <string name="look_note">ملاحظتك</string>
+    <string name="look_ring_colors">ألوان الحلقة (حتى 3)</string>
+    <string name="look_add_color">إضافة لون</string>
+    <string name="look_remove_color">إزالة آخر لون</string>
+    <string name="look_color_n">اللون %1$d</string>
+    <string name="paleta_picker_brillo">السطوع</string>
+</resources>

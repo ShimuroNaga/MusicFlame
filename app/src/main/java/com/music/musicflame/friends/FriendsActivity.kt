@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.FirebaseNetworkException
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
+import com.music.musicflame.data.ProfileLook
+import com.music.musicflame.ui.components.NoteBubble
+import com.music.musicflame.ui.components.profileRing
 import com.music.musicflame.ui.theme.MusicFlameTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -211,11 +214,19 @@ class FriendsActivity : ComponentActivity() {
         val relation = FriendsRepository.relation(context, friend.uid)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
+                val look = remember(friend.look) { ProfileLook.decode(friend.look) }
+                // La nota del anillo; si no puso, su frase de siempre.
+                if (friend.accepted) NoteBubble(look.note.ifBlank { friend.phrase }, maxWidth = 240.dp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val icon = remember(friend.avatarKind, friend.avatarUrl, friend.avatarSeed, friend.avatarRev, friend.name) {
                         FriendAvatars.bitmapOf(context, friend, 120).asImageBitmap()
                     }
-                    Image(icon, contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
+                    Box(Modifier.size(52.dp)) {
+                        Image(
+                            icon, contentDescription = null,
+                            modifier = Modifier.fillMaxSize().profileRing(look.colors).clip(CircleShape)
+                        )
+                    }
                     Text(friend.name, style = MaterialTheme.typography.titleMedium)
                 }
                 if (!friend.accepted) {

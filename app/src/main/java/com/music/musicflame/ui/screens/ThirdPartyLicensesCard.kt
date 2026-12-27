@@ -29,7 +29,6 @@ private data class ThirdPartyLib(
 )
 
 private const val APACHE_URL = "https://www.apache.org/licenses/LICENSE-2.0"
-private const val OFL_URL = "https://openfontlicense.org/open-font-license-official-text/"
 
 private val thirdPartyLibs = listOf(
     // --- Interfaz y diseño ---
@@ -110,31 +109,7 @@ private val thirdPartyLibs = listOf(
         "https://huggingface.co/google/gemma-4-E2B-it", APACHE_URL),
     // --- Tipografías incluidas ---
     ThirdPartyLib("Fuente Roboto", "Apache-2.0",
-        "https://fonts.google.com/specimen/Roboto", APACHE_URL),
-    ThirdPartyLib("Fuente Inter", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Inter", OFL_URL),
-    ThirdPartyLib("Fuente Open Sans", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Open+Sans", OFL_URL),
-    ThirdPartyLib("Fuente Lato", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Lato", OFL_URL),
-    ThirdPartyLib("Fuente Nunito", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Nunito", OFL_URL),
-    ThirdPartyLib("Fuente Comfortaa", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Comfortaa", OFL_URL),
-    ThirdPartyLib("Fuente Asap", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Asap", OFL_URL),
-    ThirdPartyLib("Fuente Orbitron", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Orbitron", OFL_URL),
-    ThirdPartyLib("Fuente Playfair Display", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Playfair+Display", OFL_URL),
-    ThirdPartyLib("Fuente Press Start 2P", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Press+Start+2P", OFL_URL),
-    ThirdPartyLib("Fuente Space Mono", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Space+Mono", OFL_URL),
-    ThirdPartyLib("Fuente Black Ops One", "SIL OFL 1.1",
-        "https://fonts.google.com/specimen/Black+Ops+One", OFL_URL),
-    ThirdPartyLib("Fuente League Spartan (Tyler Finck, Micah Rich)", "SIL OFL 1.1",
-        "https://github.com/theleagueof/league-spartan", OFL_URL)
+        "https://fonts.google.com/specimen/Roboto", APACHE_URL)
 )
 
 /** Contenido de Ajustes > Licencias de terceros (lista plana, sin tarjetas ni esquinas redondeadas). */

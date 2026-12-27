@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.ui.graphics.luminance
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.Equalizer
@@ -610,37 +611,75 @@ internal fun SettingsLyricsColorDialog(
     settingsRepo: SettingsRepository,
     showLyricsColorDialog: MutableState<Boolean>,
     lyricsColorModePref: MutableState<String>,
-    lyricsCustomColorHexPref: MutableState<String>
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     if (showLyricsColorDialog.value) {
-        val tempLyricsCustomHex = remember { mutableStateOf(lyricsCustomColorHexPref.value) }
-        val revertIfNotConfirmed = {
-            if (settingsRepo.getLyricsTextColorMode() != "Personalizado") {
-                lyricsColorModePref.value = settingsRepo.getLyricsTextColorMode()
-            }
-            showLyricsColorDialog.value = false
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val paletteColor = remember { settingsRepo.getLyricsPaletteColor(isDark) }
+        val tempMode = remember { mutableStateOf(if (paletteColor != null) "Personalizado" else lyricsColorModePref.value) }
+        val tempHex = remember {
+            mutableStateOf(paletteColor?.let { com.music.musicflame.ui.palette.formatColorHex(it) } ?: lyricsCustomColorHexPref.value)
         }
+        val rainbow = com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW
+        fun lockId(option: String): String? = when (option) {
+            "Personalizado" -> "lyrics_custom"
+            rainbow -> "lyrics_rainbow"
+            else -> null
+        }?.takeIf { !unlockedIds.contains(it) }
+
         AlertDialog(
-            onDismissRequest = revertIfNotConfirmed,
+            onDismissRequest = { showLyricsColorDialog.value = false },
             title = { Text(stringResource(R.string.settings_color_del_texto_de_la_letra), fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    Text(stringResource(R.string.settings_se_aplica_al_texto_de_la_letra_sin), fontSize = 12.sp, color = style.mediumEmphasis, modifier = Modifier.padding(bottom = 8.dp))
-                    ColorPresetRow(selectedHex = tempLyricsCustomHex.value, onSelect = { tempLyricsCustomHex.value = it })
-                    Spacer(Modifier.height(12.dp))
-                    ColorHexFieldAndPreview(hexValue = tempLyricsCustomHex.value, onHexChange = { tempLyricsCustomHex.value = it })
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.settings_este_color_tambien_se_aplica_a_la), fontSize = 12.sp, color = style.mediumEmphasis, modifier = Modifier.padding(bottom = 8.dp))
+                    listOf("Adaptativo", "Blanco", "Negro", "Personalizado", rainbow).forEach { option ->
+                        val lock = lockId(option)
+                        val select: () -> Unit = {
+                            if (lock != null) { showLockedFeatureToast(lock) } else { tempMode.value = option }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (lock != null) 0.5f else 1f)
+                                .clickable { select() }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(selected = tempMode.value == option, onClick = { select() })
+                            Spacer(Modifier.width(8.dp))
+                            Text(settingsOptionLabel(option), fontSize = 14.sp)
+                            if (lock != null) {
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.settings_bloqueado), modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                    if (tempMode.value == "Personalizado" && unlockedIds.contains("lyrics_custom")) {
+                        Spacer(Modifier.height(4.dp))
+                        ColorPresetRow(selectedHex = tempHex.value, onSelect = { tempHex.value = it })
+                        Spacer(Modifier.height(12.dp))
+                        ColorHexFieldAndPreview(hexValue = tempHex.value, onHexChange = { tempHex.value = it })
+                    }
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    settingsRepo.saveLyricsTextColorMode("Personalizado")
-                    settingsRepo.saveLyricsCustomColorHex(tempLyricsCustomHex.value)
-                    lyricsColorModePref.value = "Personalizado"
-                    lyricsCustomColorHexPref.value = tempLyricsCustomHex.value
+                    if (tempMode.value == "Personalizado") {
+                        settingsRepo.saveLyricsCustomColorHex(tempHex.value)
+                        lyricsCustomColorHexPref.value = tempHex.value
+                    }
+                    settingsRepo.saveLyricsTextColorMode(tempMode.value)
+                    lyricsColorModePref.value = tempMode.value
+                    PaletteConfigHolder.refresh(settingsRepo)
+                    MusicFlameWidgetProvider.refreshAllWidgets(context)
                     showLyricsColorDialog.value = false
                 }) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = revertIfNotConfirmed) { Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold) } }
+            dismissButton = { TextButton(onClick = { showLyricsColorDialog.value = false }) { Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold) } }
         )
     }
 }

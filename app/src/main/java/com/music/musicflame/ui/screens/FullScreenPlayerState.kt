@@ -253,7 +253,12 @@ internal fun rememberPlayerDisplaySettings(
     val lyricsAnimType = remember { settingsRepo.getLyricsAnimationType() }
     // remember(unlockedIds): se recalcula solo cuando cambia el desbloqueo
     // (no en cada tick de posición), pero ya no queda pegado al valor viejo.
-    val lyricsColorMode = remember(unlockedIds) {
+    // El color puesto en el editor de la paleta (modo Personalizado) manda sobre el modo de Apariencia
+    val isDark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val paletteLyricsColor = remember(unlockedIds, isDark) {
+        settingsRepo.getLyricsPaletteColor(isDark)?.takeIf { unlockedIds.contains("lyrics_custom") }
+    }
+    val lyricsColorMode = if (paletteLyricsColor != null) "Personalizado" else remember(unlockedIds) {
         val saved = settingsRepo.getLyricsTextColorMode()
         val locked = (saved == "Personalizado" && !unlockedIds.contains("lyrics_custom")) ||
                 (saved == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW && !unlockedIds.contains("lyrics_rainbow"))
@@ -262,7 +267,8 @@ internal fun rememberPlayerDisplaySettings(
     // Hex del color personalizado (catálogo, punto 2). Antes se pasaba "" a
     // resolveLyricsTextColor y por eso "Personalizado" nunca pintaba nada
     // distinto de negro (fallback de parseCustomTextColor ante texto vacío).
-    val lyricsCustomColorHex = remember { settingsRepo.getLyricsCustomColorHex() }
+    val savedLyricsHex = remember { settingsRepo.getLyricsCustomColorHex() }
+    val lyricsCustomColorHex = paletteLyricsColor?.let { com.music.musicflame.ui.palette.formatColorHex(it) } ?: savedLyricsHex
     // NOTA DE RENDIMIENTO (lag del Arcoíris, ver LEEME): antes acá se llamaba
     // resolveLyricsTextColor(...) directo, y el Color resultante (que cambia
     // ~18 veces por segundo cuando el modo es Arcoiris) quedaba guardado en

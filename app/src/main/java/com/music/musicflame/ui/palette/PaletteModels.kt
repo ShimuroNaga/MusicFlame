@@ -31,7 +31,8 @@ enum class PaletteSlot(val key: String) {
     NAV_BAR("nav_bar"),
     WIDGET_BG("widget_bg"),
     WIDGET_TEXT("widget_text"),
-    WIDGET_BUTTON("widget_button");
+    WIDGET_BUTTON("widget_button"),
+    LYRICS_TEXT("lyrics_text");
 
     companion object {
         fun fromKey(key: String): PaletteSlot? = values().firstOrNull { it.key == key }
@@ -97,6 +98,9 @@ data class PaletteConfig(
     val seed: Int = DEFAULT_SEED,
     val slots: PaletteSlots = PaletteSlots()
 ) {
+    /** Editada a mano y distinta del punto de partida: es la que se guarda como estilo "Custom". */
+    fun isHandMade(): Boolean = presetId == "" && (seed != DEFAULT_SEED || !slots.isEmpty())
+
     companion object {
         /** Morado base de Material 3. */
         const val DEFAULT_SEED: Int = 0xFF6750A4.toInt()

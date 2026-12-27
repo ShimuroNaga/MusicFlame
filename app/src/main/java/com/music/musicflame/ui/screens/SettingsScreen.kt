@@ -758,6 +758,11 @@ fun SettingsScreen(
                             showTogetherColorDialog = showTogetherColorDialog,
                             showTogetherTextColorDialog = showTogetherTextColorDialog,
                             showNowPlayingColorDialog = showNowPlayingColorDialog,
+                            showLyricsColorDialog = showLyricsColorDialog,
+                            lyricsColorModePref = lyricsColorModePref,
+                            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
+                            unlockedIds = unlockedIds,
+                            showLockedFeatureToast = { id -> showLockedFeatureToast(id) },
                             appTheme = appTheme,
                             amoledMode = amoledMode,
                             useRoundCorners = useRoundCorners,
@@ -828,12 +833,7 @@ fun SettingsScreen(
                     if (activeSection.value == "Lyrics") {
                         settingsLyricsSection(
                             context = context,
-                            settingsRepo = settingsRepo,
-                            showLyricsColorDialog = showLyricsColorDialog,
-                            lyricsColorModePref = lyricsColorModePref,
-                            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
-                            unlockedIds = unlockedIds,
-                            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
+                            settingsRepo = settingsRepo
                         )
                     }
 
@@ -1060,7 +1060,9 @@ fun SettingsScreen(
             settingsRepo = settingsRepo,
             showLyricsColorDialog = showLyricsColorDialog,
             lyricsColorModePref = lyricsColorModePref,
-            lyricsCustomColorHexPref = lyricsCustomColorHexPref
+            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
+            unlockedIds = unlockedIds,
+            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
         )
 
         SettingsNowPlayingColorDialog(

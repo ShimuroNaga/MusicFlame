@@ -98,6 +98,11 @@ internal object PaletteConfigHolder {
         if (current != null) return current
         return mutableStateOf(repo.getPaletteConfig()).also { holder = it }
     }
+
+    /** Vuelve a leer la configuración cuando se cambió fuera de esta sección. */
+    fun refresh(repo: SettingsRepository) {
+        holder?.value = repo.getPaletteConfig()
+    }
 }
 
 private fun applyPalette(repo: SettingsRepository, state: MutableState<PaletteConfig>, config: PaletteConfig) {
@@ -105,7 +110,12 @@ private fun applyPalette(repo: SettingsRepository, state: MutableState<PaletteCo
     repo.savePaletteConfig(config)
 }
 
-internal fun LazyListScope.settingsPaletteSection(style: SettingsStyle, settingsRepo: SettingsRepository) {
+internal fun LazyListScope.settingsPaletteSection(
+    style: SettingsStyle,
+    settingsRepo: SettingsRepository,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit
+) {
     val cfg = PaletteConfigHolder.state(settingsRepo)
     val custom = cfg.value.mode == PaletteMode.CUSTOM
 
@@ -125,7 +135,7 @@ internal fun LazyListScope.settingsPaletteSection(style: SettingsStyle, settings
         item {
             SettingsRow(style, SettingsRowPos.Last) {
                 SettingsDivider(style)
-                PaletteEditor(style, settingsRepo, cfg)
+                PaletteEditor(style, settingsRepo, cfg, unlockedIds, showLockedFeatureToast)
             }
         }
     }
@@ -199,8 +209,15 @@ private fun PalettePresetsRow(style: SettingsStyle, repo: SettingsRepository, cf
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(PalettePresets.all, key = { it.id }) { preset ->
-                PresetCard(style, preset, isDark, selected = cfg.value.presetId == preset.id) {
+            // "Custom" va primero y se relee cada vez que cambia la paleta
+            val saved = repo.getCustomPalette()
+            val custom = saved?.let { PalettePresets.custom(it) }
+            val presets = listOfNotNull(custom) + PalettePresets.all
+            val current = cfg.value
+            items(presets, key = { it.id }) { preset ->
+                val selected = current.presetId == preset.id || (preset.id == PalettePresets.CUSTOM_ID &&
+                    current.presetId == "" && current.seed == preset.seed && current.slots == preset.slots)
+                PresetCard(style, preset, isDark, selected = selected) {
                     applyPalette(repo, cfg, preset.toConfig())
                 }
             }
@@ -275,7 +292,13 @@ private sealed interface PickTarget {
 }
 
 @Composable
-private fun PaletteEditor(style: SettingsStyle, repo: SettingsRepository, cfg: MutableState<PaletteConfig>) {
+private fun PaletteEditor(
+    style: SettingsStyle,
+    repo: SettingsRepository,
+    cfg: MutableState<PaletteConfig>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit
+) {
     val appIsDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     // Qué variante se edita (claro u oscuro); arranca en la que se está viendo y sobrevive a la rotación
     var editingDark by rememberSaveable { mutableStateOf(appIsDark) }
@@ -338,6 +361,11 @@ private fun PaletteEditor(style: SettingsStyle, repo: SettingsRepository, cfg: M
         SlotRowFor(style, PaletteSlot.WIDGET_BG, R.string.paleta_slot_widget_fondo, palette.widgetBackground, slots) { target = PickTarget.Slot(it) }
         SlotRowFor(style, PaletteSlot.WIDGET_TEXT, R.string.paleta_slot_widget_texto, palette.widgetText, slots) { target = PickTarget.Slot(it) }
         SlotRowFor(style, PaletteSlot.WIDGET_BUTTON, R.string.paleta_slot_widget_boton, palette.widgetButton, slots) { target = PickTarget.Slot(it) }
+        // Mismo candado que "Personalizado" en Apariencia > Color de letra
+        SlotRowFor(style, PaletteSlot.LYRICS_TEXT, R.string.paleta_slot_letra, palette.onBackground, slots) {
+            if (unlockedIds.contains("lyrics_custom")) target = PickTarget.Slot(it)
+            else showLockedFeatureToast("lyrics_custom")
+        }
 
         Spacer(Modifier.height(6.dp))
         TextButton(
@@ -391,6 +419,7 @@ private fun slotLabelRes(slot: PaletteSlot): Int = when (slot) {
     PaletteSlot.WIDGET_BG -> R.string.paleta_slot_widget_fondo
     PaletteSlot.WIDGET_TEXT -> R.string.paleta_slot_widget_texto
     PaletteSlot.WIDGET_BUTTON -> R.string.paleta_slot_widget_boton
+    PaletteSlot.LYRICS_TEXT -> R.string.paleta_slot_letra
 }
 
 /** Ranuras que admiten opacidad propia (la barra inferior la multiplica por su difuminado). */
@@ -406,6 +435,7 @@ private fun resolvedFor(p: ResolvedPalette, slot: PaletteSlot): Int = when (slot
     PaletteSlot.WIDGET_BG -> p.widgetBackground
     PaletteSlot.WIDGET_TEXT -> p.widgetText
     PaletteSlot.WIDGET_BUTTON -> p.widgetButton
+    PaletteSlot.LYRICS_TEXT -> p.onBackground
 }
 
 @Composable

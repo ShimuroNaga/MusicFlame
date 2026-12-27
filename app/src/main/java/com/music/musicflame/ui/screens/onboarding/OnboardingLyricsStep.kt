@@ -107,6 +107,7 @@ fun OnboardingLyricsStep(settingsRepo: SettingsRepository) {
                                 onClick = {
                                     colorMode = opt
                                     settingsRepo.saveLyricsTextColorMode(opt)
+                                    com.music.musicflame.ui.screens.PaletteConfigHolder.refresh(settingsRepo)
                                 },
                                 label = { Text(opt, fontSize = 12.sp) },
                                 colors = FilterChipDefaults.filterChipColors(

@@ -179,7 +179,7 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
             val lyricsLines = if (lyricsEnabled) WidgetPrefs.readLyricsLines(context, state.mediaId) else emptyList()
             // Colores de la paleta de la app (Ajustes > Apariencia > Colores de la app): fondo, texto y botones
             val colors = WidgetColors.resolve(context, settingsRepo)
-            val lyricsColor = resolveLyricsColorInt(settingsRepo, colors)
+            val lyricsColor = resolveLyricsColorInt(context, settingsRepo, colors)
 
             val compact = buildBaseViews(
                 context, state, artBitmap, backgroundAlpha, R.layout.widget_music_flame,
@@ -330,7 +330,14 @@ class MusicFlameWidgetProvider : AppWidgetProvider() {
          * reflejarse en el widget, Arcoíris nunca se aplica ahí aunque el
          * usuario lo tenga activo en la pantalla completa.
          */
-        private fun resolveLyricsColorInt(settingsRepo: SettingsRepository, colors: WidgetColors): Int {
+        private fun resolveLyricsColorInt(context: Context, settingsRepo: SettingsRepository, colors: WidgetColors): Int {
+            val isDark = when (settingsRepo.getAppTheme()) {
+                "Fondo oscuro" -> true
+                "Fondo blanco" -> false
+                else -> (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+            settingsRepo.getLyricsPaletteColor(isDark)?.let { return it }
             return when (settingsRepo.getLyricsTextColorMode()) {
                 "Blanco" -> Color.WHITE
                 "Negro" -> Color.BLACK

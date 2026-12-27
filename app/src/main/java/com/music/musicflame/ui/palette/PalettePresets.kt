@@ -58,5 +58,11 @@ object PalettePresets {
         PalettePreset("cafe", R.string.paleta_preset_cafe, c(0x8D6E63))
     )
 
+    const val CUSTOM_ID = "custom"
+
+    /** Estilo "Custom": la última paleta hecha a mano por el usuario. */
+    fun custom(saved: PaletteConfig): PalettePreset =
+        PalettePreset(CUSTOM_ID, R.string.paleta_preset_custom, saved.seed, saved.slots)
+
     fun byId(id: String): PalettePreset? = all.firstOrNull { it.id == id }
 }

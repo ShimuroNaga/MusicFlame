@@ -116,6 +116,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -166,6 +167,11 @@ internal fun LazyListScope.settingsAppearanceSection(
     showTogetherColorDialog: MutableState<Boolean>,
     showTogetherTextColorDialog: MutableState<Boolean>,
     showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
     appTheme: MutableState<String>,
     amoledMode: MutableState<Boolean>,
     useRoundCorners: MutableState<Boolean>,
@@ -382,7 +388,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     // Colores de la app: Material You / Personalizado, presets y editor por elemento (ver SettingsPalette.kt)
-    settingsPaletteSection(style, settingsRepo)
+    settingsPaletteSection(style, settingsRepo, unlockedIds, showLockedFeatureToast)
 
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_texto)) }
 
@@ -437,6 +443,38 @@ internal fun LazyListScope.settingsAppearanceSection(
                 },
                 trailingContent = { TextButton(onClick = { showTextColorDialog.value = true }) { Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
                 colors = style.listItemColors
+            )
+            SettingsDivider(style)
+        }
+    }
+
+    item {
+        SettingsRow(style, SettingsRowPos.Middle) {
+            // Color del texto de la letra (antes en la sección Lyrics). También se usa en el widget.
+            val paletteCfg = PaletteConfigHolder.state(settingsRepo).value
+            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val paletteColor = remember(paletteCfg, isDark) { settingsRepo.getLyricsPaletteColor(isDark) }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_color_del_texto_de_la_letra)) },
+                supportingContent = {
+                    Text(
+                        if (paletteColor != null) {
+                            stringResource(R.string.settings_personalizado_1_s, com.music.musicflame.ui.palette.formatColorHex(paletteColor))
+                        } else when (lyricsColorModePref.value) {
+                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, lyricsCustomColorHexPref.value)
+                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                            "Adaptativo" -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
+                            else -> settingsOptionLabel(lyricsColorModePref.value)
+                        }
+                    )
+                },
+                trailingContent = {
+                    TextButton(onClick = { showLyricsColorDialog.value = true }) {
+                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                    }
+                },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable { showLyricsColorDialog.value = true }
             )
             SettingsDivider(style)
         }

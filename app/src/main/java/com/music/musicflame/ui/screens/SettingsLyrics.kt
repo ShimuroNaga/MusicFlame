@@ -146,12 +146,7 @@ import kotlinx.coroutines.launch
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 internal fun LazyListScope.settingsLyricsSection(
     context: Context,
-    settingsRepo: SettingsRepository,
-    showLyricsColorDialog: MutableState<Boolean>,
-    lyricsColorModePref: MutableState<String>,
-    lyricsCustomColorHexPref: MutableState<String>,
-    unlockedIds: Set<String>,
-    showLockedFeatureToast: (String) -> Unit
+    settingsRepo: SettingsRepository
 ) {
     item {
         val settingsRepo = remember { com.music.musicflame.data.SettingsRepository(context) }
@@ -227,84 +222,6 @@ internal fun LazyListScope.settingsLyricsSection(
                         )
                     }
                 }
-
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    stringResource(R.string.settings_color_del_texto),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Spacer(Modifier.height(8.dp))
-                // Los chips se definen una vez para poder repartirlos en dos filas:
-                // Blanco/Negro/Personalizado arriba y Arcoíris solo, abajo.
-                val lyricsColorChip: @Composable (String) -> Unit = { opt ->
-                    val selected = lyricsColorModePref.value == opt
-                    // Personalizado y Arcoíris son de pago acá; Blanco y Negro gratis.
-                    val locked = (opt == "Personalizado" && !unlockedIds.contains("lyrics_custom")) ||
-                            (opt == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW && !unlockedIds.contains("lyrics_rainbow"))
-                    androidx.compose.material3.FilterChip(
-                        selected = selected,
-                        // Siempre habilitado: un FilterChip deshabilitado no recibe el toque y el
-                        // candado nunca llegaba a abrir el producto. Se atenúa a mano.
-                        modifier = Modifier.alpha(if (locked) 0.5f else 1f),
-                        onClick = {
-                            if (locked) {
-                                showLockedFeatureToast(if (opt == "Personalizado") "lyrics_custom" else "lyrics_rainbow")
-                            } else if (opt == "Personalizado") {
-                                // Selección visual inmediata; el modo recién se
-                                // persiste al confirmar un color en el diálogo
-                                // (igual que "Color del ecualizador").
-                                lyricsColorModePref.value = "Personalizado"
-                                showLyricsColorDialog.value = true
-                            } else {
-                                lyricsColorModePref.value = opt
-                                settingsRepo.saveLyricsTextColorMode(opt)
-                            }
-                        },
-                        leadingIcon = if (locked) {
-                            { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.settings_bloqueado), modifier = Modifier.size(14.dp)) }
-                        } else null,
-                        label = { Text(settingsOptionLabel(opt), fontSize = 12.sp) },
-                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.tertiaryContainer
-                        )
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Blanco", "Negro", "Personalizado").forEach { lyricsColorChip(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    lyricsColorChip(com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW)
-                }
-                if (lyricsColorModePref.value == "Personalizado") {
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { showLyricsColorDialog.value = true }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(com.music.musicflame.ui.theme.parseCustomTextColor(lyricsCustomColorHexPref.value))
-                                .border(1.dp, Color.Gray, RoundedCornerShape(6.dp))
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.settings_1_s_cambiar, lyricsCustomColorHexPref.value),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.settings_este_color_tambien_se_aplica_a_la),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.65f)
-                )
 
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.2f))

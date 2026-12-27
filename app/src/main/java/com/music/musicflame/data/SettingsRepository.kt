@@ -132,7 +132,29 @@ class SettingsRepository(context: Context) {
             slots = com.music.musicflame.ui.palette.PaletteSlots.fromJson(prefs.getString("palette_slots", null))
         )
 
+    /** Última paleta hecha a mano (estilo "Custom"), o null si nunca hubo una. */
+    fun getCustomPalette(): com.music.musicflame.ui.palette.PaletteConfig? {
+        val seed = if (prefs.contains("palette_custom_seed")) prefs.getInt("palette_custom_seed", 0) else null
+        if (seed == null) return getPaletteConfig().takeIf { it.isHandMade() }
+        return com.music.musicflame.ui.palette.PaletteConfig(
+            mode = com.music.musicflame.ui.palette.PaletteMode.CUSTOM,
+            seed = seed,
+            slots = com.music.musicflame.ui.palette.PaletteSlots.fromJson(prefs.getString("palette_custom_slots", null))
+        )
+    }
+
+    private fun saveCustomPalette(config: com.music.musicflame.ui.palette.PaletteConfig) {
+        if (!config.isHandMade()) return
+        prefs.edit()
+            .putInt("palette_custom_seed", config.seed)
+            .putString("palette_custom_slots", config.slots.toJson())
+            .apply()
+    }
+
     fun savePaletteConfig(config: com.music.musicflame.ui.palette.PaletteConfig) {
+        // Primero la que había (usuarios que ya tenían su paleta antes de existir "Custom") y luego la nueva
+        saveCustomPalette(getPaletteConfig())
+        saveCustomPalette(config)
         prefs.edit()
             .putString("palette_mode", config.mode.name)
             .putString("palette_preset_id", config.presetId)
@@ -527,7 +549,22 @@ class SettingsRepository(context: Context) {
 
     // Color del texto de la letra: "Adaptativo" (Material You), "Blanco", "Negro" o "Personalizado".
     fun getLyricsTextColorMode(): String = prefs.getString("lyrics_text_color_mode", "Adaptativo") ?: "Adaptativo"
-    fun saveLyricsTextColorMode(mode: String) = prefs.edit().putString("lyrics_text_color_mode", mode).apply()
+    fun saveLyricsTextColorMode(mode: String) {
+        prefs.edit().putString("lyrics_text_color_mode", mode).apply()
+        // Elegir un modo en Apariencia reemplaza al color de letra puesto en el editor de la paleta
+        val config = getPaletteConfig()
+        val slot = com.music.musicflame.ui.palette.PaletteSlot.LYRICS_TEXT
+        if (slot in config.slots.light || slot in config.slots.dark) {
+            savePaletteConfig(config.copy(presetId = "", slots = config.slots.with(false, slot, null).with(true, slot, null)))
+        }
+    }
+
+    /** Color de letra puesto en el editor de la paleta (solo en modo Personalizado), o null. */
+    fun getLyricsPaletteColor(isDark: Boolean): Int? {
+        val config = getPaletteConfig()
+        if (config.mode != com.music.musicflame.ui.palette.PaletteMode.CUSTOM) return null
+        return config.slots.forMode(isDark)[com.music.musicflame.ui.palette.PaletteSlot.LYRICS_TEXT]
+    }
 
     fun getLyricsCustomColorHex(): String = prefs.getString("lyrics_custom_color_hex", "#FFFFFF") ?: "#FFFFFF"
     fun saveLyricsCustomColorHex(value: String) = prefs.edit().putString("lyrics_custom_color_hex", value).apply()

@@ -57,6 +57,13 @@ object IconStyle {
         )
         val rotate = name == "Send"
         if (rotate) builder.addGroup(rotate = 45f, pivotX = 12f, pivotY = 12f)
+        // Los controles de reproducción se encogen para no verse mucho más grandes que los originales.
+        val scale = when (name) {
+            "PlayArrow", "Pause" -> 0.78f
+            "SkipNext", "SkipPrevious" -> 0.7f
+            else -> 1f
+        }
+        if (scale != 1f) builder.addGroup(scaleX = scale, scaleY = scale, pivotX = 12f, pivotY = 12f)
         for (p in paths) {
             builder.addPath(
                 pathData = addPathNodes(p.d),
@@ -70,6 +77,7 @@ object IconStyle {
                 strokeLineJoin = if (p.round) StrokeJoin.Round else StrokeJoin.Miter
             )
         }
+        if (scale != 1f) builder.clearGroup()
         if (rotate) builder.clearGroup()
         return builder.build().also { cache[name] = it }
     }

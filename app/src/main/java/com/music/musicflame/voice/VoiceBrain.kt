@@ -1,5 +1,8 @@
 package com.music.musicflame.voice
 
+import com.music.musicflame.data.Msg
+import com.music.musicflame.data.JarvisStrings
+import com.music.musicflame.data.JarvisIntl
 import android.content.Context
 import com.music.musicflame.data.JarvisBrain
 import com.music.musicflame.data.JarvisCall
@@ -129,13 +132,13 @@ object VoiceBrain {
         return when (o.optString("action", "chat").lowercase()) {
             "play_playlist", "play" -> {
                 val pl = findPlaylist(o.optString("playlist", ""), vc.playlists)
-                if (pl != null) VoiceAction.PlayPlaylist(pl, o.optBoolean("shuffle", false), say.ifBlank { if (en) "On it." else if (pt) "Pode deixar." else "Enseguida." })
-                else VoiceAction.Chat(if (en) "I couldn't find that playlist. Which one did you mean?" else if (pt) "Não encontrei essa playlist. Qual era?" else "No encontré esa playlist. ¿Cuál era?")
+                if (pl != null) VoiceAction.PlayPlaylist(pl, o.optBoolean("shuffle", false), say.ifBlank { JarvisLang.pick(vc.lang, "Enseguida.", "On it.", "Pode deixar.", "马上。", "अभी करता हूँ।", "حالًا.") })
+                else VoiceAction.Chat(JarvisLang.pick(vc.lang, "No encontré esa playlist. ¿Cuál era?", "I couldn't find that playlist. Which one did you mean?", "Não encontrei essa playlist. Qual era?", "找不到那个播放列表。你指的是哪个？", "वह प्लेलिस्ट नहीं मिली। कौन-सी थी?", "لم أجد قائمة التشغيل تلك. أيّها تقصد؟"))
             }
             "play_song" -> {
                 val q = o.optString("song", "").trim()
-                if (q.isNotEmpty()) VoiceAction.PlaySong(q, say.ifBlank { if (en) "Coming right up." else if (pt) "Já vai." else "Va." })
-                else VoiceAction.Chat(if (en) "Which song?" else if (pt) "Qual música?" else "¿Cuál canción?")
+                if (q.isNotEmpty()) VoiceAction.PlaySong(q, say.ifBlank { JarvisLang.pick(vc.lang, "Va.", "Coming right up.", "Já vai.", "好的。", "ठीक है।", "حسنًا.") })
+                else VoiceAction.Chat(JarvisLang.pick(vc.lang, "¿Cuál canción?", "Which song?", "Qual música?", "哪首歌？", "कौन-सा गाना?", "أي أغنية؟"))
             }
             "pause" -> VoiceAction.Control(VoiceControl.PAUSE, say)
             "resume" -> VoiceAction.Control(VoiceControl.RESUME, say)
@@ -146,14 +149,14 @@ object VoiceBrain {
                 // Lista blanca: JarvisBrain.parsePlan descarta cualquier herramienta que no esté en JarvisTool.
                 val calls = JarvisBrain.parsePlan(raw.substring(a, b + 1))?.calls.orEmpty()
                 if (calls.isNotEmpty()) VoiceAction.Act(calls, say, listen)
-                else VoiceAction.Chat(say.ifBlank { if (en) "I couldn't do that one. What else?" else if (pt) "Isso eu não consegui fazer. Mais alguma coisa?" else "Eso no lo pude hacer. ¿Algo más?" }, true)
+                else VoiceAction.Chat(say.ifBlank { JarvisLang.pick(vc.lang, "Eso no lo pude hacer. ¿Algo más?", "I couldn't do that one. What else?", "Isso eu não consegui fazer. Mais alguma coisa?", "这个我做不到。还需要别的吗？", "यह मैं नहीं कर पाया। और कुछ?", "لم أستطع فعل ذلك. هل من شيء آخر؟") }, true)
             }
             "stats" -> {
                 val kind = o.optString("stat", "").trim().lowercase()
-                if (kind in VoiceStats.KINDS) VoiceAction.Stats(kind, say) else VoiceAction.Chat(say.ifBlank { if (en) "Which stat?" else if (pt) "Qual dado você quer?" else "¿Qué dato quieres?" }, true)
+                if (kind in VoiceStats.KINDS) VoiceAction.Stats(kind, say) else VoiceAction.Chat(say.ifBlank { JarvisLang.pick(vc.lang, "¿Qué dato quieres?", "Which stat?", "Qual dado você quer?", "你想要哪项数据？", "आपको कौन-सा आँकड़ा चाहिए?", "أي إحصائية تريد؟") }, true)
             }
             "undo" -> VoiceAction.Undo(say)
-            else -> VoiceAction.Chat(say.ifBlank { if (en) "Go on, I'm listening." else if (pt) "Fala, estou ouvindo." else "Dime, te escucho." }, listen || say.endsWith("?"))
+            else -> VoiceAction.Chat(say.ifBlank { JarvisLang.pick(vc.lang, "Dime, te escucho.", "Go on, I'm listening.", "Fala, estou ouvindo.", "请说，我在听。", "बोलिए, मैं सुन रहा हूँ।", "تفضّل، أنا أسمعك.") }, listen || say.endsWith("?"))
         }
     }
 
@@ -210,29 +213,53 @@ object VoiceBrain {
         // Atajos sin IA que también funcionan sin internet: volumen, temporizador de sueño y ecualizador.
         JarvisBrain.quickPlan(text)?.takeIf { p -> p.calls.all { it.tool == JarvisTool.VOLUME || it.tool == JarvisTool.SLEEP_TIMER || it.tool == JarvisTool.CANCEL_SLEEP_TIMER || it.tool == JarvisTool.EQ_PRESET } }
             ?.let { return VoiceAction.Act(it.calls, "") }
+        // Órdenes de fábrica en chino, hindi y árabe.
+        JarvisIntl.control(text)?.let { c ->
+            return when (c) {
+                JarvisIntl.Control.PAUSE -> VoiceAction.Control(VoiceControl.PAUSE, JarvisStrings(vc.lang)(Msg.PAUSED))
+                JarvisIntl.Control.RESUME -> VoiceAction.Control(VoiceControl.RESUME, JarvisStrings(vc.lang)(Msg.PLAYING))
+                JarvisIntl.Control.NEXT -> VoiceAction.Control(VoiceControl.NEXT, JarvisStrings(vc.lang)(Msg.NEXT_SONG))
+                JarvisIntl.Control.PREVIOUS -> VoiceAction.Control(VoiceControl.PREVIOUS, JarvisStrings(vc.lang)(Msg.PREV_SONG))
+            }
+        }
+        when (JarvisIntl.talk(text)) {
+            JarvisIntl.Talk.THANKS -> return VoiceAction.End(JarvisLang.pick(vc.lang, "Para eso estoy$name.", "Anytime$name.", "Para isso estou aqui$name.", "随时为你服务$name。", "इसी के लिए तो हूँ$name।", "أنا هنا لذلك$name."))
+            JarvisIntl.Talk.UNDO -> return VoiceAction.Undo("")
+            JarvisIntl.Talk.NOW_PLAYING -> return VoiceAction.Stats("now_playing", "")
+            JarvisIntl.Talk.PLAYLISTS -> {
+                val list = vc.playlists.take(5).joinToString(", ") { it.name }
+                return VoiceAction.Chat(JarvisLang.pick(vc.lang, "Tienes: $list. ¿Cuál te pongo?", "You have: $list. Which one?", "Você tem: $list. Qual eu coloco?", "你有：$list。要播放哪个？", "आपके पास हैं: $list। कौन-सी चलाऊँ?", "لديك: $list. أيّها أشغّل؟"))
+            }
+            null -> {}
+        }
+        JarvisIntl.playQuery(text)?.let { q ->
+            val wanted = findPlaylist(q, vc.playlists)
+            return if (wanted != null) VoiceAction.PlayPlaylist(wanted, false, JarvisLang.pick(vc.lang, "Reproduciendo ${wanted.name}.", "Playing ${wanted.name}.", "Tocando ${wanted.name}.", "正在播放 ${wanted.name}。", "${wanted.name} चल रहा है।", "جارٍ تشغيل ${wanted.name}."))
+            else VoiceAction.PlaySong(q, JarvisLang.pick(vc.lang, "Buscándola.", "Looking for it.", "Procurando.", "正在查找。", "ढूँढ रहा हूँ।", "أبحث عنها."))
+        }
         return when {
-            !songRequest && has("gracias", "adios", "hasta luego", "thanks", "bye", "thats all", "obrigado", "obrigada", "valeu", "tchau", "ate logo", "so isso") -> VoiceAction.End(if (en) "Anytime$name." else if (pt) "Para isso estou aqui$name." else "Para eso estoy$name.")
-            !songRequest && has("pausa", "pausar", "detente", "para la musica", "pause", "stop", "pare", "parar", "para a musica", "pausar a musica") -> VoiceAction.Control(VoiceControl.PAUSE, if (en) "Paused." else if (pt) "Pausado." else "Pausado.")
-            !songRequest && has("siguiente", "next", "salta", "skip", "proxima", "proximo", "pula", "pular", "avancar") -> VoiceAction.Control(VoiceControl.NEXT, if (en) "Next one." else if (pt) "Próxima." else "Siguiente.")
-            !songRequest && has("anterior", "previous", "atras", "go back", "voltar", "volta", "volte") -> VoiceAction.Control(VoiceControl.PREVIOUS, if (en) "Going back." else if (pt) "Anterior." else "Anterior.")
-            !songRequest && has("continua", "reanuda", "resume", "continue", "retoma", "retomar", "continuar") -> VoiceAction.Control(VoiceControl.RESUME, if (en) "Resuming." else if (pt) "Continuando." else "Continuando.")
+            !songRequest && has("gracias", "adios", "hasta luego", "thanks", "bye", "thats all", "obrigado", "obrigada", "valeu", "tchau", "ate logo", "so isso") -> VoiceAction.End(JarvisLang.pick(vc.lang, "Para eso estoy$name.", "Anytime$name.", "Para isso estou aqui$name.", "随时为你服务$name。", "इसी के लिए तो हूँ$name।", "أنا هنا لذلك$name."))
+            !songRequest && has("pausa", "pausar", "detente", "para la musica", "pause", "stop", "pare", "parar", "para a musica", "pausar a musica") -> VoiceAction.Control(VoiceControl.PAUSE, JarvisLang.pick(vc.lang, "Pausado.", "Paused.", "Pausado.", "已暂停。", "रोक दिया।", "تم الإيقاف مؤقتًا."))
+            !songRequest && has("siguiente", "next", "salta", "skip", "proxima", "proximo", "pula", "pular", "avancar") -> VoiceAction.Control(VoiceControl.NEXT, JarvisLang.pick(vc.lang, "Siguiente.", "Next one.", "Próxima.", "下一首。", "अगला।", "التالي."))
+            !songRequest && has("anterior", "previous", "atras", "go back", "voltar", "volta", "volte") -> VoiceAction.Control(VoiceControl.PREVIOUS, JarvisLang.pick(vc.lang, "Anterior.", "Going back.", "Anterior.", "上一首。", "पिछला।", "السابق."))
+            !songRequest && has("continua", "reanuda", "resume", "continue", "retoma", "retomar", "continuar") -> VoiceAction.Control(VoiceControl.RESUME, JarvisLang.pick(vc.lang, "Continuando.", "Resuming.", "Continuando.", "继续播放。", "जारी है।", "أتابع."))
             has("que playlists", "mis playlists", "what playlists", "my playlists", "quais playlists", "minhas playlists") -> {
                 val list = vc.playlists.take(5).joinToString(", ") { it.name }
-                VoiceAction.Chat(if (en) "You have: $list. Which one?" else if (pt) "Você tem: $list. Qual eu coloco?" else "Tienes: $list. ¿Cuál te pongo?")
+                VoiceAction.Chat(JarvisLang.pick(vc.lang, "Tienes: $list. ¿Cuál te pongo?", "You have: $list. Which one?", "Você tem: $list. Qual eu coloco?", "你有：$list。要播放哪个？", "आपके पास हैं: $list। कौन-सी चलाऊँ?", "لديك: $list. أيّها أشغّل؟"))
             }
             else -> {
                 val pl = findPlaylist(text, vc.playlists)
                 val shuffle = has("aleatorio", "mezcla", "shuffle", "random", "aleatoria", "misturar", "embaralhar")
                 val rest = VERBS.replace(t, "").trim()
                 when {
-                    pl != null -> VoiceAction.PlayPlaylist(pl, shuffle, if (en) "Playing ${pl.name}." else if (pt) "Tocando ${pl.name}." else "Reproduciendo ${pl.name}.")
+                    pl != null -> VoiceAction.PlayPlaylist(pl, shuffle, JarvisLang.pick(vc.lang, "Reproduciendo ${pl.name}.", "Playing ${pl.name}.", "Tocando ${pl.name}.", "正在播放 ${pl.name}。", "${pl.name} चल रहा है।", "جارٍ تشغيل ${pl.name}."))
                     VERBS.containsMatchIn(t) && rest.length >= 2 && !rest.matches(Regex("(musica|something|algo|una playlist|playlist|lista|uma playlist|alguma coisa|qualquer coisa|uma musica)")) ->
-                        VoiceAction.PlaySong(rest, if (en) "Looking for it." else if (pt) "Procurando." else "Buscándola.")
+                        VoiceAction.PlaySong(rest, JarvisLang.pick(vc.lang, "Buscándola.", "Looking for it.", "Procurando.", "正在查找。", "ढूँढ रहा हूँ।", "أبحث عنها."))
                     has("pon", "reproduce", "musica", "play", "playlist", "lista", "escuchar", "listen", "toca", "tocar", "coloca", "colocar", "bota", "ouvir") -> {
                         val opts = vc.playlists.take(3).joinToString(", ") { it.name }
-                        VoiceAction.Chat(if (en) "Sure$name. Want $opts, or a specific song?" else if (pt) "Claro$name. Coloco $opts, ou alguma música em especial?" else "Claro$name. ¿Te pongo $opts, o alguna canción en especial?")
+                        VoiceAction.Chat(JarvisLang.pick(vc.lang, "Claro$name. ¿Te pongo $opts, o alguna canción en especial?", "Sure$name. Want $opts, or a specific song?", "Claro$name. Coloco $opts, ou alguma música em especial?", "好的$name。播放 $opts，还是某首特定的歌？", "ज़रूर$name। $opts चलाऊँ, या कोई खास गाना?", "بالتأكيد$name. هل أشغّل $opts، أم أغنية معيّنة؟"))
                     }
-                    else -> VoiceAction.Chat(if (en) "I didn't catch that$name." else if (pt) "Não entendi bem$name." else "No te entendí bien$name.")
+                    else -> VoiceAction.Chat(JarvisLang.pick(vc.lang, "No te entendí bien$name.", "I didn't catch that$name.", "Não entendi bem$name.", "我没听清$name。", "मैं ठीक से समझा नहीं$name।", "لم أفهمك جيدًا$name."))
                 }
             }
         }

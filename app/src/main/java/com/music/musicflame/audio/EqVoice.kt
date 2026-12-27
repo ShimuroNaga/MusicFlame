@@ -87,6 +87,7 @@ object EqVoice {
     /** Empareja lo que dijo el usuario con un preset real (exacto y luego contenido). null = no existe. */
     fun findPreset(ctx: Context, query: String?): String? {
         val raw = fold(query ?: return null)
+        com.music.musicflame.data.JarvisIntl.presetId(query)?.let { return it }   // nombres en zh, hi, ar
         val q = RE_LEADWORDS.replace(raw, "").trim().ifEmpty { raw }
         if (q.isEmpty()) return null
         val all = BASE.keys.toList() + customNames(ctx)

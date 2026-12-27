@@ -50,6 +50,10 @@ object JarvisLang {
         }
     }
 
+    /** Elige el texto fijo de Jarvis según el idioma (español si no es ninguno de los otros). */
+    fun pick(lang: String, es: String, en: String, pt: String, zh: String, hi: String, ar: String): String =
+        when (lang) { "en" -> en; "pt" -> pt; "zh" -> zh; "hi" -> hi; "ar" -> ar; else -> es }
+
     /** Locale del TextToSpeech. */
     fun ttsLocale(lang: String): Locale = if (lang == "pt") Locale("pt", "BR") else Locale(lang)
 

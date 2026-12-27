@@ -1,5 +1,6 @@
 package com.music.musicflame.voice
 
+import com.music.musicflame.data.JarvisLang
 import com.music.musicflame.ui.icons.Icon
 import android.Manifest
 import android.content.Context
@@ -136,8 +137,6 @@ class VoiceAssistantActivity : ComponentActivity() {
     private var player: MusicPlayerManager? = null
     private lateinit var settings: VoiceSettings
     private lateinit var lang: String
-    /** Idioma en que se escucha y en que responde el modelo (incluye zh, hi y ar). */
-    private lateinit var speechLang: String
     private var ttsLang = ""
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -166,8 +165,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         if (intent?.getStringExtra(WakeWordService.EXTRA_WAKE_TOKEN) == WakeWord.launchToken) {
             setShowWhenLocked(true); setTurnScreenOn(true)     // abierto por "oye <nombre>": se ve aunque el teléfono esté bloqueado
         }
-        lang = com.music.musicflame.data.JarvisLang.fromContext(this)
-        speechLang = com.music.musicflame.data.JarvisLang.chatLang(this)
+        lang = com.music.musicflame.data.JarvisLang.chatLang(this)
         reply = greeting(null)
 
         setContent { MusicFlameTheme { VoiceOverlay() } }
@@ -210,7 +208,7 @@ class VoiceAssistantActivity : ComponentActivity() {
             val nameD = async(Dispatchers.IO) { settings.resolveUserName(appCtx) }
             val listsD = async(Dispatchers.IO) { loadPlaylists() }
             val memD = async(Dispatchers.IO) {
-                try { SongLibraryHolder.ensureLoaded(appCtx); VoiceMemory.build(appCtx, speechLang) }
+                try { SongLibraryHolder.ensureLoaded(appCtx); VoiceMemory.build(appCtx, lang) }
                 catch (e: CancellationException) { throw e } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); "" }
             }
             val pm = MusicPlayerManager(appCtx).also { player = it }
@@ -257,7 +255,7 @@ class VoiceAssistantActivity : ComponentActivity() {
 
                     val playlists = listsD.await()
                     val vc = VoiceContext(
-                        aiName, nameD.await(), speechLang, Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+                        aiName, nameD.await(), lang, Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
                         pm.currentSong.value?.let { "«${it.title}» — ${it.artist}" }, playlists,
                         settings.getMode(), settings.getCustomPrompt(), memD.await()
                     )
@@ -270,7 +268,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                         eqOffer -> {
                             awaitingEq = true
                             val names = com.music.musicflame.audio.EqVoice.presetNames(appCtx)
-                            val shown = names.take(10).joinToString(", ") + if (names.size > 10) "…" else ""
+                            val shown = names.take(10).joinToString(", ") { com.music.musicflame.data.JarvisIntl.presetLabel(lang, it) } + if (names.size > 10) "…" else ""
                             android.util.Log.d("JarvisEQ", "frase ecualizador sin preset: ofrezco ${names.size} presets")
                             VoiceAction.Chat(com.music.musicflame.data.JarvisStrings(lang)(com.music.musicflame.data.Msg.EQ_PRESET_ASK, shown), true)
                         }
@@ -621,7 +619,7 @@ class VoiceAssistantActivity : ComponentActivity() {
             if (file == null) return null
             phase = Phase.THINKING
             try {
-                text = WhisperClient.transcribe(key, file, speechLang).ifBlank { null }
+                text = WhisperClient.transcribe(key, file, lang).ifBlank { null }
                 return text
             } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
                 phase = Phase.LISTENING; reply = getString(R.string.voice_whisper_fallback)
@@ -679,7 +677,7 @@ class VoiceAssistantActivity : ComponentActivity() {
                 })
                 sr.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.music.musicflame.data.JarvisLang.speechTag(speechLang))
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.music.musicflame.data.JarvisLang.speechTag(lang))
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 })
                 cont.invokeOnCancellation { try { sr.destroy() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);} }
@@ -702,7 +700,7 @@ class VoiceAssistantActivity : ComponentActivity() {
         phase = Phase.SPEAKING; reply = text; level = 0f
         if (!settings.speaksReplies()) { delay((900 + text.length * 35L).coerceAtMost(12_000)); return }
         val engine = ensureTts() ?: run { delay((900 + text.length * 35L).coerceAtMost(12_000)); return }
-        // La voz sigue la escritura del texto: el modelo contesta en zh/hi/ar y los avisos fijos en es.
+        // La voz sigue la escritura del texto (p. ej. un título o una respuesta en otro idioma).
         val spoken = com.music.musicflame.data.JarvisLang.scriptOf(text) ?: lang
         if (spoken != ttsLang) {
             if (spoken == lang) VoiceTts.apply(engine, settings, lang)

@@ -152,6 +152,14 @@ object JarvisBrain {
     fun quickCreatePlaylists(text: String, lang: String): JarvisPlan? {
         val f = fold(text)
         if (f.isEmpty() || f.length > 160) return null
+        JarvisIntl.randomPlaylistCount(text)?.let { n ->
+            val call = JarvisCall(
+                JarvisTool.CREATE_PLAYLIST,
+                songs = JarvisSelector(source = "random", count = n.coerceIn(1, MAX_SONGS_PER_CALL), shuffle = true),
+                name = JarvisStrings(lang)(Msg.PLAYLIST_NAME_RANDOM)
+            )
+            return JarvisPlan(null, listOf(call))
+        }
         // "una playlist de 50 canciones" (con cantidad) tambien cuenta como pedir la tabla para elegir.
         val hasCount = RE_MK_COUNT.findAll(f).any { numOf(it.groupValues[1]) != null }
         val pick = RE_MK_PICK.containsMatchIn(f) || hasCount
@@ -223,6 +231,7 @@ object JarvisBrain {
     private val RE_EQ = Regex("^(?:(?:pon|pone|ponme|poner|activa|activar|usa|usar|cambia|cambiar|ajusta|ajustar|coloca|set|put|use|switch|change)\\s+)?(?:(?:el|o|the)\\s+)?(?:ecualizador|equalizador|equalizer|eq)(?:\\s+(?:en|a|de|con|para|to|on|in|em|no))?(?:\\s+(?:estilo|preset|modo|mode|style|perfil))?(?:\\s+(?:de|en))?\\s+(.{2,30})$")
 
     fun quickPlan(text: String): JarvisPlan? {
+        JarvisIntl.quickCall(text)?.let { return JarvisPlan(null, listOf(it)) }   // zh, hi, ar
         val f = stripFiller(fold(text))
         if (f.isEmpty() || f.length > 60) return null
         val call: JarvisCall? = when {
@@ -324,10 +333,10 @@ object JarvisBrain {
             if (JarvisPhoneSpec.needsConfirmation(s.call)) {
                 val who = s.label ?: s.call.args["contact"] ?: s.call.args["number"] ?: "?"
                 phone += when (s.call.tool) {
-                    JarvisTool.CALL -> if (en) "call $who" else if (pt) "ligar para $who" else "llamar a $who"
+                    JarvisTool.CALL -> JarvisLang.pick(lang, "llamar a $who", "call $who", "ligar para $who", "给 $who 打电话", "$who को कॉल करना", "الاتصال بـ $who")
                     JarvisTool.SEND_SMS -> { val t = s.call.args["text"].orEmpty().take(120)
-                        if (en) "text $who: «$t»" else if (pt) "mandar um SMS para $who: «$t»" else "mandar un SMS a $who: «$t»" }
-                    else -> if (en) "tap the screen at (${s.call.args["x"]}, ${s.call.args["y"]})" else if (pt) "tocar na tela em (${s.call.args["x"]}, ${s.call.args["y"]})" else "tocar la pantalla en (${s.call.args["x"]}, ${s.call.args["y"]})"
+                        JarvisLang.pick(lang, "mandar un SMS a $who: «$t»", "text $who: «$t»", "mandar um SMS para $who: «$t»", "给 $who 发短信：“$t”", "$who को SMS भेजना: «$t»", "إرسال رسالة إلى $who: «$t»") }
+                    else -> JarvisLang.pick(lang, "tocar la pantalla en (${s.call.args["x"]}, ${s.call.args["y"]})", "tap the screen at (${s.call.args["x"]}, ${s.call.args["y"]})", "tocar na tela em (${s.call.args["x"]}, ${s.call.args["y"]})", "点击屏幕 (${s.call.args["x"]}, ${s.call.args["y"]})", "स्क्रीन पर (${s.call.args["x"]}, ${s.call.args["y"]}) टैप करना", "النقر على الشاشة عند (${s.call.args["x"]}, ${s.call.args["y"]})")
                 }
                 continue
             }
@@ -343,7 +352,7 @@ object JarvisBrain {
         if (parts.isEmpty() && phone.isEmpty()) return null
         if (parts.isEmpty()) {
             val l = phone.joinToString(", ")
-            return if (en) "I'm about to $l. Shall I go ahead?" else if (pt) "Vou $l. Posso fazer?" else "Voy a $l. ¿Lo hago?"
+            return JarvisLang.pick(lang, "Voy a $l. ¿Lo hago?", "I'm about to $l. Shall I go ahead?", "Vou $l. Posso fazer?", "我将要$l。要执行吗？", "मैं यह करने वाला हूँ: $l। क्या करूँ?", "سأقوم بـ: $l. هل أتابع؟")
         }
         val list = (parts + phone).joinToString(", ")
         return str(Msg.CONFIRM_WRAP, list)
@@ -766,11 +775,11 @@ object JarvisBrain {
         val r = com.music.musicflame.audio.EqVoice.applyPreset(st.ctx, s.label)
         android.util.Log.d("JarvisEQ", "executeEqPreset: preset=\"${s.label}\" resultado=${r?.let { "OK ${it.name} (${if (it.pro) "EQ PRO 10 bandas" else "Studio Pro EQ 5 bandas"})" } ?: "FALLÓ"}")
         if (r == null) {   // nunca en silencio: se dice el motivo
-            val line = st.s(Msg.EQ_PRESET_UNKNOWN, s.label)
+            val line = st.s(Msg.EQ_PRESET_UNKNOWN, s.label?.let { JarvisIntl.presetLabel(st.lang, it) })
             st.lines += line; st.failed += line
             return
         }
-        st.lines += st.s(if (r.pro) Msg.EQ_PRESET_SET_PRO else Msg.EQ_PRESET_SET, r.name)
+        st.lines += st.s(if (r.pro) Msg.EQ_PRESET_SET_PRO else Msg.EQ_PRESET_SET, JarvisIntl.presetLabel(st.lang, r.name))
     }
 
     private fun executeEqBand(st: ExecState, s: JarvisStep) {
@@ -781,7 +790,7 @@ object JarvisBrain {
             st.lines += line; st.failed += line
             return
         }
-        st.lines += st.s(if (up) Msg.EQ_BAND_UP else Msg.EQ_BAND_DOWN, s.call.name?.replace('_', ' '))
+        st.lines += st.s(if (up) Msg.EQ_BAND_UP else Msg.EQ_BAND_DOWN, JarvisIntl.bandLabel(st.lang, s.call.name))
     }
 
     private suspend fun executeSongTitle(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {

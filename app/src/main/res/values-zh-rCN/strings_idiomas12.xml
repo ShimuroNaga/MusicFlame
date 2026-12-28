@@ -105,7 +105,7 @@
     <string name="fp_one_moment">1 个片段</string>
     <string name="fp_prev_moment">上一个片段</string>
     <string name="fp_cover">封面</string>
-    <string name="fp_eq_pro_desc">独立 10 段引擎与音量标准化</string>
+    <string name="fp_eq_pro_desc">独立 10 段引擎</string>
     <string name="fp_eq_studio_desc">预设、5 段、低音、虚拟环绕和混响</string>
     <string name="fp_all_moments">我的全部片段</string>
     <string name="fp_delete_all">全部删除</string>

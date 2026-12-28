@@ -136,7 +136,7 @@ class LyricsRepository(context: Context) {
          * con el nombre completo como título.
          */
         fun splitArtistFromTitle(title: String): Pair<String?, String> {
-            val parts = title.split(Regex("\\s*-\\s*"), limit = 2)
+            val parts = title.split(Regex("\\s+-\\s+"), limit = 2)
             return if (parts.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) {
                 parts[0].trim() to parts[1].trim()
             } else {

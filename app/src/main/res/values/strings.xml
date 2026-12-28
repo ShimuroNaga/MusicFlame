@@ -217,7 +217,7 @@
     <string name="settings_modo_amoled_negro_puro">Modo AMOLED (Negro Puro)</string>
     <string name="settings_modo_pro_exclusivo_activo">Modo PRO exclusivo activo</string>
     <string name="settings_modo_pro_exclusivo_apagado">Modo PRO exclusivo apagado</string>
-    <string name="settings_motor_propio_pre_amp_presets_y_nor">Motor propio, pre-amp, presets y normalización de volumen</string>
+    <string name="settings_motor_propio_pre_amp_presets_y_nor">Motor propio, pre-amp y presets</string>
     <string name="settings_muestra_la_linea_activa_de_la_letr">Muestra la línea activa de la letra sincronizada en el widget de home screen, en vez del nombre del artista.</string>
     <string name="settings_musicflame_es_un_proyecto_personal">MusicFlame es un proyecto personal e independiente. Antes de redistribuir, republicar o promocionar esta aplicación en otra tienda, canal, página o red social, deben respetarse las siguientes condiciones:</string>
     <string name="settings_no_se_pudo_abrir_la_configuracion">No se pudo abrir la configuración de batería</string>

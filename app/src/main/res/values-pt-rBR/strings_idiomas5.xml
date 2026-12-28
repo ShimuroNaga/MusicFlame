@@ -27,7 +27,7 @@
     <string name="pe_eq10">Equalizador de 10 bandas</string>
     <string name="pe_locked">EQ PRO bloqueado</string>
     <string name="pe_locked_desc">Bloqueado</string>
-    <string name="pe_paid_desc">O equalizador de 10 bandas com motor próprio, pré-amp, presets e normalização de volume entre músicas é um recurso pago.</string>
+    <string name="pe_paid_desc">O equalizador de 10 bandas com motor próprio, pré-amp e presets é um recurso pago.</string>
     <string name="pe_license_hint">Já comprou? Restaure as suas compras em Configurações → Pagamentos.</string>
     <string name="d_original_order">Ordem original</string>
     <string name="d_albums_songs">%1$d álbuns · %2$d músicas</string>

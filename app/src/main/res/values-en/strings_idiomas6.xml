@@ -70,7 +70,8 @@
     <string name="fz_hint">Changes the size of all text in the app (menus, titles, lyrics). Free.</string>
     <string name="fz_small">Small</string>
     <string name="fz_large">Large</string>
-    <string name="es_style_hint">\"Classic bars\" is free. The other styles are paid (Settings > Payments).</string>
+    <string name="es_style_hint">PRO styles are sold in 2 packs of $%1$d MXN each (Settings &gt; Payments).</string>
+    <string name="es_style_free">Free</string>
     <string name="es_style_title">Graphic equalizer style</string>
     <string name="fn_title">Font</string>
     <string name="dt_label">Display subtitle (in the app only)</string>

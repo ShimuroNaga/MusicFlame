@@ -1,6 +1,7 @@
 package com.music.musicflame.ui.components
 
 import com.music.musicflame.R
+import com.music.musicflame.data.LicenseRepository
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,7 +80,12 @@ fun EqualizerStylePickerDialog(
             Column {
                 if (anyLocked) {
                     Text(
-                        stringResource(R.string.es_style_hint),
+                        stringResource(
+                            R.string.es_style_hint,
+                            // Precio del pack (todos cuestan igual), tomado del producto de Ko-fi.
+                            LicenseRepository.productFor("eq_style_wave")
+                                ?.let { LicenseRepository.productPriceMxn(it) } ?: 25
+                        ),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -182,11 +188,14 @@ private fun EqualizerStyleCard(
                 modifier = Modifier.width(28.dp)
             )
             Text(stringResource(style.displayNameRes), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            if (locked) {
+            if (locked || style.catalogId == null) {
                 Spacer(Modifier.width(6.dp))
-                val priceMxn = com.music.musicflame.data.PaymentCatalog.ITEMS
-                    .find { it.id == style.catalogId }?.priceMxn ?: com.music.musicflame.data.PaymentCatalog.PRICE_PER_ITEM_MXN
-                Text("$$priceMxn MXN", fontSize = 10.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                Text(
+                    if (locked) "PRO" else stringResource(R.string.es_style_free),
+                    fontSize = 10.sp,
+                    color = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         Text(

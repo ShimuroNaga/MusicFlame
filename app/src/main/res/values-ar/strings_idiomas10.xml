@@ -86,7 +86,7 @@
     <string name="pay_it_fight">قتال رجال العصي</string>
     <string name="pay_it_rainbow">قوس قزح</string>
     <string name="pay_it_widget_full">الأداة الكاملة</string>
-    <string name="pay_it_pro_eq">10 نطاقات + توحيد مستوى الصوت</string>
+    <string name="pay_it_pro_eq">10 نطاقات + مضخم أولي وإعدادات جاهزة</string>
     <string name="shimuro_friend">صديق</string>
     <string name="settings_google_drive_vinculado_con_tu_cuen">✓ تم ربط Google Drive بحسابك</string>
     <string name="settings_inicia_sesion_con_google">تسجيل الدخول باستخدام Google</string>
@@ -258,7 +258,8 @@
     <string name="ob_account_hint">اختياري — اربط حسابك لاستخدام Google Drive داخل MusicFlame. يمكنك فعل ذلك لاحقًا من الإعدادات.</string>
     <string name="ob_account_link">ربط حساب Google</string>
     <string name="mascot_4b">رائع، تم ربط حسابك!</string>
-    <string name="es_style_hint">«الأشرطة الكلاسيكية» مجانية. بقية الأنماط مدفوعة (الإعدادات &gt; المدفوعات).</string>
+    <string name="es_style_hint">تُباع أنماط PRO في حزمتين، سعر كل منهما $%1$d MXN (الإعدادات &gt; المدفوعات).</string>
+    <string name="es_style_free">مجاني</string>
     <string name="tpl_google_note">تُستخدم Firebase وGoogle Sign-In ومكتبات Google API وفق شروط خدمة Google.</string>
     <string name="receipt_title">تمت استعادة الشراء</string>
     <string name="receipt_status_printing">جارٍ طباعة إيصالك</string>
@@ -366,7 +367,7 @@
     <string name="ly_fail_hint">قد لا يتطابق العنوان أو الفنان تمامًا. أدرج الكلمات يدويًا، أو استخدم «التحقق في YouTube» واضغط الفيديو الصحيح ليحاول MusicFlame جلب الكلمات تلقائيًا.</string>
     <string name="ly_youtube_hint">يُفتح YouTube داخل التطبيق. عند ضغط الفيديو الصحيح يقرأ MusicFlame عنوانه ويبحث عن الكلمات. إن لم يجدها فأدرجها بزر «إدراج».</string>
     <string name="ly_verify_youtube">التحقق في YouTube</string>
-    <string name="pe_paid_desc">المعادل ذو 10 نطاقات بمحرك خاص ومضخم أولي وإعدادات جاهزة وتوحيد مستوى الصوت ميزة مدفوعة.</string>
+    <string name="pe_paid_desc">المعادل ذو 10 نطاقات بمحرك خاص ومضخم أولي وإعدادات جاهزة ميزة مدفوعة.</string>
     <string name="pe_license_hint">اشتريت من قبل؟ استعد مشترياتك من الإعدادات ← المدفوعات.</string>
     <string name="sg_yt_logged">فيديوهاتك المفضلة والبحث</string>
     <string name="sg_yt_trends">الرائج والبحث في YouTube</string>

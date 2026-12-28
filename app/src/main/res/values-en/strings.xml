@@ -217,7 +217,7 @@
     <string name="settings_modo_amoled_negro_puro">AMOLED mode (Pure Black)</string>
     <string name="settings_modo_pro_exclusivo_activo">Exclusive PRO mode on</string>
     <string name="settings_modo_pro_exclusivo_apagado">Exclusive PRO mode off</string>
-    <string name="settings_motor_propio_pre_amp_presets_y_nor">Own engine, pre-amp, presets and volume normalization</string>
+    <string name="settings_motor_propio_pre_amp_presets_y_nor">Own engine, pre-amp and presets</string>
     <string name="settings_muestra_la_linea_activa_de_la_letr">Shows the active synced-lyrics line in the home screen widget, instead of the artist name.</string>
     <string name="settings_musicflame_es_un_proyecto_personal">MusicFlame is a personal, independent project. Before redistributing, republishing or promoting this app in another store, channel, website or social network, the following conditions must be respected:</string>
     <string name="settings_no_se_pudo_abrir_la_configuracion">Couldn\'t open battery settings</string>

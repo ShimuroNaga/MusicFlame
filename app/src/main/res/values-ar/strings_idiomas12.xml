@@ -105,7 +105,7 @@
     <string name="fp_one_moment">لحظة واحدة</string>
     <string name="fp_prev_moment">اللحظة السابقة</string>
     <string name="fp_cover">الغلاف</string>
-    <string name="fp_eq_pro_desc">محرك خاص بـ 10 نطاقات وتوحيد الصوت</string>
+    <string name="fp_eq_pro_desc">محرك خاص بـ 10 نطاقات</string>
     <string name="fp_eq_studio_desc">إعدادات جاهزة و5 نطاقات وباس وتجسيم وصدى</string>
     <string name="fp_all_moments">كل لحظاتي</string>
     <string name="fp_delete_all">حذف الكل</string>

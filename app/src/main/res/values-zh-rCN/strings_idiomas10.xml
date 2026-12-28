@@ -71,7 +71,7 @@
     <string name="pay_it_fight">火柴人打斗</string>
     <string name="pay_it_rainbow">彩虹</string>
     <string name="pay_it_widget_full">完整小组件</string>
-    <string name="pay_it_pro_eq">10 段均衡 + 音量标准化</string>
+    <string name="pay_it_pro_eq">10 段均衡 + 前置放大和预设</string>
     <string name="shimuro_friend">好友</string>
     <string name="settings_google_drive_vinculado_con_tu_cuen">✓ Google Drive 已与你的账号关联</string>
     <string name="settings_inicia_sesion_con_google">使用 Google 登录</string>
@@ -243,7 +243,8 @@
     <string name="ob_account_hint">可选：关联账号即可在 MusicFlame 中使用 Google Drive。现在跳过的话，以后可在设置中关联。</string>
     <string name="ob_account_link">关联 Google 账号</string>
     <string name="mascot_4b">太好了，账号已关联！</string>
-    <string name="es_style_hint">“经典条形”免费。其他样式需付费（设置 &gt; 支付）。</string>
+    <string name="es_style_hint">PRO 样式分为 2 个组合包出售，每个 $%1$d MXN（设置 &gt; 支付）。</string>
+    <string name="es_style_free">免费</string>
     <string name="tpl_google_note">Firebase、Google Sign-In 和 Google API 库的使用遵循 Google 服务条款。</string>
     <string name="receipt_title">购买已恢复</string>
     <string name="receipt_status_printing">正在打印你的收据</string>
@@ -341,7 +342,7 @@
     <string name="ly_fail_hint">标题或艺人可能不完全匹配。请手动插入歌词，或使用“在 YouTube 中核对”并点击正确的视频：MusicFlame 会尝试自动获取歌词。</string>
     <string name="ly_youtube_hint">YouTube 将在应用内打开。点击正确的视频后，MusicFlame 会读取标题并尝试自动查找歌词。如仍找不到，可用“插入”按钮手动添加。</string>
     <string name="ly_verify_youtube">在 YouTube 中核对</string>
-    <string name="pe_paid_desc">带独立引擎、前级放大、预设和歌曲间音量标准化的 10 段均衡器是付费功能。</string>
+    <string name="pe_paid_desc">带独立引擎、前级放大和预设的 10 段均衡器是付费功能。</string>
     <string name="pe_license_hint">已经购买？请在 设置 → 支付 中恢复购买。</string>
     <string name="sg_yt_logged">你喜欢的视频和搜索</string>
     <string name="sg_yt_trends">YouTube 热门与搜索</string>

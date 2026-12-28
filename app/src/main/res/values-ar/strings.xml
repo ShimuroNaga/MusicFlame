@@ -286,7 +286,7 @@
     <string name="settings_desactivado_los_cambios_solo_se_ve">معطّل: تظهر التغييرات داخل التطبيق فقط كما هو الآن</string>
     <string name="settings_temporizador_de_apagado">مؤقت النوم</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">سيتوقف عند انتهاء الأغنية الحالية</string>
-    <string name="settings_pausando_en_02d_02d">الإيقاف بعد %02d:%02d</string>
+    <string name="settings_pausando_en_02d_02d">الإيقاف بعد %1$02d:%2$02d</string>
     <string name="settings_pausa_la_reproduccion_automaticame">يوقف التشغيل تلقائيًا</string>
     <string name="settings_reproduccion">التشغيل</string>
     <string name="settings_reproducir_en_segundo_plano">التشغيل في الخلفية</string>
@@ -315,7 +315,7 @@
     <string name="settings_abrir_consola">فتح وحدة التحكم</string>
     <string name="settings_eq_pro_10_bandas">EQ PRO — 10 نطاقات</string>
     <string name="settings_bloqueado">مقفل</string>
-    <string name="settings_motor_propio_pre_amp_presets_y_nor">محرك خاص ومضخم أولي وإعدادات جاهزة وتوحيد الصوت</string>
+    <string name="settings_motor_propio_pre_amp_presets_y_nor">محرك خاص ومضخم أولي وإعدادات جاهزة</string>
     <string name="settings_funcion_de_pago_toca_para_ver_mas">ميزة مدفوعة — اضغط لمعرفة المزيد</string>
     <string name="settings_abrir">فتح</string>
     <string name="settings_ver">عرض</string>

@@ -286,7 +286,7 @@
     <string name="settings_desactivado_los_cambios_solo_se_ve">बंद: बदलाव सिर्फ़ ऐप के अंदर दिखते हैं, जैसा अभी है</string>
     <string name="settings_temporizador_de_apagado">स्लीप टाइमर</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">मौजूदा गाना खत्म होने पर रुकेगा</string>
-    <string name="settings_pausando_en_02d_02d">%02d:%02d में रुकेगा</string>
+    <string name="settings_pausando_en_02d_02d">%1$02d:%2$02d में रुकेगा</string>
     <string name="settings_pausa_la_reproduccion_automaticame">प्लेबैक अपने-आप रोकता है</string>
     <string name="settings_reproduccion">प्लेबैक</string>
     <string name="settings_reproducir_en_segundo_plano">बैकग्राउंड में चलाएँ</string>
@@ -315,7 +315,7 @@
     <string name="settings_abrir_consola">कंसोल खोलें</string>
     <string name="settings_eq_pro_10_bandas">EQ PRO — 10 बैंड</string>
     <string name="settings_bloqueado">लॉक है</string>
-    <string name="settings_motor_propio_pre_amp_presets_y_nor">अपना इंजन, प्री-एम्प, प्रीसेट और वॉल्यूम बराबरी</string>
+    <string name="settings_motor_propio_pre_amp_presets_y_nor">अपना इंजन, प्री-एम्प और प्रीसेट</string>
     <string name="settings_funcion_de_pago_toca_para_ver_mas">पेड सुविधा — और देखने के लिए टैप करें</string>
     <string name="settings_abrir">खोलें</string>
     <string name="settings_ver">देखें</string>

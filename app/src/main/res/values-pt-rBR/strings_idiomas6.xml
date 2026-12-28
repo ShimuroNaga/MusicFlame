@@ -70,7 +70,8 @@
     <string name="fz_hint">Muda o tamanho de todos os textos do app (menus, títulos, letras). Grátis.</string>
     <string name="fz_small">Pequeno</string>
     <string name="fz_large">Grande</string>
-    <string name="es_style_hint">\"Barras clássicas\" é grátis. Os outros estilos são pagos (Configurações > Pagamentos).</string>
+    <string name="es_style_hint">Os estilos PRO são vendidos em 2 pacotes de $%1$d MXN cada (Configurações &gt; Pagamentos).</string>
+    <string name="es_style_free">Grátis</string>
     <string name="es_style_title">Estilo do equalizador gráfico</string>
     <string name="fn_title">Fonte</string>
     <string name="dt_label">Legenda de exibição (só no app)</string>

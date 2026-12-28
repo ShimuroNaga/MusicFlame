@@ -57,6 +57,6 @@
     <string name="fp_next_moment">Next moment</string>
     <string name="fp_equalizer">Equalizer</string>
     <string name="fp_eq_studio_desc">Presets, 5 bands, bass boost, virtualizer and reverb</string>
-    <string name="fp_eq_pro_desc">Own 10-band engine and volume normalization</string>
+    <string name="fp_eq_pro_desc">Own 10-band engine</string>
     <string name="fp_lyrics">Lyrics</string>
 </resources>

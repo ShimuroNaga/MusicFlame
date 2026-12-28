@@ -57,6 +57,6 @@
     <string name="fp_next_moment">Próximo momento</string>
     <string name="fp_equalizer">Equalizador</string>
     <string name="fp_eq_studio_desc">Presets, 5 bandas, graves, virtualizer e reverb</string>
-    <string name="fp_eq_pro_desc">Motor próprio de 10 bandas e normalização</string>
+    <string name="fp_eq_pro_desc">Motor próprio de 10 bandas</string>
     <string name="fp_lyrics">Letra</string>
 </resources>

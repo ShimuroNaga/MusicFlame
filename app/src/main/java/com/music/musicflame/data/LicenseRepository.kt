@@ -277,7 +277,7 @@ class LicenseRepository(context: Context) {
          * identifica la compra es el código del final del link.
          */
         val KOFI_PRODUCTS: List<KofiProduct> = listOf(
-            KofiProduct("TODO", "https://ko-fi.com/s/1be1b91e12", listOf(ALL_ITEMS_ID), nameRes = R.string.lic_whole_catalog, priceMxn = 80),
+            KofiProduct("TODO", "https://ko-fi.com/s/1be1b91e12", listOf(ALL_ITEMS_ID), nameRes = R.string.lic_whole_catalog, priceMxn = 65),
             KofiProduct(
                 "Pack 1 de ecualizadores", "https://ko-fi.com/s/c213993c41",
                 listOf("eq_style_mirrored_wave", "eq_style_wave", "eq_style_pulse", "eq_style_particles", "eq_style_thin"),
@@ -289,7 +289,7 @@ class LicenseRepository(context: Context) {
                 nameRes = R.string.kofi_prod_eq_pack2, priceMxn = 25
             ),
             KofiProduct("EQ PRO", "https://ko-fi.com/s/e7684d4d2d", listOf("pro_eq_10band"), nameRes = R.string.kofi_prod_pro_eq, priceMxn = 20),
-            KofiProduct("Widget vinilo", "https://ko-fi.com/s/c0e9a4d156", listOf("vinyl_widget"), nameRes = R.string.kofi_prod_vinyl, priceMxn = 10)
+            KofiProduct("Widget vinilo", "https://ko-fi.com/s/c0e9a4d156", listOf("vinyl_widget"), nameRes = R.string.kofi_prod_vinyl, priceMxn = 5)
         )
 
         /** Producto de Ko-fi que vende [catalogId] (el que lo desbloquea), o null si ninguno lo cubre. */

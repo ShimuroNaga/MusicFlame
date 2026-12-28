@@ -286,7 +286,7 @@
     <string name="settings_desactivado_los_cambios_solo_se_ve">已关闭：更改仅在应用内可见，与现在一样</string>
     <string name="settings_temporizador_de_apagado">睡眠定时器</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">当前歌曲结束后暂停</string>
-    <string name="settings_pausando_en_02d_02d">%02d:%02d 后暂停</string>
+    <string name="settings_pausando_en_02d_02d">%1$02d:%2$02d 后暂停</string>
     <string name="settings_pausa_la_reproduccion_automaticame">自动暂停播放</string>
     <string name="settings_reproduccion">播放</string>
     <string name="settings_reproducir_en_segundo_plano">后台播放</string>
@@ -315,7 +315,7 @@
     <string name="settings_abrir_consola">打开控制台</string>
     <string name="settings_eq_pro_10_bandas">EQ PRO — 10 段</string>
     <string name="settings_bloqueado">已锁定</string>
-    <string name="settings_motor_propio_pre_amp_presets_y_nor">自研引擎、前置放大、预设和音量均衡</string>
+    <string name="settings_motor_propio_pre_amp_presets_y_nor">自研引擎、前置放大和预设</string>
     <string name="settings_funcion_de_pago_toca_para_ver_mas">付费功能 — 点按查看详情</string>
     <string name="settings_abrir">打开</string>
     <string name="settings_ver">查看</string>

@@ -21,6 +21,7 @@ import androidx.annotation.LayoutRes
 import androidx.compose.ui.graphics.toArgb
 import com.music.musicflame.R
 import com.music.musicflame.data.LanguageManager
+import com.music.musicflame.data.ProfileLook
 import com.music.musicflame.data.SettingsRepository
 import com.music.musicflame.ui.theme.parseCustomTextColor
 import com.music.musicflame.widget.WidgetColors
@@ -51,6 +52,24 @@ class FriendWidgetProvider : AppWidgetProvider() {
         if (intent.action == ACTION_REFRESH) {
             refresh(context)
             syncAsync(context, force = true)
+        }
+        if (intent.action == ACTION_NEXT) showNext(context)
+    }
+
+    /** Cambia de amigo desde el widget: repinta ya y luego trae la foto y la letra del nuevo. */
+    private fun showNext(context: Context) {
+        val app = context.applicationContext
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                com.music.musicflame.data.runLogged {
+                    FriendsRepository.selectNext(app)
+                    refresh(app)
+                    withTimeoutOrNull(8_000) { if (FriendsRepository.warmCaches(app)) refresh(app) }
+                }
+            } finally {
+                pending.finish()
+            }
         }
     }
 
@@ -84,10 +103,8 @@ class FriendWidgetProvider : AppWidgetProvider() {
         val showMine: Boolean,
         val showStatus: Boolean,
         val showArtist: Boolean,
-        val showPhrase: Boolean,
         val showDays: Boolean,
         val lyricLines: Int,
-        val emojiOnlyRelation: Boolean = false,
         val showRefresh: Boolean = true
     )
 
@@ -112,7 +129,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
         val status: String,
         val title: String,
         val artist: String,
-        val phrase: String,
+        val note: String,
         val days: String,
         val lyrics: List<String>
     ) {
@@ -121,14 +138,18 @@ class FriendWidgetProvider : AppWidgetProvider() {
 
         fun friendAvatar(px: Int): Bitmap = friendBitmaps.getOrPut(px) {
             // Sin amigos todavía: en su lugar va mi icono, para que el widget no se vea vacío.
-            if (friend == null) FriendAvatars.bitmapOfMine(c, px) else FriendAvatars.bitmapOf(c, friend, px)
+            if (friend == null) FriendAvatars.bitmapOfMine(c, px)
+            else FriendAvatars.ringed(FriendAvatars.bitmapOf(c, friend, px), ProfileLook.decode(friend.look).colors)
         }
 
-        fun myAvatar(px: Int): Bitmap = myBitmaps.getOrPut(px) { FriendAvatars.bitmapOfMine(c, px) }
+        fun myAvatar(px: Int): Bitmap = myBitmaps.getOrPut(px) {
+            FriendAvatars.ringed(FriendAvatars.bitmapOfMine(c, px), ProfileLook.load(c).colors)
+        }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.music.musicflame.friends.REFRESH"
+        const val ACTION_NEXT = "com.music.musicflame.friends.NEXT"
         private const val CHANNEL = "friend_now"
         private const val NOTIFICATION_ID = 7301
         private const val STALE_MS = 15 * 60_000L
@@ -138,20 +159,20 @@ class FriendWidgetProvider : AppWidgetProvider() {
          * del tamaño "de papel" de cada celda (1 celda ≈ 40 dp, 2 ≈ 110, 3 ≈ 180, 4 ≈ 250), que cambia según el launcher.
          */
         private val SPECS = listOf(
-            // 1 columna (1x2 en adelante): icono, nombre, canción y la relación en emoji.
-            Spec(40f, 100f, R.layout.widget_friend_narrow, 36, 0, false, false, false, false, false, 0, emojiOnlyRelation = true, showRefresh = false),
+            // 1 columna (1x2 en adelante): mensaje, icono, nombre, canción y la relación.
+            Spec(40f, 100f, R.layout.widget_friend_narrow, 40, 0, false, false, false, false, 0, showRefresh = false),
             // 2x2 (por defecto).
-            Spec(100f, 100f, R.layout.widget_friend, 38, 22, true, true, false, false, false, 0),
+            Spec(100f, 100f, R.layout.widget_friend, 42, 26, true, true, false, false, 0),
             // 2x3: cabe una línea de letra.
-            Spec(100f, 170f, R.layout.widget_friend_tall, 40, 24, true, false, false, false, false, 1),
+            Spec(100f, 170f, R.layout.widget_friend_tall, 44, 28, true, false, false, false, 1),
             // 2x4: letra de 3 líneas y días de amistad.
-            Spec(100f, 240f, R.layout.widget_friend_tall, 40, 24, true, true, false, false, true, 3),
+            Spec(100f, 240f, R.layout.widget_friend_tall, 44, 28, true, true, false, true, 3),
             // 3x2: horizontal, con artista.
-            Spec(170f, 100f, R.layout.widget_friend_wide, 52, 26, true, true, true, false, false, 0),
+            Spec(170f, 100f, R.layout.widget_friend_wide, 52, 28, true, true, true, false, 0),
             // 3x3: letra de 3 líneas.
-            Spec(170f, 170f, R.layout.widget_friend_large, 48, 26, true, true, true, false, false, 3),
-            // 3x4: letra de 5 líneas, frase y días.
-            Spec(170f, 240f, R.layout.widget_friend_large, 48, 26, true, true, true, true, true, 5)
+            Spec(170f, 170f, R.layout.widget_friend_large, 50, 28, true, true, true, false, 3),
+            // 3x4: letra de 5 líneas y días.
+            Spec(170f, 240f, R.layout.widget_friend_large, 50, 28, true, true, true, true, 5)
         )
 
         fun friendsSince(context: Context, since: String, relation: FriendRelation = FriendRelation.FRIEND): String {
@@ -182,7 +203,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
                 song = if (friend.title.isBlank()) c.getString(R.string.friends_nothing)
                 else listOf(friend.title, friend.artist).filter { it.isNotBlank() }.joinToString(" – ")
             }
-            val phrase = friend?.phrase.orEmpty().let { if (it.isBlank()) "" else "“$it”" }
+            val note = friend?.note.orEmpty()
             val days = friend?.let { friendsSince(c, it.since, relation) }.orEmpty()
 
             val open = PendingIntent.getActivity(
@@ -205,7 +226,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     title = if (friend == null) c.getString(R.string.friends_widget_empty)
                     else friend.title.ifBlank { c.getString(R.string.friends_nothing) },
                     artist = friend?.artist.orEmpty(),
-                    phrase = phrase,
+                    note = note,
                     days = days,
                     // Solo lee la caché (la letra se baja en segundo plano al llegar el aviso): aquí no hay red.
                     lyrics = friend?.let { FriendLyrics.lines(c, it, 5) }.orEmpty()
@@ -216,11 +237,16 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 val look = look(c)
+                val next = if (FriendsRepository.friends(c).count { it.accepted } < 2) null else PendingIntent.getBroadcast(
+                    c, 2,
+                    Intent(c, FriendWidgetProvider::class.java).setAction(ACTION_NEXT),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
                 val bySize = LinkedHashMap<SizeF, RemoteViews>()
-                SPECS.forEach { bySize[SizeF(it.widthDp, it.heightDp)] = build(c, it, state, look, open, refreshIntent) }
+                SPECS.forEach { bySize[SizeF(it.widthDp, it.heightDp)] = build(c, it, state, look, open, refreshIntent, next) }
                 manager.updateAppWidget(ids, RemoteViews(bySize))
             }
-            notify(c, friend != null && FriendsRepository.lockNotification(c), header, song, phrase, days, open)
+            notify(c, friend != null && FriendsRepository.lockNotification(c), header, song, note, days, open)
         }
 
         private fun look(c: Context): Look {
@@ -243,8 +269,13 @@ class FriendWidgetProvider : AppWidgetProvider() {
 
         private fun visibility(show: Boolean) = if (show) View.VISIBLE else View.GONE
 
-        private fun build(c: Context, spec: Spec, s: State, look: Look, open: PendingIntent, refresh: PendingIntent): RemoteViews =
+        private fun build(
+            c: Context, spec: Spec, s: State, look: Look, open: PendingIntent, refresh: PendingIntent, next: PendingIntent?
+        ): RemoteViews =
             RemoteViews(c.packageName, spec.layout).apply {
+                // En tamaños bajos la burbuja necesita sitio: se quita la relación y el artista pasa junto al título.
+                val tight = spec.heightDp < 170f && s.note.isNotBlank()
+                val showArtist = spec.showArtist && !tight
                 setImageViewBitmap(R.id.friend_avatar, s.friendAvatar(px(c, spec.avatarDp, 48, 200)))
                 val showMine = spec.showMine && s.friend != null
                 setViewVisibility(R.id.my_avatar_ring, visibility(showMine))
@@ -260,7 +291,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
                 )
 
                 // Si el layout no tiene fila aparte para el artista, va junto al título ("título – artista").
-                if (spec.showArtist) {
+                if (showArtist) {
                     setTextViewText(R.id.friend_song, s.title)
                     setViewVisibility(R.id.friend_artist, visibility(s.artist.isNotBlank() && s.friend != null))
                     setTextViewText(R.id.friend_artist, s.artist)
@@ -271,15 +302,14 @@ class FriendWidgetProvider : AppWidgetProvider() {
                     )
                     setViewVisibility(R.id.friend_artist, View.GONE)
                 }
+                setInt(R.id.friend_song, "setMaxLines", if (tight) 1 else 2)
 
-                setViewVisibility(R.id.friend_relation, visibility(s.friend != null))
-                setTextViewText(
-                    R.id.friend_relation,
-                    if (spec.emojiOnlyRelation) s.relation.emoji else "${s.relation.emoji} ${c.getString(s.relation.label)}"
-                )
+                setViewVisibility(R.id.friend_relation, visibility(s.friend != null && !tight))
+                setTextViewText(R.id.friend_relation, c.getString(s.relation.label))
 
-                setViewVisibility(R.id.friend_phrase, visibility(spec.showPhrase && s.phrase.isNotBlank()))
-                setTextViewText(R.id.friend_phrase, s.phrase)
+                setViewVisibility(R.id.friend_phrase, visibility(s.note.isNotBlank()))
+                setTextViewText(R.id.friend_phrase, s.note)
+                setColorStateList(R.id.friend_phrase, "setBackgroundTintList", ColorStateList.valueOf(look.lyricsBox))
                 setViewVisibility(R.id.friend_days, visibility(spec.showDays && s.days.isNotBlank()))
                 setTextViewText(R.id.friend_days, s.days)
 
@@ -296,19 +326,24 @@ class FriendWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.friend_name, look.text)
                 setTextColor(R.id.friend_song, look.text)
                 setTextColor(R.id.friend_artist, look.soft)
-                setTextColor(R.id.friend_phrase, look.soft)
+                setTextColor(R.id.friend_phrase, look.text)
                 setTextColor(R.id.friend_days, look.soft)
                 setTextColor(R.id.friend_lyrics, look.text)
                 setColorStateList(R.id.friend_lyrics, "setBackgroundTintList", ColorStateList.valueOf(look.lyricsBox))
                 setTextColor(R.id.friend_refresh, look.accent)
+                setTextColor(R.id.friend_next, look.accent)
+                setViewVisibility(R.id.friend_next, visibility(next != null))
+                setOnClickPendingIntent(R.id.friend_next, next ?: open)
 
                 setViewVisibility(R.id.friend_refresh, visibility(spec.showRefresh))
                 setOnClickPendingIntent(R.id.friend_root, open)
                 setOnClickPendingIntent(R.id.friend_refresh, refresh)
+                // Tocar el icono del amigo también cambia (en 1 columna no cabe el botón).
+                setOnClickPendingIntent(R.id.friend_avatar, next ?: open)
             }
 
         private fun notify(
-            c: Context, show: Boolean, header: String, song: String, phrase: String, days: String, open: PendingIntent
+            c: Context, show: Boolean, header: String, song: String, note: String, days: String, open: PendingIntent
         ) {
             val manager = c.getSystemService(NotificationManager::class.java)
             val allowed = android.os.Build.VERSION.SDK_INT < 33 ||
@@ -320,7 +355,7 @@ class FriendWidgetProvider : AppWidgetProvider() {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, c.getString(R.string.friends_title), NotificationManager.IMPORTANCE_LOW)
             )
-            val extra = listOf(phrase, days).filter { it.isNotBlank() }.joinToString(" · ")
+            val extra = listOf(note, days).filter { it.isNotBlank() }.joinToString(" · ")
             manager.notify(
                 NOTIFICATION_ID,
                 Notification.Builder(c, CHANNEL)

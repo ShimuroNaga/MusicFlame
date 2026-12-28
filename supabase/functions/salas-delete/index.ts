@@ -1,6 +1,6 @@
 // Borra archivos del bucket "salas".
 //   - { id_token, room_code }              -> borra TODA la carpeta de la sala (solo anfitrión).
-//   - { id_token, room_code, path }        -> borra UN archivo (anfitrión; o cualquiera con token
+//   - { id_token, room_code, path }        -> borra UN archivo (anfitrión o propietario; o cualquiera con token
 //                                             válido si la sala ya no existe en Firebase, para limpiar
 //                                             huérfanos de sesiones anteriores: exige conocer el UUID).
 //
@@ -8,7 +8,7 @@
 //   supabase secrets set FIREBASE_PROJECT_ID=musicflame-x-789
 //   supabase functions deploy salas-delete --no-verify-jwt
 
-import { admin, BUCKET, ROOM_RE, UUID_FILE_RE, hostStatus, json, listRoomObjects, readBody, str, verifyFirebaseToken } from "../_shared/salas.ts";
+import { admin, BUCKET, ROOM_RE, UUID_FILE_RE, hostStatus, isOwner, json, listRoomObjects, readBody, str, verifyFirebaseToken } from "../_shared/salas.ts";
 
 Deno.serve(async (req) => {
   const body = await readBody(req);
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     if (path) {
       const file = path.startsWith(room + "/") ? path.slice(room.length + 1) : "";
       if (path.includes("..") || !UUID_FILE_RE.test(file)) return json({ error: "bad_request" }, 400);
-      if (status !== true && status !== "gone") return json({ error: "forbidden" }, 403);
+      if (status !== true && status !== "gone" && !(await isOwner(room, uid, idToken))) return json({ error: "forbidden" }, 403);
       const { error } = await admin.storage.from(BUCKET).remove([path]);
       if (error) return json({ error: "storage" }, 502);
       return json({ deleted: 1 });

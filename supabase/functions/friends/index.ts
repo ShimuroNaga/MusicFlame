@@ -21,6 +21,8 @@ const cleanLook = (v: unknown): string => {
     return "";
   }
 };
+// Mensaje personal: note_a es lo que "a" le escribe a "b", y note_b al revés.
+const noteBy = (l: Row, author: string): string => (l.a === author ? l.note_a : l.note_b) ?? "";
 const pair = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
 
 // ---------- FCM HTTP v1 ----------
@@ -111,7 +113,8 @@ async function state(uid: string) {
   for (const l of await links(uid)) {
     const u = await getUser(other(l, uid));
     if (!u) continue;
-    const base = l.accepted ? { ...visible(u), avatar_icon: u.avatar_kind === "icon" ? (u.avatar_icon ?? "") : "" } : { uid: u.uid, name: u.name };
+    const base = l.accepted
+      ? { ...visible(u), avatar_icon: u.avatar_kind === "icon" ? (u.avatar_icon ?? "") : "", note: noteBy(l, u.uid), my_note: noteBy(l, uid) } : { uid: u.uid, name: u.name };
     friends.push({ ...base, accepted: l.accepted, incoming: !l.accepted && l.requester !== uid, since: l.since });
   }
   return { code: me?.code ?? "", friends };
@@ -127,6 +130,7 @@ async function notifyFriends(me: Row, mine: Row[]) {
       name: v.name,
       phrase: v.phrase,
       look: v.look,
+      note: noteBy(l, me.uid),
       title: v.title,
       artist: v.artist,
       playing: String(v.playing),
@@ -245,6 +249,19 @@ Deno.serve(async (req) => {
         }
         await admin.from("friendships").update({ since }).match(where);
       }
+      await refresh(friend);
+      return json(await state(uid));
+    }
+
+    if (action === "note") {
+      const friend = clean(body.friend, 128);
+      const link = (await links(uid)).find((l) => other(l, uid) === friend);
+      if (!link || !link.accepted) return json({ error: "not_found" }, 404);
+      const note = clean(body.note, 60);
+      const { error } = await admin.from("friendships")
+        .update(link.a === uid ? { note_a: note } : { note_b: note })
+        .match({ a: link.a, b: link.b });
+      if (error) throw error;
       await refresh(friend);
       return json(await state(uid));
     }

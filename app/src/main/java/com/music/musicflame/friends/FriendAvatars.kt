@@ -7,7 +7,9 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import android.util.Base64
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.music.musicflame.api.AppHttp
@@ -126,6 +128,25 @@ object FriendAvatars {
         val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
         canvas.drawCircle(px / 2f, px / 2f, px / 2f, paint)
+        return out
+    }
+
+    /** El icono con el anillo de colores alrededor, igual que en la app. Sin colores, el icono tal cual. */
+    fun ringed(avatar: Bitmap, colors: List<Int>): Bitmap {
+        if (colors.isEmpty()) return avatar
+        val size = avatar.width.toFloat()
+        val stroke = size * 0.08f
+        val inset = stroke + size * 0.04f
+        val out = Bitmap.createBitmap(avatar.width, avatar.width, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            // Se repite el primero al final para que no haya corte donde cierra el círculo.
+            shader = SweepGradient(size / 2f, size / 2f, (colors + colors.first()).toIntArray(), null)
+        }
+        canvas.drawCircle(size / 2f, size / 2f, (size - stroke) / 2f, ring)
+        canvas.drawBitmap(avatar, null, RectF(inset, inset, size - inset, size - inset), Paint(Paint.FILTER_BITMAP_FLAG))
         return out
     }
 

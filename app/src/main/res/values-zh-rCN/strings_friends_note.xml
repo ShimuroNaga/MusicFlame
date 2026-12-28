@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_next">下一位好友</string>
+    <string name="friends_msg_label">仅发给 %1$s 的消息</string>
+    <string name="friends_msg_save">保存消息</string>
+</resources>

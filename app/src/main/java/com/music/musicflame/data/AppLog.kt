@@ -211,10 +211,12 @@ object AppLog {
         }
     }
 
-    /** Falta de conexión atrapada: es esperada sin internet y no es un error de la app. */
-    private fun isNoNetwork(e: Throwable): Boolean =
+    /** Sin conexión, conexión cortada o que tardó demasiado: es cosa de la red, no un error de la app. */
+    fun isNoNetwork(e: Throwable): Boolean =
         generateSequence(e) { it.cause }.take(6).any {
-            it is java.net.UnknownHostException || it is java.net.ConnectException ||
+            it is java.net.UnknownHostException || it is java.net.SocketException ||
+                it is java.io.InterruptedIOException || // incluye SocketTimeoutException
+                (it is java.io.IOException && it.message == "NetworkError") || // GoogleAuthUtil sin red
                 it is com.google.firebase.FirebaseNetworkException
         }
 

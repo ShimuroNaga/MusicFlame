@@ -59,7 +59,8 @@ class FriendsActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var version by remember { mutableIntStateOf(0) }
         var busy by remember { mutableStateOf(false) }
-        var phrase by remember { mutableStateOf(FriendsRepository.phrase(context)) }
+        // Borradores por amigo: viven fuera de la lista para no perderse si llega un aviso mientras escribes.
+        val drafts = remember { mutableStateMapOf<String, String>() }
         var code by remember { mutableStateOf("") }
 
         fun launchTask(block: suspend () -> Unit) {
@@ -102,7 +103,9 @@ class FriendsActivity : ComponentActivity() {
             onRefresh = { launchTask { FriendsRepository.sync(context) } },
             modifier = Modifier.fillMaxSize().safeDrawingPadding()
         ) {
-        key(version) {
+            // Leer version redibuja sin recrear los campos (así el teclado no se cierra).
+            @Suppress("UNUSED_VARIABLE") val redraw = version
+            val myCode = FriendsRepository.code(context)
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -112,20 +115,11 @@ class FriendsActivity : ComponentActivity() {
 
                 Text(stringResource(R.string.friends_my_code))
                 SelectionContainer {
-                    Text(FriendsRepository.code(context).ifBlank { "…" }, style = MaterialTheme.typography.headlineMedium)
-                }
-                OutlinedTextField(
-                    value = phrase,
-                    onValueChange = { phrase = it.take(80) },
-                    label = { Text(stringResource(R.string.friends_phrase)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(onClick = { launchTask { FriendsRepository.sync(context, phrase = phrase) } }) {
-                    Text(stringResource(R.string.friends_save_phrase))
+                    Text(myCode.ifBlank { "…" }, style = MaterialTheme.typography.headlineMedium)
                 }
                 // Mismo interruptor que Ajustes > Cuenta: cambia al instante y, sin internet, se aplica al volver la conexión.
                 SwitchRow(stringResource(R.string.friends_share), FriendsRepository.sharing(context)) { on ->
-                    FriendsRepository.setOnline(context, on, phrase)
+                    FriendsRepository.setOnline(context, on)
                     version++
                 }
                 SwitchRow(stringResource(R.string.friends_lock), FriendsRepository.lockNotification(context)) { on ->
@@ -137,7 +131,7 @@ class FriendsActivity : ComponentActivity() {
                     }
                 }
 
-                AvatarPicker(onPick = { kind ->
+                AvatarPicker(FriendsRepository.avatarPref(context), onPick = { kind ->
                     FriendsRepository.setAvatarPref(context, kind)
                     // Al sincronizar se publica el icono nuevo y los amigos reciben el aviso.
                     launchTask { FriendsRepository.sync(context) }
@@ -156,7 +150,15 @@ class FriendsActivity : ComponentActivity() {
                 }
 
                 FriendsRepository.friends(context).forEach { friend ->
-                    FriendCard(friend, onRun = { launchTask(it) })
+                    key(friend.uid) {
+                        FriendCard(
+                            friend,
+                            relation = FriendsRepository.relation(context, friend.uid),
+                            draft = drafts[friend.uid] ?: friend.myNote,
+                            onDraft = { drafts[friend.uid] = it },
+                            onRun = { launchTask(it) }
+                        )
+                    }
                 }
 
                 TextButton(onClick = { launchTask { FriendsRepository.deleteMyData(context); finish() } }) {
@@ -164,15 +166,13 @@ class FriendsActivity : ComponentActivity() {
                 }
             }
         }
-        }
     }
 
     /** Qué icono te representa en el widget de tus amigos (y en el tuyo): foto de Google, icono de En compañía o Blobatar. */
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun AvatarPicker(onPick: (String) -> Unit) {
+    private fun AvatarPicker(current: String, onPick: (String) -> Unit) {
         val context = this
-        val current = FriendsRepository.avatarPref(context)
         // Es el mismo bitmap que se pinta en el widget, así la vista previa no puede mentir.
         val preview = remember(current) { FriendAvatars.bitmapOfMine(context, 144).asImageBitmap() }
         val options = listOf(
@@ -209,14 +209,19 @@ class FriendsActivity : ComponentActivity() {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun FriendCard(friend: Friend, onRun: (suspend () -> Unit) -> Unit) {
+    private fun FriendCard(
+        friend: Friend,
+        relation: FriendRelation,
+        draft: String,
+        onDraft: (String) -> Unit,
+        onRun: (suspend () -> Unit) -> Unit
+    ) {
         val context = this
-        val relation = FriendsRepository.relation(context, friend.uid)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 val look = remember(friend.look) { ProfileLook.decode(friend.look) }
-                // La nota del anillo; si no puso, su frase de siempre.
-                if (friend.accepted) NoteBubble(look.note.ifBlank { friend.phrase }, maxWidth = 240.dp)
+                // Lo que ese amigo me escribió solo a mí.
+                if (friend.accepted) NoteBubble(friend.note, maxWidth = 240.dp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val icon = remember(friend.avatarKind, friend.avatarUrl, friend.avatarSeed, friend.avatarRev, friend.name) {
                         FriendAvatars.bitmapOf(context, friend, 120).asImageBitmap()
@@ -254,10 +259,21 @@ class FriendsActivity : ComponentActivity() {
                             FilterChip(
                                 selected = relation == option,
                                 onClick = { onRun { FriendsRepository.setRelation(context, friend.uid, option) } },
-                                label = { Text("${option.emoji} ${stringResource(option.label)}") }
+                                label = { Text(stringResource(option.label)) }
                             )
                         }
                     }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { onDraft(ProfileLook.clip(it, ProfileLook.MAX_NOTE)) },
+                        label = { Text(stringResource(R.string.friends_msg_label, friend.name)) },
+                        supportingText = { Text("${draft.length}/${ProfileLook.MAX_NOTE}") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        enabled = draft.trim() != friend.myNote,
+                        onClick = { onRun { FriendsRepository.setNote(context, friend.uid, draft) } }
+                    ) { Text(stringResource(R.string.friends_msg_save)) }
                     Row {
                         TextButton(onClick = {
                             FriendsRepository.select(context, friend.uid)

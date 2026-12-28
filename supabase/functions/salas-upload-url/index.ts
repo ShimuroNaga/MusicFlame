@@ -1,4 +1,4 @@
-// Entrega una URL de subida firmada para el bucket "salas". Solo el ANFITRIÓN de la sala.
+// Entrega una URL de subida firmada para el bucket "salas". El anfitrión o un propietario de la sala.
 //
 // Entrada:  POST { id_token, room_code, ext }
 // Salida:   { path, signed_url, token }  (el cliente hace PUT del archivo a signed_url)
@@ -10,7 +10,7 @@
 // (--no-verify-jwt porque la seguridad la da el ID token de Firebase, no el JWT de Supabase)
 
 import {
-  admin, BUCKET, EXT_ALLOWED, ROOM_RE, hostStatus, json, listRoomObjects, readBody, str, verifyFirebaseToken,
+  admin, BUCKET, EXT_ALLOWED, ROOM_RE, hostStatus, isOwner, json, listRoomObjects, readBody, str, verifyFirebaseToken,
 } from "../_shared/salas.ts";
 
 const MAX_FILES_PER_ROOM = 30;
@@ -27,7 +27,8 @@ Deno.serve(async (req) => {
   const uid = await verifyFirebaseToken(idToken);
   if (!uid) return json({ error: "invalid_token" }, 401);
 
-  if ((await hostStatus(room, uid, idToken)) !== true) return json({ error: "forbidden" }, 403);
+  const host = await hostStatus(room, uid, idToken);
+  if (host === "gone" || (!host && !(await isOwner(room, uid, idToken)))) return json({ error: "forbidden" }, 403);
 
   try {
     const existing = await listRoomObjects(room);

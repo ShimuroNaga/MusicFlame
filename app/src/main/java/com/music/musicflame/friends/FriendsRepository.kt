@@ -54,7 +54,11 @@ data class Friend(
     /** Posición de la canción (ms) en el instante [ts], para estimar la línea de la letra. */
     val posMs: Long = 0L,
     /** Anillo y nota (texto de ProfileLook). */
-    val look: String = ""
+    val look: String = "",
+    /** Mensaje que ese amigo escribió solo para mí. */
+    val note: String = "",
+    /** Mensaje que yo escribí solo para ese amigo. */
+    val myNote: String = ""
 )
 
 class FriendsException(val code: String) : IOException(code)
@@ -70,7 +74,6 @@ object FriendsRepository {
 
     fun isEnrolled(c: Context) = prefs(c).getBoolean("enrolled", false)
     fun code(c: Context) = prefs(c).getString("code", "").orEmpty()
-    fun phrase(c: Context) = prefs(c).getString("phrase", "").orEmpty()
     fun sharing(c: Context) = prefs(c).getBoolean("sharing", false)
     fun lockNotification(c: Context) = prefs(c).getBoolean("lock_notification", false)
     fun selectedUid(c: Context) = prefs(c).getString("selected", "").orEmpty()
@@ -104,9 +107,9 @@ object FriendsRepository {
         return { p.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    /** Cambia mi estado ya mismo (sin esperar red). [phrase] es la frase que se publica junto con el cambio. */
+    /** Cambia mi estado ya mismo (sin esperar red). */
     @Synchronized
-    fun setOnline(c: Context, on: Boolean, phrase: String = phrase(c)) {
+    fun setOnline(c: Context, on: Boolean) {
         val app = c.applicationContext
         val p = prefs(app)
         p.edit()
@@ -123,16 +126,16 @@ object FriendsRepository {
         } else {
             clearPendingNow(app)
         }
-        scope.launch { pushPending(app, phrase) }
+        scope.launch { pushPending(app) }
     }
 
     /** Intenta ya; sin internet o si falla, WorkManager lo envía al volver la conexión (sin gastar batería esperando). */
-    private suspend fun pushPending(app: Context, phrase: String) {
+    private suspend fun pushPending(app: Context) {
         if (!hasNetwork(app)) {
             enqueueFlush(app)
             return
         }
-        val error = com.music.musicflame.data.runLogged { flush(app, phrase) }.exceptionOrNull() ?: return
+        val error = com.music.musicflame.data.runLogged { flush(app) }.exceptionOrNull() ?: return
         if (error is CancellationException) throw error
         if (PresenceLogic.isRetryable((error as? FriendsException)?.code)) {
             enqueueFlush(app)
@@ -142,9 +145,9 @@ object FriendsRepository {
     }
 
     /** Lleva al servidor lo pendiente: mi estado y, si estoy En línea, lo que suena. Lanza si falla (lo usa el Worker). */
-    suspend fun flush(c: Context, phrase: String = phrase(c)) {
+    suspend fun flush(c: Context) {
         val app = c.applicationContext
-        if (presencePending(app)) sync(app, phrase, sharing(app))
+        if (presencePending(app)) sync(app, sharing(app))
         sendPendingNow(app)
     }
 
@@ -277,7 +280,9 @@ object FriendsRepository {
         avatarIcon = o.optString("avatar_icon"),
         avatarRev = o.optLong("avatar_rev"),
         posMs = o.optLong("pos"),
-        look = o.optString("look")
+        look = o.optString("look"),
+        note = o.optString("note"),
+        myNote = o.optString("my_note")
     )
 
     private suspend fun user(): com.google.firebase.auth.FirebaseUser {
@@ -359,7 +364,7 @@ object FriendsRepository {
     }
 
     /** Registra/actualiza mi perfil y baja la lista de amigos. */
-    suspend fun sync(c: Context, phrase: String = phrase(c), sharing: Boolean = sharing(c)) {
+    suspend fun sync(c: Context, sharing: Boolean = sharing(c)) {
         // Versión del estado En línea al empezar: si cambia mientras sincronizo, esta respuesta ya quedó vieja.
         val presenceRev = prefs(c).getLong("presence_rev", 0L)
         val name = SettingsStore.get(c).getString("user_display_name", "")?.trim().orEmpty()
@@ -369,14 +374,14 @@ object FriendsRepository {
         val state = call(
             c, "sync",
             mapOf(
-                "name" to name, "phrase" to phrase, "sharing" to sharing.toString(), "fcm_token" to token,
+                "name" to name, "sharing" to sharing.toString(), "fcm_token" to token,
                 "avatar_kind" to avatar.kind, "avatar_url" to avatar.url,
                 "avatar_icon" to avatar.icon, "avatar_seed" to avatar.seed,
                 "look" to com.music.musicflame.data.ProfileLook.load(c).encode()
             )
         )
         val p = prefs(c)
-        val saved = p.edit().putBoolean("enrolled", true).putString("phrase", phrase).putLong("last_sync_at", System.currentTimeMillis())
+        val saved = p.edit().putBoolean("enrolled", true).remove("phrase").putLong("last_sync_at", System.currentTimeMillis())
         if (p.getLong("presence_rev", 0L) == presenceRev) saved.putBoolean("sharing", sharing).putBoolean("presence_pending", false)
         saved.apply()
         lastSent = ""
@@ -395,6 +400,18 @@ object FriendsRepository {
     suspend fun remove(c: Context, uid: String) = save(c, call(c, "remove", mapOf("friend" to uid)))
     suspend fun setSince(c: Context, uid: String, date: String) =
         save(c, call(c, "since", mapOf("friend" to uid, "since" to date)))
+
+    /** Guarda el mensaje que solo verá ese amigo ("" lo borra). */
+    suspend fun setNote(c: Context, uid: String, note: String) =
+        save(c, call(c, "note", mapOf("friend" to uid, "note" to note.trim())))
+
+    /** Pasa el widget al siguiente amigo aceptado. */
+    fun selectNext(c: Context) {
+        val accepted = friends(c).filter { it.accepted }
+        if (accepted.size < 2) return
+        val next = accepted[(accepted.indexOfFirst { it.uid == shownFriend(c)?.uid } + 1) % accepted.size]
+        prefs(c).edit().putString("selected", next.uid).apply()
+    }
 
     suspend fun deleteMyData(c: Context) {
         if (!isEnrolled(c)) return
@@ -416,10 +433,11 @@ object FriendsRepository {
             val o = array.getJSONObject(i)
             if (o.optString("uid") != uid) continue
             if ((data["ts"]?.toLongOrNull() ?: 0L) < o.optLong("ts")) return
-            listOf("name", "phrase", "title", "artist", "since").forEach { key -> o.put(key, data[key].orEmpty()) }
+            listOf("name", "title", "artist", "since").forEach { key -> o.put(key, data[key].orEmpty()) }
             o.put("playing", data["playing"] == "true").put("ts", data["ts"]?.toLongOrNull() ?: 0L).put("accepted", true)
             o.put("pos", data["pos"]?.toLongOrNull() ?: 0L)
             data["look"]?.let { o.put("look", it) }
+            data["note"]?.let { o.put("note", it) }
             // Icono: el aviso trae el tipo, la foto de Google y la semilla del Blobatar, pero no el icono de En compañía
             // (no cabe en un push). Si ese cambió, se baja con una sincronización.
             val rev = data["avatar_rev"]?.toLongOrNull()

@@ -138,6 +138,12 @@ export async function isMember(room: string, uid: string, idToken: string): Prom
   return m !== undefined && m !== null && m !== false;
 }
 
+/** true si el anfitrión lo nombró propietario de la sala (puede tomar el control y compartir canciones). */
+export async function isOwner(room: string, uid: string, idToken: string): Promise<boolean> {
+  const o = await rtdbGet(`rooms/${room}/owners/${uid}`, idToken);
+  return o !== undefined && o !== null;
+}
+
 /** Valida y extrae el id_token y room_code comunes a todas las funciones. */
 export function str(v: unknown, max: number): string {
   return typeof v === "string" && v.length <= max ? v : "";

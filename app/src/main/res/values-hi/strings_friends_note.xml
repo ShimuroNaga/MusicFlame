@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_next">अगला दोस्त</string>
+    <string name="friends_msg_label">सिर्फ़ %1$s के लिए संदेश</string>
+    <string name="friends_msg_save">संदेश सहेजें</string>
+</resources>

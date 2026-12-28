@@ -224,7 +224,7 @@ fun YoutubeScreen(
             return true
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
+            if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
             if (e is YoutubeAccountFeed.NotLoggedInException) {
                 loggedIn = false
                 feed = emptyList()
@@ -574,7 +574,7 @@ fun YoutubeScreen(
                                         feedContinuation = page.continuation
                                     } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                                         if (e is kotlinx.coroutines.CancellationException) throw e
-                                        com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_more"), e)
+                                        if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_more"), e)
                                         feedContinuation = null
                                     } finally {
                                         feedLoading = false

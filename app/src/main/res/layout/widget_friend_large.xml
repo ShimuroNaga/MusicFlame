@@ -9,6 +9,21 @@
     android:gravity="top"
     android:orientation="vertical"
     android:padding="10dp">
+    <TextView
+        android:id="@+id/friend_phrase"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="3dp"
+        android:background="@drawable/bg_widget_lyrics"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:paddingStart="8dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="3dp"
+        android:textColor="@android:color/system_neutral1_50"
+        android:textSize="12sp"
+        android:visibility="gone" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -77,13 +92,23 @@
                         android:visibility="gone" />
         </LinearLayout>
         <TextView
+                    android:id="@+id/friend_next"
+                    android:layout_width="40dp"
+                    android:layout_height="44dp"
+                    android:text="⇄"
+            android:contentDescription="@string/friends_next"
+            android:visibility="gone"
+                    android:textColor="@android:color/system_accent1_200"
+                    android:gravity="center"
+                    android:textSize="22sp" />
+        <TextView
                     android:id="@+id/friend_refresh"
-                    android:layout_width="44dp"
+                    android:layout_width="40dp"
                     android:layout_height="44dp"
                     android:text="↻"
                     android:textColor="@android:color/system_accent1_200"
                     android:gravity="center"
-                    android:textSize="30sp" />
+                    android:textSize="26sp" />
     </LinearLayout>
     <TextView
                 android:id="@+id/friend_song"
@@ -104,17 +129,6 @@
                 android:maxLines="1"
                 android:textColor="@android:color/system_neutral1_200"
                 android:textSize="12sp" />
-    <TextView
-                android:id="@+id/friend_phrase"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@android:color/system_neutral1_200"
-                android:textSize="12sp"
-                android:textStyle="italic"
-                android:visibility="gone" />
     <TextView
                 android:id="@+id/friend_days"
                 android:layout_width="match_parent"

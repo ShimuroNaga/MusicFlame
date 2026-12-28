@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_next">Siguiente amigo</string>
+    <string name="friends_msg_label">Mensaje solo para %1$s</string>
+    <string name="friends_msg_save">Guardar mensaje</string>
+</resources>

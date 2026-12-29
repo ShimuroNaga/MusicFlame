@@ -8,9 +8,6 @@ import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.MediaStore
-import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.images.ArtworkFactory
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -25,8 +22,7 @@ import java.io.File
  * acceso de escritura a esos archivos con MediaStore.createWriteRequest (diálogo del sistema, ver
  * [writeRequest]); el archivo se edita en una copia temporal y se vuelve a escribir por su Uri.
  *
- * IMPORTANTE — no corrompe el audio: usamos JAudioTagger (fork de Kaned1as
- * para Android), que solo reescribe el bloque de metadatos propio de cada
+ * IMPORTANTE — no corrompe el audio: usamos TagLib, que solo reescribe el bloque de metadatos propio de cada
  * contenedor y deja los datos de audio intactos, sin re-codificar nada.
  *
  * FORMATOS SOPORTADOS: mp3, flac, ogg, wav, m4a, wma, aiff, dsf y opus (todos
@@ -80,7 +76,7 @@ object RealTagWriter {
         val workDir = File(context.cacheDir, "tagwork").apply { mkdirs() }
         val stamp = System.nanoTime()
         val original = File(workDir, "orig_$stamp.$ext") // copia intacta (respaldo inmediato por si falla)
-        val edited = File(workDir, "edit_$stamp.$ext")   // la que se etiqueta (JAudioTagger necesita la extensión)
+        val edited = File(workDir, "edit_$stamp.$ext")   // la que se etiqueta (conserva la extensión)
         var startedWriting = false
         return try {
             val resolver = context.contentResolver
@@ -90,25 +86,12 @@ object RealTagWriter {
             backupOriginalIfNeeded(context, original, path.substringAfterLast('/'))
             original.copyTo(edited, overwrite = true)
 
-            val audioFile = AudioFileIO.read(edited)
-            val tag = audioFile.tagOrCreateAndSetDefault
-
-            title?.let { tag.setField(FieldKey.TITLE, it) }
-            artist?.let { tag.setField(FieldKey.ARTIST, it) }
-            album?.let { tag.setField(FieldKey.ALBUM, it) }
-
-            coverUri?.let { cover ->
-                val jpegBytes = uriToJpegBytes(context, cover)
-                if (jpegBytes != null) {
-                    val artwork = ArtworkFactory.getNew()
-                    artwork.binaryData = jpegBytes
-                    artwork.mimeType = "image/jpeg"
-                    try { tag.deleteArtworkField() } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); /* puede no haber ninguna */ }
-                    tag.setField(artwork)
-                }
+            val changes = buildMap<String, String?> {
+                title?.let { put("TITLE", it) }
+                artist?.let { put("ARTIST", it) }
+                album?.let { put("ALBUM", it) }
             }
-
-            audioFile.commit()
+            TagEditor.write(edited, changes, cover = coverUri?.let { uriToJpegBytes(context, it) })
             if (edited.length() == 0L) return false
 
             startedWriting = true

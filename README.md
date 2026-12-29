@@ -134,7 +134,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 ## 🛠️ Tecnología
 
-Kotlin · Jetpack Compose · Material 3 · Media3 (ExoPlayer) · Room · DataStore · WorkManager · Coil · OkHttp / Retrofit · Firebase (Realtime Database, Auth) · Google Sign-In · ONNX Runtime · LiteRT-LM · JAudioTagger · ZXing.
+Kotlin · Jetpack Compose · Material 3 · Media3 (ExoPlayer) · Room · DataStore · WorkManager · Coil · OkHttp / Retrofit · Firebase (Realtime Database, Auth) · Google Sign-In · ONNX Runtime · LiteRT-LM · TagLib · ZXing.
 
 La lista completa con sus licencias está dentro de la app, en **Ajustes → Licencias de terceros**.
 

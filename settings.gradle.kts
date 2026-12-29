@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Necesario para com.github.Adonai:jaudiotagger (RealTagWriter)
+        // JitPack
         maven { url = uri("https://jitpack.io") }
     }
 }

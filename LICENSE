@@ -92,8 +92,8 @@ Third-party libraries, fonts, models and assets used by the Work remain
 under their own respective licenses, which this license does not change
 and which are listed in the app under Settings > Third-party licenses.
 In particular:
-  - JAudioTagger is distributed under the LGPL; its use is described in
-    the app's third-party licenses screen.
+  - TagLib is used under the MPL 1.1, through the Android wrapper by Kyant0
+    (Apache-2.0). LAME is distributed under the GNU LGPL.
   - The Blobatar port in app/src/main/java/com/music/musicflame/ui/blobatar
     is used under the MIT license included in LICENSE.blobatar.
   - Fonts, the on-device language model downloaded by the app and the ONNX
@@ -101,6 +101,13 @@ In particular:
   - Firebase, Google Sign-In, Google APIs, YouTube, Groq, Ko-fi, PayPal and
     Supabase are used under the terms of service of their providers.
 Nothing in this license restricts rights you hold under those licenses.
+
+  LGPL library. LAME (built as libmfmp3.so) is distributed
+  under the GNU LGPL. Notwithstanding Section 4, and only as far as the LGPL
+  requires, you may modify the Work for your own use, including replacing
+  this library with a modified version, and reverse engineer it to debug
+  such modifications. This does not allow you to distribute the Work or any
+  modified version of it.
 
 8. CONTRIBUTIONS AND FEEDBACK
 If you send suggestions, bug reports, translations or code (for example
@@ -236,8 +243,8 @@ de cumplir las leyes y los términos de terceros que le apliquen.
 Las librerías, fuentes, modelos y recursos de terceros que usa la Obra
 conservan sus propias licencias, que esta licencia no modifica y que se
 listan en la app en Ajustes > Licencias de terceros. En particular:
-  - JAudioTagger se distribuye bajo la LGPL; su uso se describe en la
-    pantalla de licencias de terceros de la app.
+  - TagLib se usa bajo la MPL 1.1, mediante el envoltorio para Android de
+    Kyant0 (Apache-2.0). LAME se distribuye bajo la GNU LGPL.
   - El port de Blobatar de app/src/main/java/com/music/musicflame/ui/blobatar
     se usa bajo la licencia MIT incluida en LICENSE.blobatar.
   - Las fuentes, el modelo de lenguaje local que descarga la app y los
@@ -247,6 +254,14 @@ listan en la app en Ajustes > Licencias de terceros. En particular:
     PayPal y Supabase se usan bajo los términos de servicio de sus
     proveedores.
 Nada en esta licencia restringe los derechos que tengas bajo esas licencias.
+
+  Librería LGPL. LAME (compilado como libmfmp3.so) se
+  distribuye bajo la GNU LGPL. No obstante lo dispuesto en la Sección 4, y
+  solo en la medida en que la LGPL lo exija, puedes modificar la Obra para tu
+  uso propio, incluida la sustitución de esta librería por una
+  versión modificada, y aplicarle ingeniería inversa para depurar esas
+  modificaciones. Esto no te autoriza a distribuir la Obra ni ninguna versión
+  modificada de ella.
 
 8. CONTRIBUCIONES Y COMENTARIOS
 Si envías sugerencias, reportes de errores, traducciones o código (por

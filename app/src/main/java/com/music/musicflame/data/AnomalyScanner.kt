@@ -22,7 +22,7 @@ import kotlin.coroutines.coroutineContext
  * SIEMPRE se dispara a mano desde el botón "Buscar anomalías" de
  * AnomalyScanDialog — nunca solo, nunca en segundo plano — y corre entero en
  * Dispatchers.IO porque decodificar carátulas embebidas y leer tags con
- * jaudiotagger es trabajo de disco (mismo patrón que SongLibraryHolder.refresh).
+ * TagLib es trabajo de disco (mismo patrón que SongLibraryHolder.refresh).
  *
  * Reaprovecha AnomalyRepository: si el archivo de una canción no cambió de
  * tamaño/fecha de modificación NI de título/artista efectivos desde el
@@ -125,7 +125,7 @@ object AnomalyScanner {
     private fun detectFileLevelAnomalies(song: Song, file: File, fileExists: Boolean): Set<AnomalyType> {
         val types = mutableSetOf<AnomalyType>()
 
-        // 3. Formato no soportado por el tagger actual (jaudiotagger) — ej. .aac crudo.
+        // 3. Formato no soportado por el tagger actual (TagLib) — ej. .aac crudo.
         // Reutiliza la misma lista que ya usa RealTagWriter para escribir tags reales.
         if (!RealTagWriter.isSupportedFile(song.path)) {
             types.add(AnomalyType.UNSUPPORTED_FORMAT)

@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.images.ArtworkFactory
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -31,7 +28,7 @@ import java.io.File
  * Descarga de audio MP3 desde YouTube con yt-dlp (vía Chaquopy) y QuickJS.
  *
  * Flujo: yt-dlp baja el M4A a la caché y se convierte a MP3 (Mp3Encoder, LAME) -> se etiquetan título/artista/álbum/carátula con
- * jaudiotagger según Ajustes > YouTube -> se copia al destino (Música/<carpeta> vía MediaStore, o la
+ * TagLib según Ajustes > YouTube -> se copia al destino (Música/<carpeta> vía MediaStore, o la
  * carpeta personalizada elegida con el selector del sistema). De una en una, en segundo plano.
  */
 object YoutubeDownloader {
@@ -450,27 +447,13 @@ object YoutubeDownloader {
 
     private fun tag(file: File, req: Request, cfg: YoutubeSettings) {
         try {
-            val audio = AudioFileIO.read(file)
-            val tag = audio.tagOrCreateAndSetDefault
-            if (!cfg.tagTitle) tag.deleteField(FieldKey.TITLE)
-            else if (req.title.isNotBlank()) tag.setField(FieldKey.TITLE, req.title)
-            if (!cfg.tagArtist) tag.deleteField(FieldKey.ARTIST)
-            else if (req.artist.isNotBlank()) tag.setField(FieldKey.ARTIST, req.artist)
-            if (!cfg.tagAlbum) tag.deleteField(FieldKey.ALBUM)
-            else if (req.album.isNotBlank()) tag.setField(FieldKey.ALBUM, req.album)
-            if (!cfg.coverHd) {
-                tag.deleteArtworkField()
-            } else {
-                fetchCover(req.videoId, cfg.coverSquare, req.coverUrl)?.let { bytes ->
-                    val art = ArtworkFactory.getNew()
-                    art.binaryData = bytes
-                    art.mimeType = "image/jpeg"
-                    art.pictureType = 3 // portada frontal (sin esto queda en -1)
-                    try { tag.deleteArtworkField() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); }
-                    tag.setField(art)
-                }
+            val changes = buildMap<String, String?> {
+                if (!cfg.tagTitle) put("TITLE", null) else if (req.title.isNotBlank()) put("TITLE", req.title)
+                if (!cfg.tagArtist) put("ARTIST", null) else if (req.artist.isNotBlank()) put("ARTIST", req.artist)
+                if (!cfg.tagAlbum) put("ALBUM", null) else if (req.album.isNotBlank()) put("ALBUM", req.album)
             }
-            audio.commit()
+            val cover = if (cfg.coverHd) fetchCover(req.videoId, cfg.coverSquare, req.coverUrl) else null
+            TagEditor.write(file, changes, cover = cover, removeCover = !cfg.coverHd)
         } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
             // Sin etiquetas el MP3 sigue siendo válido: se guarda igual.
             Log.w(TAG, "No se pudieron escribir las etiquetas", e)

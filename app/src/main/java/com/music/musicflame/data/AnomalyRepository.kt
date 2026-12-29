@@ -48,7 +48,7 @@ data class AnomalyRecord(
  * canción — mismo patrón que ArtworkCacheRepository/SongCustomizationRepository.
  *
  * Por qué existe: escanear TODA la biblioteca (decodificar carátulas
- * embebidas, leer tags con jaudiotagger, etc.) es trabajo de IO pesado.
+ * embebidas, leer tags con TagLib, etc.) es trabajo de IO pesado.
  * Guardando acá el tamaño+fecha de modificación con el que se analizó cada
  * archivo (además del título/artista efectivos que se usaron), la próxima
  * vez que el usuario presione "Buscar anomalías" AnomalyScanner puede

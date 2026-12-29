@@ -55,8 +55,8 @@
     <string name="tpl_license_label">الترخيص: %1$s</string>
     <string name="tpl_open_license">عرض الترخيص</string>
     <string name="tpl_open_source">عرض المشروع</string>
-    <string name="tpl_lgpl_title">إشعار JAudioTagger (LGPL)</string>
-    <string name="tpl_lgpl_body">يستخدم MusicFlame مكتبة JAudioTagger لكتابة الوسوم (الغلاف والعنوان والفنان والألبوم) في ملفات الصوت. تُوزَّع JAudioTagger بموجب رخصة GNU LGPL 2.1 أو أحدث. وهي مستخدمة كمكتبة منفصلة دون تعديل، وشيفرتها المصدرية ورخصتها الكاملة متاحتان عبر الروابط أعلاه.</string>
+    <string name="tpl_lgpl_title">إشعار LAME (LGPL)</string>
+    <string name="tpl_lgpl_body">يستخدم MusicFlame مكتبة LAME 3.100 لترميز MP3، وهي موزعة بموجب GNU LGPL. يمكنك تعديلها واستبدالها لاستخدامك الخاص. شيفرتها المصدرية ورخصتها متاحتان في الروابط أعلاه.</string>
     <string name="logs_empty">لا توجد أخطاء مسجلة</string>
     <string name="logs_summary">%1$d أنواع · %2$d أحداث</string>
     <string name="logs_hint">تُحفظ على هاتفك فقط. لا يُرسل شيء ما لم تضغط على «إرسال بالبريد» وتؤكد في تطبيق البريد.</string>

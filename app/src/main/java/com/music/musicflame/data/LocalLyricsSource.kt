@@ -14,7 +14,7 @@ import java.io.InputStream
  *     "Administrar todos los archivos" que la app ya pide para guardar etiquetas); si no está
  *     concedido se salta en silencio, y queda el botón "Importar archivo" del diálogo de letra.
  *  2) Etiquetas del propio archivo: SYLT/USLT en mp3 (lectura propia, sin permisos extra porque
- *     se abre por la URI de MediaStore) y el campo LYRICS de flac/ogg/opus/m4a (vía jaudiotagger).
+ *     se abre por la URI de MediaStore) y el campo LYRICS de flac/ogg/opus/m4a (vía TagLib).
  * Si hay varias, gana la de mayor calidad (palabra por palabra > por línea > texto plano); en
  * empate, el archivo hermano.
  *
@@ -72,12 +72,12 @@ object LocalLyricsSource {
         }
     }
 
-    /** flac / ogg / opus / m4a / wav...: campo de letra genérico de jaudiotagger (necesita ruta de archivo legible). */
+    /** flac / ogg / opus / m4a / wav...: campo de letra genérico de TagLib (necesita ruta de archivo legible). */
     private fun embeddedTag(song: Song): Found? {
         val file = File(song.path)
         if (!file.isFile || !file.canRead()) return null
         val text = try {
-            org.jaudiotagger.audio.AudioFileIO.read(file).tag?.getFirst(org.jaudiotagger.tag.FieldKey.LYRICS)
+            TagEditor.readLyrics(file)
         } catch (_err: Throwable) { com.music.musicflame.data.AppLog.caught(_err);
             null
         }

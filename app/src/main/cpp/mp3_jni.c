@@ -13,7 +13,7 @@ JNIEXPORT jlong JNICALL FN(nativeInit)(JNIEnv *env, jobject self, jint rate, jin
     lame_set_mode(l, channels == 1 ? MONO : JOINT_STEREO);
     lame_set_brate(l, kbps);
     lame_set_quality(l, 5);
-    lame_set_write_id3tag_automatic(l, 0); /* las etiquetas las escribe jaudiotagger */
+    lame_set_write_id3tag_automatic(l, 0); /* las etiquetas las escribe TagLib */
     if (lame_init_params(l) < 0) { lame_close(l); return 0; }
     return (jlong) (intptr_t) l;
 }

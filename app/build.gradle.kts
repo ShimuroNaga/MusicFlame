@@ -22,7 +22,7 @@ val abiSplits = providers.gradleProperty("abiSplits").orNull == "true"
 
 android {
     namespace = "com.music.musicflame"
-    compileSdk = 36
+    compileSdk = 37
 
     lint {
         checkReleaseBuilds = false
@@ -227,7 +227,7 @@ dependencies {
     // Escritura real de tags (carátula/título/artista/álbum) en el archivo de
     // audio en disco. Soporta mp3, flac, ogg, wav, m4a, wma, aiff, dsf y opus.
     // No re-codifica el audio: solo reescribe el bloque de metadatos.
-    implementation("com.github.Adonai:jaudiotagger:2.3.15")
+    implementation("io.github.kyant0:taglib:1.0.6")
 
     // Recorte de imágenes (carátulas / fondo) con pan+zoom, respeta orientación EXIF
     implementation("androidx.exifinterface:exifinterface:1.3.7")

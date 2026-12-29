@@ -71,13 +71,8 @@
 -keep class com.google.android.gms.common.** { *; }
 
 # =============================================================================
-# 7. JAUDIOTAGGER — carga clases de formato por nombre (AudioFileIO.read)
 # =============================================================================
--keep class org.jaudiotagger.** { *; }
-# jaudiotagger lee MP4/M4A con jcodec, que crea cada caja por reflexión
--keep class org.jcodec.** { *; }
--dontwarn org.jcodec.**
--dontwarn org.jaudiotagger.**
+-keep class com.kyant.taglib.** { *; }
 
 # =============================================================================
 # 8. ANDROIDX SECURITY (EncryptedSharedPreferences / Android Keystore)

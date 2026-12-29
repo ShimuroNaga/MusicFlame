@@ -6,7 +6,7 @@
     <string name="tpl_license_label">Licencia: %1$s</string>
     <string name="tpl_open_license">Ver licencia</string>
     <string name="tpl_open_source">Ver proyecto</string>
-    <string name="tpl_lgpl_title">Aviso sobre JAudioTagger (LGPL)</string>
-    <string name="tpl_lgpl_body">MusicFlame usa JAudioTagger para escribir etiquetas (carátula, título, artista, álbum) en los archivos de audio. JAudioTagger se distribuye bajo la licencia GNU LGPL 2.1 o posterior. Se usa como librería independiente y sin modificaciones; su código fuente y su licencia completa están disponibles en los enlaces de arriba.</string>
+    <string name="tpl_lgpl_title">Aviso sobre LAME (LGPL)</string>
+    <string name="tpl_lgpl_body">MusicFlame usa LAME 3.100 para codificar MP3, bajo la GNU LGPL. Puedes modificarlo y sustituirlo para tu uso propio. Su código fuente y su licencia están disponibles en los enlaces de arriba.</string>
     <string name="tpl_google_note">Firebase, Google Sign-In y las librerías de Google API se usan bajo los términos de servicio de Google.</string>
 </resources>

@@ -55,8 +55,8 @@
     <string name="tpl_license_label">许可证：%1$s</string>
     <string name="tpl_open_license">查看许可证</string>
     <string name="tpl_open_source">查看项目</string>
-    <string name="tpl_lgpl_title">JAudioTagger 声明（LGPL）</string>
-    <string name="tpl_lgpl_body">MusicFlame 使用 JAudioTagger 将标签（封面、标题、艺术家、专辑）写入音频文件。JAudioTagger 依据 GNU LGPL 2.1 或更高版本分发。它作为独立且未经修改的库使用；其源代码和完整许可证可通过上方链接获取。</string>
+    <string name="tpl_lgpl_title">LAME 声明（LGPL）</string>
+    <string name="tpl_lgpl_body">MusicFlame 使用 LAME 3.100 编码 MP3，该库依据 GNU LGPL 分发。您可以为自用目的修改和替换它。其源代码和许可证可通过上方链接获取。</string>
     <string name="logs_empty">没有错误记录</string>
     <string name="logs_summary">%1$d 种类型 · %2$d 个事件</string>
     <string name="logs_hint">仅保存在您的手机上。只有当您点按“通过邮件发送”并在邮件应用中确认后，才会发送任何内容。</string>

@@ -15,7 +15,7 @@
 
 ### Cómo se reemplazó `MANAGE_EXTERNAL_STORAGE`
 `RealTagWriter.applyTags` ya no escribe por ruta. Para cada edición: (1) el diálogo recibe el acceso con `MediaStore.createWriteRequest`
-(un solo diálogo del sistema por lote), (2) copia el audio a `cache/tagwork`, (3) JAudioTagger etiqueta la copia, (4) la reescribe por su
+(un solo diálogo del sistema por lote), (2) copia el audio a `cache/tagwork`, (3) TagLib etiqueta la copia, (4) la reescribe por su
 Uri con `openOutputStream(uri, "rwt")`; si falla a mitad se restaura el contenido original. Sigue existiendo el respaldo `tag_backups`.
 Solo funciona con canciones de la biblioteca (MediaStore); las abiertas desde otra app no se etiquetan en disco, como antes con el formato `.aac`.
 

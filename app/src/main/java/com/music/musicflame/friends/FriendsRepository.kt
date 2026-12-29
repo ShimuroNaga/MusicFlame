@@ -288,10 +288,14 @@ object FriendsRepository {
     private suspend fun user(): com.google.firebase.auth.FirebaseUser {
         val auth = FirebaseAuth.getInstance()
         auth.currentUser?.let { return it }
-        val token = GoogleSignIn.getLastSignedInAccount(requireNotNull(appContext) { "appContext es null" })?.idToken
-        if (token != null) {
+        val context = requireNotNull(appContext) { "appContext es null" }
+        if (GoogleSignIn.getLastSignedInAccount(context) != null) {
             try {
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user?.let { return it }
+                val token = com.music.musicflame.data.freshGoogleIdToken(context)
+                if (token != null) auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user?.let { return it }
+            } catch (e: com.google.android.gms.common.api.ApiException) {
+                if (e.statusCode == com.google.android.gms.common.api.CommonStatusCodes.NETWORK_ERROR) throw java.io.IOException("Sin red", e)
+                com.music.musicflame.data.AppLog.caught(e)
             } catch (e: com.google.firebase.FirebaseNetworkException) {
                 // Sin red no es un error de la app (antes se registraba en Logs como OCULTO x2) y NO se cae a la
                 // sesión anónima: con una red a medias crearía una identidad distinta a la de tu cuenta de Google.

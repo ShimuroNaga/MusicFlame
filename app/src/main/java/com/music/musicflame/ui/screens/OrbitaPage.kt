@@ -213,7 +213,7 @@ fun OrbitaPage(
                 )
             } else {
                 val meta = list.firstOrNull { it.id == activeId }
-                OrbitaSpace(
+                OrbitaSpace(visible = isVisible, 
                     orbitaId = activeId,
                     title = if (meta == null || meta.esPropia) ownName else meta.nombre,
                     editable = meta?.esPropia ?: true,
@@ -490,6 +490,7 @@ private fun OrbitaSelector(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OrbitaSpace(
+    visible: Boolean,
     orbitaId: Long,
     title: String,
     editable: Boolean,
@@ -515,12 +516,18 @@ private fun OrbitaSpace(
     }
 
     // Flotación suave de los nodos (cada uno con su fase).
-    com.music.musicflame.data.TrackAnimation("Órbita: orbitaFloat")
-    val floatT by rememberInfiniteTransition(label = "orbitaFloat").animateFloat(
-        initialValue = 0f, targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),
-        label = "orbitaFloatT"
-    )
+    val floatState: State<Float>
+    if (visible) {
+        com.music.musicflame.data.TrackAnimation("Órbita: orbitaFloat")
+        floatState = rememberInfiniteTransition(label = "orbitaFloat").animateFloat(
+            initialValue = 0f, targetValue = 6.2832f,
+            animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),
+            label = "orbitaFloatT"
+        )
+    } else {
+        floatState = remember { mutableStateOf(0f) }
+    }
+    val floatT by floatState
     var tapFraction by remember { mutableStateOf<Offset?>(null) }   // posición tocada (fracciones 0..1)
     val showAskState = remember { mutableStateOf<Boolean>(false) }
     var showAsk by showAskState

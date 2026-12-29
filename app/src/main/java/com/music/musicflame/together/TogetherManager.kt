@@ -883,7 +883,7 @@ class TogetherManager(
         auth.currentUser?.let { return it }
         // 1) Con tu cuenta de Google (si ya iniciaste sesión en la app).
         try {
-            val token = GoogleSignIn.getLastSignedInAccount(appContext)?.idToken
+            val token = com.music.musicflame.data.freshGoogleIdToken(appContext)
             if (token != null) {
                 val cred = GoogleAuthProvider.getCredential(token, null)
                 auth.signInWithCredential(cred).await().user?.let { return it }

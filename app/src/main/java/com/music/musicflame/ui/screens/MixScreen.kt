@@ -124,24 +124,37 @@ fun MixScreen(
     val buttonRadius = if (isRounded) 12.dp else 0.dp
     val itemRadius = if (isRounded) 12.dp else 0.dp
 
-    com.music.musicflame.data.TrackAnimation("Mix: rotation")
-    val infiniteTransition = rememberInfiniteTransition(label = "rotation")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(2000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
-        label = "rotation"
-    )
-    // Rotación lenta constante en reposo, para que el ícono se sienta "vivo" (igual que en GeminiScreen)
-    val idleRotation by infiniteTransition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
-        label = "idleRotation"
-    )
-    val pulse by infiniteTransition.animateFloat(
-        initialValue = 0.96f, targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
-        label = "pulse"
-    )
+    // Solo se anima con la pestaña visible: el pager mantiene Mix compuesto aunque estés en otra pantalla.
+    val rotationState: androidx.compose.runtime.State<Float>
+    val idleState: androidx.compose.runtime.State<Float>
+    val pulseState: androidx.compose.runtime.State<Float>
+    if (isScreenVisible) {
+        com.music.musicflame.data.TrackAnimation("Mix: rotation")
+        val infiniteTransition = rememberInfiniteTransition(label = "rotation")
+        rotationState = infiniteTransition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = infiniteRepeatable(animation = tween(2000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+            label = "rotation"
+        )
+        // Rotación lenta constante en reposo, para que el ícono se sienta "vivo" (igual que en GeminiScreen)
+        idleState = infiniteTransition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+            label = "idleRotation"
+        )
+        pulseState = infiniteTransition.animateFloat(
+            initialValue = 0.96f, targetValue = 1.04f,
+            animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
+            label = "pulse"
+        )
+    } else {
+        rotationState = remember { mutableStateOf(0f) }
+        idleState = remember { mutableStateOf(0f) }
+        pulseState = remember { mutableStateOf(1f) }
+    }
+    val rotation by rotationState
+    val idleRotation by idleState
+    val pulse by pulseState
 
     // Modo Selección Global activo si hay elementos seleccionados
     val isSelectionMode = selectedSongs.isNotEmpty()
@@ -227,7 +240,7 @@ fun MixScreen(
         ) { page ->
             if (page % 4 == 3) {
                 OrbitaPage(
-                    isVisible = onOrbitaPage,
+                    isVisible = onOrbitaPage && isScreenVisible,
                     isAdmin = isOrbitaAdmin,
                     onPlaySong = { song -> onSongClick(song, listOf(song)) }
                 )

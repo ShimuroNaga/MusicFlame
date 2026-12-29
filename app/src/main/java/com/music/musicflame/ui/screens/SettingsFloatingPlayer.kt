@@ -52,6 +52,7 @@ internal fun LazyListScope.settingsFloatingPlayerSection(style: SettingsStyle, s
         val lifecycleOwner = LocalLifecycleOwner.current
         var enabled by remember { mutableStateOf(settingsRepo.isFloatingPlayerEnabled() && Settings.canDrawOverlays(context)) }
         var showPermDialog by remember { mutableStateOf(false) }
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         var waitingPermission by remember { mutableStateOf(false) }
         var micOk by remember {
             mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
@@ -66,7 +67,7 @@ internal fun LazyListScope.settingsFloatingPlayerSection(style: SettingsStyle, s
             } else {
                 settingsRepo.setFloatingPlayerEnabled(false)
                 enabled = false
-                Toast.makeText(context, context.getString(R.string.floating_start_failed), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.floating_start_failed), Toast.LENGTH_LONG).show()
             }
         }
 

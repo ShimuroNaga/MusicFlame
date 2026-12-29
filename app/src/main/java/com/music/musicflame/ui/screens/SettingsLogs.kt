@@ -67,6 +67,7 @@ internal fun LazyListScope.settingsLogsSection(style: SettingsStyle) {
 
 @Composable
 private fun LogsActionsCard(style: SettingsStyle) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val entries by AppLog.entries.collectAsState()
     val hasEntries = entries.isNotEmpty()
@@ -108,7 +109,7 @@ private fun LogsActionsCard(style: SettingsStyle) {
                 OutlinedButton(
                     onClick = {
                         AppLog.clear()
-                        Toast.makeText(context, context.getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
                     },
                     enabled = hasEntries,
                     modifier = Modifier.weight(1f)

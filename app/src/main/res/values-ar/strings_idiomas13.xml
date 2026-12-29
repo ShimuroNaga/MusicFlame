@@ -8,7 +8,7 @@
     <string name="app_name_musicbear">BearFlame</string>
     <string name="widget_music_flame_description">مشغل MusicFlame المصغر: الغلاف واسم الأغنية وتشغيل/إيقاف والتالي (كبّره ليظهر زر السابق).</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">مقفل · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">مقفل · $%1$d MXN</string>
     <string name="widget_select_song">لا يوجد تشغيل</string>
     <string name="widget_album_art_desc">غلاف الأغنية الحالية</string>
     <string name="widget_play_pause_desc">تشغيل أو إيقاف</string>

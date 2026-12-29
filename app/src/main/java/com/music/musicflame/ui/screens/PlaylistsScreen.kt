@@ -138,6 +138,7 @@ fun PlaylistsScreen(
     // múltiple) para forzar una relectura de playlistRepo sin esperar a un pull-to-refresh.
     playlistsRefreshTrigger: Int = 0
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val playlistRepo = remember { PlaylistRepository(context) }
     val favoritesRepo = remember { FavoritesRepository(context) }
@@ -158,8 +159,8 @@ fun PlaylistsScreen(
     val defaultPlaylistsExpandedState = remember { mutableStateOf<Boolean>(settingsRepo.isDefaultPlaylistsExpanded()) }
     var defaultPlaylistsExpanded by defaultPlaylistsExpandedState
     // --- Playlists inteligentes: se recalculan al entrar y en cada "pull to refresh" ---
-    val mostPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.MOST_PLAYED, context.getString(R.string.pl_most_played), emptyList(), isDefault = true)) }
-    val neverPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.NEVER_PLAYED, context.getString(R.string.pl_never_played), emptyList(), isDefault = true)) }
+    val mostPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.MOST_PLAYED, composeResources.getString(R.string.pl_most_played), emptyList(), isDefault = true)) }
+    val neverPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.NEVER_PLAYED, composeResources.getString(R.string.pl_never_played), emptyList(), isDefault = true)) }
 
     val isRounded = LocalUseRoundCorners.current
     val fabRadius = if (isRounded) 16.dp else 0.dp
@@ -192,9 +193,9 @@ fun PlaylistsScreen(
                             }
                         }
                     }
-                    Toast.makeText(context, context.getString(R.string.pl_exported), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, composeResources.getString(R.string.pl_exported), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                    Toast.makeText(context, context.getString(R.string.pl_export_error), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.pl_export_error), Toast.LENGTH_LONG).show()
                 } finally {
                     playlistToExport.value = null
                 }
@@ -454,6 +455,7 @@ private fun PlaylistsScreenSeccion8(
     settingsRepo: SettingsRepository,
     neverPlayedPlaylist: androidx.compose.runtime.MutableState<Playlist>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val libraryLoaded = com.music.musicflame.data.SongLibraryHolder.isLoaded
     val context = LocalContext.current
     val isSelectionMode = selectedPlaylists.isNotEmpty() || selectionModeActive
@@ -466,7 +468,7 @@ private fun PlaylistsScreenSeccion8(
             modifier = Modifier.padding(top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
+            val favoritesPlaylist = Playlist("favorites", composeResources.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
             PlaylistsScreenSeccion7(favoritesRepo, favoriteCount, onPlaylistClick, onChangeCoverClick, hasBackgroundImage, selectedPlaylists, selectionModeActive, onToggleSelection)
             PlaylistCard(
                 playlist = mostPlayedPlaylist.value,
@@ -508,8 +510,9 @@ private fun PlaylistsScreenSeccion7(
     selectionModeActive: Boolean,
     onToggleSelection: (Playlist) -> Unit,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
-    val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
+    val favoritesPlaylist = Playlist("favorites", composeResources.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
     val isSelectionMode = selectedPlaylists.isNotEmpty() || selectionModeActive
     PlaylistCard(
         playlist = favoritesPlaylist,
@@ -784,7 +787,7 @@ fun PlaylistCard(
     // Solo cuentan las canciones que de verdad se pueden reproducir: existen en la librería, no están en
     // la papelera y no se repiten. Antes se contaba playlist.songIds.size tal cual (ids huérfanos, de
     // la papelera o duplicados), por eso Playlists mostraba más canciones que la pantalla Canciones.
-    remember { TrashRepository(context).ensureObservable() }
+    remember { TrashRepository(context).ensureObservable(); true }
     val trashedIdsNow = TrashRepository.trashedIdsState
     val libraryIndex = com.music.musicflame.data.SongLibraryHolder.index
     val visibleSongs = remember(playlist.songIds, libraryIndex, trashedIdsNow) {

@@ -13,7 +13,7 @@
     <!-- Widget da tela inicial -->
     <string name="widget_music_flame_description">Player compacto do MusicFlame: capa, nome da música, play/pausa e próxima (aumente o tamanho para ter também um botão de anterior).</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">Bloqueado · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">Bloqueado · $%1$d MXN</string>
     <string name="widget_select_song">Nada tocando</string>
     <string name="widget_album_art_desc">Capa da música atual</string>
     <string name="widget_play_pause_desc">Tocar ou pausar</string>
@@ -258,7 +258,7 @@
     <string name="settings_salud">Saúde</string>
     <string name="settings_se_aplica_al_texto_de_la_letra_sin">Aplica-se ao texto da letra sincronizada. A linha ativa aparece na intensidade máxima e o restante esmaecido, como em Branco/Preto.</string>
     <string name="settings_se_aplica_la_proxima_vez_que_abras">Aplica-se na próxima vez que você abrir o player em tela cheia.</string>
-    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">%1$s configurações aplicadas. Reinicie o MusicFlame para ver todas.</string>
+    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">%1$d configurações aplicadas. Reinicie o MusicFlame para ver todas.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Pausará ao terminar a música atual</string>
     <string name="settings_segundo_plano_activado">Segundo plano ativado</string>
     <string name="settings_segundo_plano_desactivado">Segundo plano desativado</string>

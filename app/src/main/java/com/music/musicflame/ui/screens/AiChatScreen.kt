@@ -1074,6 +1074,7 @@ private fun AiChatMessages(
     session: AiChatSession,
     modifier: Modifier,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val stats by vm::stats
     val pendingPlaylist by vm::pendingPlaylist
@@ -1093,7 +1094,7 @@ private fun AiChatMessages(
                 onCopy = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("chat", msg.text))
-                    Toast.makeText(context, context.getString(R.string.ai_copied), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, composeResources.getString(R.string.ai_copied), Toast.LENGTH_SHORT).show()
                 }
             )
         }

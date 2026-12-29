@@ -1007,6 +1007,7 @@ private fun TogetherRoomCodeCard(
     manager: TogetherManager,
     accent: State<Color>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val shape = RoundedCornerShape(28.dp)
     Column(
@@ -1034,10 +1035,10 @@ private fun TogetherRoomCodeCard(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             QuickAction(accent, Icons.Filled.ContentCopy, stringResource(R.string.tg_code), Modifier.weight(1f)) {
-                copy(context, context.getString(R.string.tg_code), manager.roomCode.orEmpty())
+                copy(context, composeResources.getString(R.string.tg_code), manager.roomCode.orEmpty())
             }
             QuickAction(accent, Icons.Filled.Link, stringResource(R.string.tg_link), Modifier.weight(1f)) {
-                copy(context, context.getString(R.string.tg_link), manager.roomLink.orEmpty())
+                copy(context, composeResources.getString(R.string.tg_link), manager.roomLink.orEmpty())
             }
             QuickAction(accent, Icons.Filled.QrCode2, stringResource(R.string.tg_qr), Modifier.weight(1f)) {
                 showQr = true

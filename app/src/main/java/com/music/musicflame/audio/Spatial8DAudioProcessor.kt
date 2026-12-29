@@ -31,6 +31,7 @@ import kotlin.math.sin
  * Todos los setters son seguros desde otro hilo (@Volatile): el servicio los llama desde el
  * hilo principal y queueInput() corre en el hilo de audio.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Spatial8DAudioProcessor : BaseAudioProcessor() {
 
     companion object {

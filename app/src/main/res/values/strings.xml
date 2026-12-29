@@ -13,7 +13,7 @@
     <!-- Widget de home screen -->
     <string name="widget_music_flame_description">Reproductor compacto de MusicFlame: carátula, nombre de la canción, play/pause y siguiente (agrándalo para tener también un botón de anterior).</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">Bloqueado · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">Bloqueado · $%1$d MXN</string>
     <string name="widget_select_song">Sin reproducción</string>
     <string name="widget_album_art_desc">Carátula de la canción actual</string>
     <string name="widget_play_pause_desc">Reproducir o pausar</string>
@@ -258,7 +258,7 @@
     <string name="settings_salud">Salud</string>
     <string name="settings_se_aplica_al_texto_de_la_letra_sin">Se aplica al texto de la letra sincronizada. La línea activa se ve a máxima intensidad y el resto atenuada, igual que con Blanco/Negro.</string>
     <string name="settings_se_aplica_la_proxima_vez_que_abras">Se aplica la próxima vez que abras el reproductor a pantalla completa.</string>
-    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">Se aplicaron %1$s ajustes. Reinicia MusicFlame para verlos todos.</string>
+    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">Se aplicaron %1$d ajustes. Reinicia MusicFlame para verlos todos.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Se pausará al terminar la canción actual</string>
     <string name="settings_segundo_plano_activado">Segundo plano activado</string>
     <string name="settings_segundo_plano_desactivado">Segundo plano desactivado</string>

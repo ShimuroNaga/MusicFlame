@@ -80,6 +80,7 @@ internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
     }
 
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current
         val voice = remember { VoiceSettings(context) }
         val white = remember { mutableStateListOf<PhraseEntry>().also { it.addAll(voice.getPhraseRules().whitelist) } }
@@ -115,7 +116,7 @@ internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
                     }
                     val whiteFull = white.size >= PhraseMatcher.MAX_WHITE
                     TextButton(onClick = {
-                        if (whiteFull) android.widget.Toast.makeText(context, context.getString(R.string.settings_phrases_limit, PhraseMatcher.MAX_WHITE), android.widget.Toast.LENGTH_SHORT).show()
+                        if (whiteFull) android.widget.Toast.makeText(context, composeResources.getString(R.string.settings_phrases_limit, PhraseMatcher.MAX_WHITE), android.widget.Toast.LENGTH_SHORT).show()
                         else newWhite = true
                     }) { Text(stringResource(R.string.settings_phrases_add)) }
 
@@ -131,7 +132,7 @@ internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
                         }
                     }
                     TextButton(onClick = {
-                        if (black.size >= PhraseMatcher.MAX_BLACK) android.widget.Toast.makeText(context, context.getString(R.string.settings_phrases_limit, PhraseMatcher.MAX_BLACK), android.widget.Toast.LENGTH_SHORT).show()
+                        if (black.size >= PhraseMatcher.MAX_BLACK) android.widget.Toast.makeText(context, composeResources.getString(R.string.settings_phrases_limit, PhraseMatcher.MAX_BLACK), android.widget.Toast.LENGTH_SHORT).show()
                         else newBlack = true
                     }) { Text(stringResource(R.string.settings_phrases_add)) }
                 }

@@ -226,7 +226,7 @@
     <string name="kofi_opening_pack">جارٍ فتح «%1$s» ($%2$d MXN) في Ko-fi…</string>
     <string name="settings_configuracion_exportada">تم تصدير الإعدادات</string>
     <string name="settings_no_se_pudo_exportar_1_s">تعذّر التصدير: %1$s</string>
-    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">تم تطبيق %1$s من الإعدادات. أعد تشغيل MusicFlame لرؤيتها كلها.</string>
+    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">تم تطبيق %1$d من الإعدادات. أعد تشغيل MusicFlame لرؤيتها كلها.</string>
     <string name="settings_archivo_invalido">ملف غير صالح</string>
     <string name="settings_no_se_pudo_importar_1_s">تعذّر الاستيراد: %1$s</string>
     <string name="settings_group_personalization">التخصيص</string>

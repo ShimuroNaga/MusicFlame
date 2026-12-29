@@ -347,6 +347,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
     item { SettingsSectionHeader(style, stringResource(R.string.settings_reproduccion)) }
 
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         SettingsRow(style, SettingsRowPos.First) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_reproducir_en_segundo_plano)) },
@@ -357,7 +358,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
                         onCheckedChange = {
                             playInBackground.value = it
                             settingsRepo.savePlayInBackground(it)
-                            Toast.makeText(context, if (it) context.getString(R.string.settings_segundo_plano_activado) else context.getString(R.string.settings_segundo_plano_desactivado), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (it) composeResources.getString(R.string.settings_segundo_plano_activado) else composeResources.getString(R.string.settings_segundo_plano_desactivado), Toast.LENGTH_SHORT).show()
                         }
                     )
                 },
@@ -367,6 +368,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
         }
     }
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_pausar_al_desconectar_audifonos)) },
@@ -377,7 +379,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
                         onCheckedChange = {
                             pauseOnDisconnect.value = it
                             settingsRepo.savePauseOnDisconnect(it)
-                            Toast.makeText(context, if (it) context.getString(R.string.settings_pausa_automatica_activada) else context.getString(R.string.settings_pausa_automatica_desactivada), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (it) composeResources.getString(R.string.settings_pausa_automatica_activada) else composeResources.getString(R.string.settings_pausa_automatica_desactivada), Toast.LENGTH_SHORT).show()
                         }
                     )
                 },
@@ -838,6 +840,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte3(
     }
 
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         SettingsRow(style, SettingsRowPos.Last) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_optimizacion_de_bateria)) },
@@ -861,7 +864,7 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte3(
                                     }
                                     context.startActivity(intent)
                                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                                    Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_abrir_la_configuracion), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.settings_no_se_pudo_abrir_la_configuracion), Toast.LENGTH_SHORT).show()
                                 }
                             } else {
                                 val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)

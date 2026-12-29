@@ -8,7 +8,7 @@
     <string name="app_name_musicbear">BearFlame</string>
     <string name="widget_music_flame_description">MusicFlame का छोटा प्लेयर: कवर, गाने का नाम, प्ले/पॉज़ और अगला (बड़ा करें तो पिछला बटन भी)।</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">लॉक · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">लॉक · $%1$d MXN</string>
     <string name="widget_select_song">कुछ नहीं बज रहा</string>
     <string name="widget_album_art_desc">मौजूदा गाने का कवर</string>
     <string name="widget_play_pause_desc">चलाएँ या रोकें</string>

@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.drop
 @OptIn(FlowPreview::class)
 @Composable
 fun ProEqualizerDialog(onDismiss: () -> Unit) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val sharedPrefs = remember { com.music.musicflame.data.SettingsStore.get(context) }
     val isProUnlocked = ProStatusHolder.isItemUnlocked("pro_eq_10band")
@@ -148,7 +149,7 @@ fun ProEqualizerDialog(onDismiss: () -> Unit) {
                     if (isProUnlocked) {
                         Button(onClick = {
                             applyCurrentState()
-                            Toast.makeText(context, context.getString(R.string.pe_applied), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, composeResources.getString(R.string.pe_applied), Toast.LENGTH_SHORT).show()
                         }) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
                     } else {
                         Spacer(Modifier.width(48.dp))
@@ -310,6 +311,7 @@ private fun ProEqualizerDialogSeccion1(
 
 @Composable
 private fun LockedProEqualizerContent() {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val proProduct = com.music.musicflame.data.LicenseRepository.productFor("pro_eq_10band")
     val proUrl = proProduct?.url
@@ -346,7 +348,7 @@ private fun LockedProEqualizerContent() {
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(proUrl)))
                     } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                        Toast.makeText(context, context.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
                     }
                 }
             },

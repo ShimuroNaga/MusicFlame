@@ -471,6 +471,7 @@ private fun LazyListScope.settingsPaymentsSectionParte4(
     var errorMessage by errorMessageState
 
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         var receipt by remember { mutableStateOf<com.music.musicflame.ui.components.RestoreReceiptData?>(null) }
         receipt?.let { data ->
             com.music.musicflame.ui.components.RestoreReceiptDialog(data = data, onDismiss = { receipt = null })
@@ -564,9 +565,9 @@ private fun LazyListScope.settingsPaymentsSectionParte4(
                 }
                 val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
                     errorMessage = if (res.resultCode == android.app.Activity.RESULT_OK) null
-                    else context.getString(R.string.kofi_consent_needed)
+                    else composeResources.getString(R.string.kofi_consent_needed)
                     if (res.resultCode == android.app.Activity.RESULT_OK) {
-                        Toast.makeText(context, context.getString(R.string.kofi_consent_done), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, composeResources.getString(R.string.kofi_consent_done), Toast.LENGTH_LONG).show()
                     }
                 }
                 com.music.musicflame.ui.components.SlideStripeOutlinedButton(
@@ -616,10 +617,10 @@ private fun LazyListScope.settingsPaymentsSectionParte4(
                                         )
                                     )
                                 }
-                                RestoreResult.Unrecognized -> errorMessage = context.getString(R.string.kofi_unrecognized)
-                                RestoreResult.NothingFound -> errorMessage = context.getString(R.string.kofi_nothing_found)
-                                RestoreResult.NeedEmail -> errorMessage = context.getString(R.string.kofi_need_email)
-                                RestoreResult.NetworkError -> errorMessage = context.getString(R.string.kofi_network_error)
+                                RestoreResult.Unrecognized -> errorMessage = composeResources.getString(R.string.kofi_unrecognized)
+                                RestoreResult.NothingFound -> errorMessage = composeResources.getString(R.string.kofi_nothing_found)
+                                RestoreResult.NeedEmail -> errorMessage = composeResources.getString(R.string.kofi_need_email)
+                                RestoreResult.NetworkError -> errorMessage = composeResources.getString(R.string.kofi_network_error)
                                 is RestoreResult.NeedsConsent -> consentLauncher.launch(result.intent)
                             }
                             isRestoring = false

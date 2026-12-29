@@ -432,13 +432,14 @@ private fun settingsAppearanceSectionGrupo1Parte1Seccion1(
     fullPlayerBgModePref: MutableState<String>,
     fullPlayerBgIsGifPref: MutableState<Boolean>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     SettingsRow(style, SettingsRowPos.Middle) {
         // Con el modo Blur activo no se permite poner una imagen de fondo (serían 2 fondos a la vez).
         val openPlayerBg: () -> Unit = {
             if (com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo).value ==
                 com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR
             ) {
-                Toast.makeText(context, context.getString(R.string.settings_blur_no_image), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, composeResources.getString(R.string.settings_blur_no_image), Toast.LENGTH_SHORT).show()
             } else {
                 showFullPlayerBgDialog.value = true
             }
@@ -1561,6 +1562,7 @@ private fun settingsAppearanceSectionGrupo6Seccion1(
     context: Context,
     style: SettingsStyle,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     AnimatedVisibility(visible = iconPickerExpanded.value) {
         LazyRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -1575,7 +1577,7 @@ private fun settingsAppearanceSectionGrupo6Seccion1(
                         selectedAppIcon.value = key
                         settingsRepo.saveSelectedAppIcon(key)
                         AppIconManager.setIcon(context, key)
-                        Toast.makeText(context, context.getString(R.string.settings_icono_cambiado_a_1_s, label), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.settings_icono_cambiado_a_1_s, label), Toast.LENGTH_SHORT).show()
                     }
                 ) {
                     Box(

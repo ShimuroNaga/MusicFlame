@@ -253,7 +253,7 @@ fun SongsScreen(
     val libraryDeviceSongs = com.music.musicflame.data.SongLibraryHolder.songs
     // También sigue a la papelera: al mover canciones ahí desaparecen de la lista al instante,
     // sin esperar a un re-escaneo de MediaStore.
-    remember { trashRepo.ensureObservable() }
+    remember { trashRepo.ensureObservable(); true }
     val trashedIdsNow = TrashRepository.trashedIdsState
     LaunchedEffect(libraryDeviceSongs, trashedIdsNow) {
         refreshSongs()

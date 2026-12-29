@@ -226,7 +226,7 @@
     <string name="kofi_opening_pack">正在 Ko-fi 打开“%1$s”（$%2$d MXN）…</string>
     <string name="settings_configuracion_exportada">配置已导出</string>
     <string name="settings_no_se_pudo_exportar_1_s">无法导出：%1$s</string>
-    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">已应用 %1$s 项设置。重启 MusicFlame 以查看全部。</string>
+    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">已应用 %1$d 项设置。重启 MusicFlame 以查看全部。</string>
     <string name="settings_archivo_invalido">文件无效</string>
     <string name="settings_no_se_pudo_importar_1_s">无法导入：%1$s</string>
     <string name="settings_group_personalization">个性化</string>

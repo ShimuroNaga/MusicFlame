@@ -63,6 +63,7 @@ private fun LazyListScope.settingsAiSectionParte1(style: SettingsStyle) {
 
     // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val ai = remember { AiChatSettings(context) }
@@ -134,7 +135,7 @@ private fun LazyListScope.settingsAiSectionParte1(style: SettingsStyle) {
                                     scope.launch {
                                         val saved = withContext(Dispatchers.IO) { store.saveApiKey(k) }
                                         if (!saved) {
-                                            Toast.makeText(context, context.getString(R.string.settings_ai_key_save_fail), Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, composeResources.getString(R.string.settings_ai_key_save_fail), Toast.LENGTH_LONG).show()
                                             busy = false
                                             return@launch
                                         }
@@ -147,7 +148,7 @@ private fun LazyListScope.settingsAiSectionParte1(style: SettingsStyle) {
                                         }
                                         Toast.makeText(
                                             context,
-                                            context.getString(when (problem) {
+                                            composeResources.getString(when (problem) {
                                                 null -> R.string.settings_ai_key_ok
                                                 OnlineErrorKind.INVALID_KEY -> R.string.settings_ai_key_invalid
                                                 else -> R.string.settings_ai_key_saved_no_check
@@ -201,6 +202,7 @@ private fun LazyListScope.settingsAiSectionParte2(style: SettingsStyle) {
     // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     // ---------- Asistente de voz (Whisper + voz del sistema; se abre con botón power, tile o "Probar") ----------
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current
         val voice = remember { VoiceSettings(context) }
         var enabled by remember { mutableStateOf(voice.isEnabled()) }
@@ -320,8 +322,8 @@ private fun LazyListScope.settingsAiSectionParte2(style: SettingsStyle) {
                     Spacer(Modifier.height(6.dp))
                     val ttsLabel = { i: Int, v: Voice ->
                         val region = v.locale.displayCountry.ifBlank { v.locale.displayLanguage }
-                        context.getString(R.string.voice_tts_voice_item, region, i + 1) +
-                            if (v.isNetworkConnectionRequired) " · " + context.getString(R.string.voice_tts_network) else ""
+                        composeResources.getString(R.string.voice_tts_voice_item, region, i + 1) +
+                            if (v.isNetworkConnectionRequired) " · " + composeResources.getString(R.string.voice_tts_network) else ""
                     }
                     val ttsCurrent = ttsVoices.indexOfFirst { it.name == ttsVoice }.let { i ->
                         if (i >= 0) ttsLabel(i, ttsVoices[i]) else stringResource(R.string.voice_tts_auto)
@@ -364,7 +366,7 @@ private fun LazyListScope.settingsAiSectionParte2(style: SettingsStyle) {
                             onClick = {
                                 ttsEngine?.let { e ->
                                     VoiceTts.apply(e, voice, ttsLang)
-                                    e.speak(context.getString(R.string.voice_tts_sample, AiChatSettings(context).getName()), TextToSpeech.QUEUE_FLUSH, null, "voice_tts_test")
+                                    e.speak(composeResources.getString(R.string.voice_tts_sample, AiChatSettings(context).getName()), TextToSpeech.QUEUE_FLUSH, null, "voice_tts_test")
                                 }
                             }
                         ) { Text(stringResource(R.string.settings_voice_tts_test)) }
@@ -375,7 +377,7 @@ private fun LazyListScope.settingsAiSectionParte2(style: SettingsStyle) {
                     }
                     TextButton(onClick = {
                         VoiceMemory.clear(context)
-                        Toast.makeText(context, context.getString(R.string.settings_voice_memory_cleared), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.settings_voice_memory_cleared), Toast.LENGTH_SHORT).show()
                     }) { Text(stringResource(R.string.settings_voice_memory_clear)) }
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -424,10 +426,11 @@ private fun settingsAiSectionParte2Seccion3(
 private fun settingsAiSectionParte2Seccion2(
     enabled: Boolean,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     Button(onClick = {
         if (!enabled) {
-            Toast.makeText(context, context.getString(R.string.settings_voice_enable_first), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, composeResources.getString(R.string.settings_voice_enable_first), Toast.LENGTH_SHORT).show()
         } else {
             context.startActivity(android.content.Intent(context, VoiceAssistantActivity::class.java))
         }
@@ -459,6 +462,7 @@ private fun LazyListScope.settingsAiSectionParte3(style: SettingsStyle) {
 
     // ---------- Motor de IA + modelo local (solo UNO descargado a la vez) ----------
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         var installed by remember { mutableStateOf(LocalLlm.installed(context)) }
@@ -517,7 +521,7 @@ private fun LazyListScope.settingsAiSectionParte3(style: SettingsStyle) {
                                         } catch (e: CancellationException) {
                                             throw e
                                         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                                            Toast.makeText(context, context.getString(R.string.settings_ai_local_fail, e.message ?: ""), Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, composeResources.getString(R.string.settings_ai_local_fail, e.message ?: ""), Toast.LENGTH_LONG).show()
                                         } finally { downloading = null }
                                     }
                                 }) { Text(stringResource(R.string.settings_ai_local_download), fontWeight = FontWeight.Bold) }

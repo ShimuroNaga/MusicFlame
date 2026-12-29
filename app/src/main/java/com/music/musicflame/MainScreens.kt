@@ -27,6 +27,7 @@ import com.music.musicflame.data.AccountSecurityManager
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun MainState.MainScreens(innerPadding: PaddingValues) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     with(activity) {
         if (showWrapped) {
             com.music.musicflame.wrapped.WrappedScreen(
@@ -85,7 +86,7 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                     isDriveLinked = false
                     syncedFileNames = emptySet()
                     com.music.musicflame.data.ProStatusHolder.refresh(context)
-                    Toast.makeText(context, context.getString(R.string.settings_account_deleted_ok), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.settings_account_deleted_ok), Toast.LENGTH_LONG).show()
                 },
                 onRefreshUserProfile = {
                     val account = GoogleSignIn.getLastSignedInAccount(context)
@@ -99,7 +100,7 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                 isDriveLinked = isDriveLinked,
                 onLinkDriveClick = {
                     if (isDriveLinked) {
-                        Toast.makeText(context, context.getString(R.string.main_drive_already_linked), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.main_drive_already_linked), Toast.LENGTH_SHORT).show()
                     } else {
                         signInLauncher.launch(googleSignInClient.signInIntent)
                     }

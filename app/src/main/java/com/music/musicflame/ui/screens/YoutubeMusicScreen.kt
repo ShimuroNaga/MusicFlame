@@ -107,6 +107,7 @@ fun YoutubeMusicScreen(
     /** Reproduce el MP3 ya descargado con el reproductor de la app: (título, artista, duración en ms, uri). */
     onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit = { _, _, _, _ -> }
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val vm = viewModel { YoutubeMusicViewModel() }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -214,7 +215,7 @@ fun YoutubeMusicScreen(
                                 if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
                             } else {
                                 val msg = if (NetworkStatus.isOnline(context)) R.string.yt_refresh_failed else R.string.yt_refresh_error
-                                Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, composeResources.getString(msg), Toast.LENGTH_SHORT).show()
                             }
                         } finally {
                             refreshing = false
@@ -573,6 +574,7 @@ private fun AlbumDetail(
 
 @Composable
 private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Unit) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val cfg = remember { YoutubeSettings.get(context) }
     val fallbackAlbum = cfg.defaultAlbum.ifBlank { "YouTube Music" }
@@ -607,7 +609,7 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
                     val id = single.videoId ?: return@TextButton
                     val hit = cfg.excludedWordIn(single.title)
                     if (hit != null) {
-                        Toast.makeText(context, context.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, composeResources.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
                     } else {
                         YoutubeDownloader.enqueue(
                             context,
@@ -627,7 +629,7 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
                         )
                         started++
                     }
-                    Toast.makeText(context, context.getString(R.string.ytm_album_started, started), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, composeResources.getString(R.string.ytm_album_started, started), Toast.LENGTH_SHORT).show()
                     onDismiss()
                 }
             }) { Text(stringResource(R.string.yt_dl_start)) }
@@ -648,6 +650,7 @@ private fun YoutubeMusicEffects(
     albumsLoadingState: androidx.compose.runtime.MutableState<Boolean>,
     albumLoadingState: androidx.compose.runtime.MutableState<Boolean>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val query by queryState
     val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
@@ -680,7 +683,7 @@ private fun YoutubeMusicEffects(
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
             results = emptyList()
-            error = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            error = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
             com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
         }
         searching = false
@@ -692,10 +695,10 @@ private fun YoutubeMusicEffects(
         homeLoading = true; homeError = null
         try {
             home = YouTubeMusicRepository.home(force = homeRetry > 0)
-            if (home.isEmpty()) homeError = context.getString(R.string.ytm_no_results)
+            if (home.isEmpty()) homeError = composeResources.getString(R.string.ytm_no_results)
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            homeError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            homeError = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
             com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
         }
         homeLoading = false
@@ -730,10 +733,10 @@ private fun YoutubeMusicEffects(
         albumTracks = emptyList(); albumError = null; albumLoading = true
         try {
             albumTracks = YouTubeMusicRepository.albumTracks(album)
-            if (albumTracks.isEmpty()) albumError = context.getString(R.string.ytm_album_empty)
+            if (albumTracks.isEmpty()) albumError = composeResources.getString(R.string.ytm_album_empty)
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            albumError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            albumError = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
             com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
         }
         albumLoading = false

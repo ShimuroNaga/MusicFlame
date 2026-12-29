@@ -215,6 +215,7 @@ internal class MainState(val activity: MainActivity) {
 /** Crea el MainState y los objetos que solo pueden crearse dentro de la composición. */
 @Composable
 internal fun rememberMainState(activity: MainActivity): MainState {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val state = remember { MainState(activity) }
     with(state) {
         signInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -230,12 +231,12 @@ internal fun rememberMainState(activity: MainActivity): MainState {
                 // cosméticos de pago al instante, sin reiniciar la app.
                 com.music.musicflame.data.ProStatusHolder.refresh(context)
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                Toast.makeText(context, context.getString(R.string.main_login_error), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, composeResources.getString(R.string.main_login_error), Toast.LENGTH_SHORT).show()
             }
         }
 
         permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (!isGranted) Toast.makeText(context, context.getString(R.string.main_permission_needed), Toast.LENGTH_LONG).show()
+            if (!isGranted) Toast.makeText(context, composeResources.getString(R.string.main_permission_needed), Toast.LENGTH_LONG).show()
         }
 
         ignoredVersionState = updatePreferences.ignoredVersionFlow.collectAsStateWithLifecycle(initialValue = null)

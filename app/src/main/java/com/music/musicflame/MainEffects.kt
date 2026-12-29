@@ -159,7 +159,7 @@ internal fun MainState.MainEffects() {
 
         // Total "N / TOTAL" de la selección y mismo criterio que la pantalla Canciones: librería MENOS papelera,
         // y en vivo (antes se calculaba una sola vez al abrir la app, así que quedaba desfasado).
-        androidx.compose.runtime.remember { com.music.musicflame.data.TrashRepository(context).ensureObservable() }
+        androidx.compose.runtime.remember { com.music.musicflame.data.TrashRepository(context).ensureObservable(); true }
         val libSongsNow = SongLibraryHolder.songs
         val trashedNow = com.music.musicflame.data.TrashRepository.trashedIdsState
         LaunchedEffect(libSongsNow, trashedNow) {

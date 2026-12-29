@@ -22,6 +22,7 @@ import kotlin.math.sin
  * Cookbook". Fuera del fundido esta apagado y copia el PCM bit a bit (no gasta nada). Solo soporta
  * PCM 16-bit, igual que el resto de procesadores del proyecto.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class CrossfadeFilterAudioProcessor(private val mode: Mode) : BaseAudioProcessor() {
 
     enum class Mode { LOW_PASS, HIGH_PASS }

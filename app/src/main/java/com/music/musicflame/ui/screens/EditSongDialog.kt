@@ -74,6 +74,7 @@ fun EditSongDialog(
     onDismiss: () -> Unit,
     onSaved: (List<SongEditPatch>) -> Unit
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Si el usuario activó el switch en Ajustes > Canciones y ya tiene el
@@ -355,7 +356,7 @@ fun EditSongDialog(
                             if (!wroteOk) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.es_write_failed),
+                                    composeResources.getString(R.string.es_write_failed),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -433,7 +434,7 @@ fun EditSongDialog(
                                 }
                             }
                             if (anyFailed) {
-                                Toast.makeText(context, context.getString(R.string.es_some_failed), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, composeResources.getString(R.string.es_some_failed), Toast.LENGTH_LONG).show()
                             }
                         }
                     }

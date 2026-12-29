@@ -520,6 +520,7 @@ fun InsertLyricsDialog(
  */
 @Composable
 fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var parsed by remember(song?.id) { mutableStateOf(ParsedLyrics.EMPTY) }
@@ -622,7 +623,7 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
                 // sin conexión u otro fallo: se deja la letra actual como está
             }
             isResearching = false
-            Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, composeResources.getString(message), Toast.LENGTH_SHORT).show()
         }
     }
 

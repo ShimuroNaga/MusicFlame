@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
  * Solo soporta PCM 16-bit (el mismo formato que usa el resto del proyecto); con otro
  * encoding se declara no soportado y Media3 lo deja pasar de largo.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class VolumeNormalizationAudioProcessor : BaseAudioProcessor() {
 
     companion object {

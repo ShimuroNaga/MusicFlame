@@ -47,6 +47,7 @@ import kotlin.math.sin
  *   está escrito a mano en Kotlin puro sobre el PCM, sin dependencias de licencia restrictiva
  *   (cumpliendo la restricción de licencia del proyecto: nada de TarsosDSP ni GPL/LGPL).
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class ProBiquadEqualizerAudioProcessor : BaseAudioProcessor() {
 
     companion object {

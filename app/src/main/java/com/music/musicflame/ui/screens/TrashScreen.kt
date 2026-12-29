@@ -94,12 +94,13 @@ fun TrashScreen(
     selectedSongs: List<Song> = emptyList(),
     onToggleSelection: (Song) -> Unit = {}
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val trashRepo = remember { TrashRepository(context) }
     val playlistRepo = remember { PlaylistRepository(context) }
     // Lista DERIVADA del estado observable del repositorio: se actualiza sola al mover canciones a la
     // papelera desde cualquier pantalla (el pager mantiene TrashScreen compuesta todo el tiempo).
-    remember { trashRepo.ensureObservable() }
+    remember { trashRepo.ensureObservable(); true }
     val trashedItems = TrashRepository.trashedSongsState
     val trashedPlaylists = remember { mutableStateListOf<TrashedPlaylist>() }
     val showClearAllDialog = remember { mutableStateOf(false) }
@@ -127,7 +128,7 @@ fun TrashScreen(
             trashRepo.forget(done.map { it.song.id })
             done.forEach { if (it.song.id in selectedIds) onToggleSelection(it.song) }
             if (done.size < items.size) {
-                Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
             }
             com.music.musicflame.data.SongLibraryHolder.refresh(context)
         }
@@ -148,7 +149,7 @@ fun TrashScreen(
                 val survivors = withContext(Dispatchers.IO) { trashRepo.existingMediaIds(ids) }
                 if (survivors.isNotEmpty()) {
                     items.filter { it.song.id in survivors }.forEach { trashRepo.addToTrash(it.song) }
-                    Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
                 }
                 com.music.musicflame.data.SongLibraryHolder.refresh(context)
             }
@@ -175,7 +176,7 @@ fun TrashScreen(
                 deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                 awaitingSystem.value = emptyList()
-                Toast.makeText(context, context.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.tr_delete_failed), Toast.LENGTH_LONG).show()
             }
         }
     }

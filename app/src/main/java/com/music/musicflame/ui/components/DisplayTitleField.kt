@@ -48,7 +48,8 @@ fun DisplayTitleField(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    val codeExamples = remember(appContext.resources.configuration.locales.toLanguageTags()) { FormatCodes.examples(appContext) }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val codeExamples = remember(configuration.locales.toLanguageTags()) { FormatCodes.examples(appContext) }
 
     OutlinedTextField(
         value = value,

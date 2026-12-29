@@ -26,6 +26,7 @@ import com.music.musicflame.R
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun MainState.MainDialogs() {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     with(activity) {
         if (showYoutubeModeSheet) {
             com.music.musicflame.ui.components.YoutubeModeSheet(
@@ -76,7 +77,7 @@ internal fun MainState.MainDialogs() {
                                             .fillMaxWidth()
                                             .clickable {
                                                 selectedSongs.forEach { playlistRepo.addSongToPlaylist(playlist.id, it.id) }
-                                                Toast.makeText(context, context.getString(R.string.main_songs_added_to, selectedSongs.size, playlist.name), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, composeResources.getString(R.string.main_songs_added_to, selectedSongs.size, playlist.name), Toast.LENGTH_SHORT).show()
                                                 showMultiPlaylistDialog = false
                                                 selectedSongs.clear(); manualSongSelectionMode = false
                                             }
@@ -149,7 +150,7 @@ internal fun MainState.MainDialogs() {
                                     .maxByOrNull { it.id.toLongOrNull() ?: 0L }
                                 if (newPlaylist != null) {
                                     selectedSongs.forEach { playlistRepo.addSongToPlaylist(newPlaylist.id, it.id) }
-                                    Toast.makeText(context, context.getString(R.string.main_songs_added_to, selectedSongs.size, trimmedName), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.main_songs_added_to, selectedSongs.size, trimmedName), Toast.LENGTH_SHORT).show()
                                 }
                                 showCreatePlaylistFromSelection = false
                                 selectedSongs.clear(); manualSongSelectionMode = false
@@ -184,7 +185,7 @@ internal fun MainState.MainDialogs() {
                     selectedSongs.clear(); manualSongSelectionMode = false
                     Toast.makeText(
                         context,
-                        if (count == 1) context.getString(R.string.main_song_updated) else context.getString(R.string.main_songs_updated, count),
+                        if (count == 1) composeResources.getString(R.string.main_song_updated) else composeResources.getString(R.string.main_songs_updated, count),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -231,7 +232,7 @@ internal fun MainState.MainDialogs() {
                                 trashRepo.trashPlaylist(playlist)
                                 playlistRepo.deletePlaylist(playlist.id)
                             }
-                            Toast.makeText(context, context.getString(R.string.main_playlists_trashed, deletablePlaylists.size), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, composeResources.getString(R.string.main_playlists_trashed, deletablePlaylists.size), Toast.LENGTH_SHORT).show()
                             selectedPlaylists.clear(); manualPlaylistSelectionMode = false
                             showDeletePlaylistsDialog = false
                         },

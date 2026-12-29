@@ -76,6 +76,7 @@ fun MixScreen(
     // no hacer lecturas de disco innecesarias en background.
     isScreenVisible: Boolean = true,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val settingsRepo = remember { SettingsRepository(context) }
     val playlistRepo = remember { PlaylistRepository(context) }
@@ -377,10 +378,10 @@ fun MixScreen(
                                                 settingsRepo.saveLastMixDate(todayFormatted)
                                                 canGenerate = false
                                                 isGenerating.value = false
-                                                Toast.makeText(context, context.getString(R.string.mix_generated, newMix.size), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, composeResources.getString(R.string.mix_generated, newMix.size), Toast.LENGTH_SHORT).show()
                                             }
                                         } else {
-                                            Toast.makeText(context, context.getString(R.string.mix_next_available, hoursUntilNextMix), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, composeResources.getString(R.string.mix_next_available, hoursUntilNextMix), Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     icon = {
@@ -515,6 +516,7 @@ private fun MixScreenSeccion1(
     playlistRepo: PlaylistRepository,
     mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { showSaveDialog.value = false },
@@ -525,7 +527,7 @@ private fun MixScreenSeccion1(
                 playlistRepo.createPlaylist(playlistName.value)
                 val newPlaylist = playlistRepo.getPlaylists().last()
                 mixSongs.forEach { playlistRepo.addSongToPlaylist(newPlaylist.id, it.id) }
-                Toast.makeText(context, context.getString(R.string.mix_playlist_saved), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, composeResources.getString(R.string.mix_playlist_saved), Toast.LENGTH_SHORT).show()
                 showSaveDialog.value = false
             }) { Text(stringResource(R.string.action_save)) }
         },

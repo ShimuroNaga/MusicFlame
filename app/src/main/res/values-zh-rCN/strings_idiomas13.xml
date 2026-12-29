@@ -8,7 +8,7 @@
     <string name="app_name_musicbear">BearFlame</string>
     <string name="widget_music_flame_description">MusicFlame 迷你播放器：封面、歌名、播放/暂停和下一首（放大后还有上一首按钮）。</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">已锁定 · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">已锁定 · $%1$d MXN</string>
     <string name="widget_select_song">未在播放</string>
     <string name="widget_album_art_desc">当前歌曲封面</string>
     <string name="widget_play_pause_desc">播放或暂停</string>

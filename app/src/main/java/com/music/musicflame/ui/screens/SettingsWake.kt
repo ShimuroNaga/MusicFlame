@@ -63,6 +63,7 @@ import com.music.musicflame.voice.wake.WakeWordService
  */
 internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
     item {
+        val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current
         val voice = remember { VoiceSettings(context) }
         var aiName by remember { mutableStateOf(AiChatSettings(context).getName()) }
@@ -105,7 +106,7 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
             enabled = true
             if (!WakeWordService.start(context)) {
                 voice.setWakeEnabled(false); enabled = false
-                Toast.makeText(context, context.getString(R.string.wake_reactivate_failed), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.wake_reactivate_failed), Toast.LENGTH_LONG).show()
             }
         }
         fun afterReady() {
@@ -116,11 +117,11 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
         }
         val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
         val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-            if (ok) afterMic() else Toast.makeText(context, context.getString(R.string.wake_no_mic_permission), Toast.LENGTH_SHORT).show()
+            if (ok) afterMic() else Toast.makeText(context, composeResources.getString(R.string.wake_no_mic_permission), Toast.LENGTH_SHORT).show()
         }
         fun turnOn() {
             if (!voice.isEnabled()) {
-                Toast.makeText(context, context.getString(R.string.wake_need_assistant), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, composeResources.getString(R.string.wake_need_assistant), Toast.LENGTH_SHORT).show()
                 return
             }
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -199,7 +200,7 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
                     )
                     if (enabled && state == WakeState.OFF) {
                         OutlinedButton(onClick = {
-                            if (!WakeWordService.start(context)) Toast.makeText(context, context.getString(R.string.wake_reactivate_failed), Toast.LENGTH_LONG).show()
+                            if (!WakeWordService.start(context)) Toast.makeText(context, composeResources.getString(R.string.wake_reactivate_failed), Toast.LENGTH_LONG).show()
                         }) { Text(stringResource(R.string.wake_reactivate)) }
                     }
 
@@ -243,7 +244,7 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
                             else { enableAfterEnroll = false; showEnroll = true }
                         }) { Text(stringResource(if (ready) R.string.wake_rerecord_button else R.string.wake_record_button, aiName)) }
                         OutlinedButton(onClick = {
-                            if (!ready) Toast.makeText(context, context.getString(R.string.wake_needs_recording, aiName), Toast.LENGTH_SHORT).show()
+                            if (!ready) Toast.makeText(context, composeResources.getString(R.string.wake_needs_recording, aiName), Toast.LENGTH_SHORT).show()
                             else showTest = true
                         }) { Text(stringResource(R.string.wake_test_button)) }
                     }
@@ -291,6 +292,7 @@ private fun settingsWakeSectionSeccion1(
     enabledState: androidx.compose.runtime.MutableState<Boolean>,
     readyState: androidx.compose.runtime.MutableState<Boolean>,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     var hasTemplates by hasTemplatesState
     val context = LocalContext.current
     var enabled by enabledState
@@ -300,7 +302,7 @@ private fun settingsWakeSectionSeccion1(
             WakeWordService.stop(context)
             WakeTemplates.clear(context)
             enabled = false; ready = false; hasTemplates = false
-            Toast.makeText(context, context.getString(R.string.wake_deleted), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, composeResources.getString(R.string.wake_deleted), Toast.LENGTH_SHORT).show()
         }) { Text(stringResource(R.string.wake_delete_button)) }
     }
 

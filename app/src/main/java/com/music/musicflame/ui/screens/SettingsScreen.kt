@@ -231,6 +231,7 @@ fun SettingsScreen(
     /** Sección a abrir directamente al entrar (usado desde GlassSettingsSidebar). null = menú principal. */
     initialSection: String? = null
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val vm = viewModel { SettingsViewModel() }
     val context = LocalContext.current
     val settingsRepo = remember { SettingsRepository(context) }
@@ -339,7 +340,7 @@ fun SettingsScreen(
     val appIconOptions = remember {
         listOf(
             Triple("default", "MusicFlame", R.mipmap.ic_launcher_musicflameupgrade),
-            Triple("classic", context.getString(R.string.settings_original_version_anterior), R.mipmap.ic_launcher),
+            Triple("classic", composeResources.getString(R.string.settings_original_version_anterior), R.mipmap.ic_launcher),
             Triple("cookies", "Cookies N Cream", R.mipmap.ic_launcher_cookies),
             Triple("remix", "RemixFlame", R.mipmap.ic_launcher_remixflame),
             Triple("musicpika", "MusicPika", R.mipmap.ic_launcher_musicpika),
@@ -386,13 +387,13 @@ fun SettingsScreen(
     fun showLockedFeatureToast(catalogId: String) {
         val url = LicenseRepository.checkoutUrlFor(catalogId)
         if (url == null) {
-            Toast.makeText(context, context.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
             return
         }
         val product = LicenseRepository.productFor(catalogId)
         Toast.makeText(
             context,
-            context.getString(
+            composeResources.getString(
                 R.string.kofi_opening_pack,
                 product?.displayName(context) ?: "",
                 product?.let { LicenseRepository.productPriceMxn(it) } ?: 0
@@ -402,7 +403,7 @@ fun SettingsScreen(
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            Toast.makeText(context, context.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -514,9 +515,9 @@ fun SettingsScreen(
                             out.write(com.music.musicflame.data.ConfigExportRepository.exportToJson(context).toByteArray())
                         }
                     }
-                    Toast.makeText(context, context.getString(R.string.settings_configuracion_exportada), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, composeResources.getString(R.string.settings_configuracion_exportada), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                    Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_exportar_1_s, e.message), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.settings_no_se_pudo_exportar_1_s, e.message), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -530,11 +531,11 @@ fun SettingsScreen(
                         val text = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() } ?: ""
                         com.music.musicflame.data.ConfigExportRepository.importFromJson(context, text)
                     }
-                    Toast.makeText(context, context.getString(R.string.settings_se_aplicaron_1_s_ajustes_reinicia, applied), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.settings_se_aplicaron_1_s_ajustes_reinicia, applied), Toast.LENGTH_LONG).show()
                 } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
-                    Toast.makeText(context, e.message ?: context.getString(R.string.settings_archivo_invalido), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, e.message ?: composeResources.getString(R.string.settings_archivo_invalido), Toast.LENGTH_LONG).show()
                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                    Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_importar_1_s, e.message), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.settings_no_se_pudo_importar_1_s, e.message), Toast.LENGTH_LONG).show()
                 }
             }
         }

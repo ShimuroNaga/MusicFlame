@@ -196,6 +196,7 @@ internal fun MomentsDialog(
     onUpdate: (Moment, Long, Long) -> Boolean,
     onDeleteAll: () -> Unit
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     var confirmDeleteAll by remember { mutableStateOf(false) }
     AlertDialog(
@@ -236,7 +237,7 @@ internal fun MomentsDialog(
                                             range = m.startMs.toFloat()..m.endMs.toFloat()
                                             android.widget.Toast.makeText(
                                                 context,
-                                                context.getString(R.string.fp_min_duration, MomentsRepository.MIN_DURATION_MS / 1000),
+                                                composeResources.getString(R.string.fp_min_duration, MomentsRepository.MIN_DURATION_MS / 1000),
                                                 android.widget.Toast.LENGTH_SHORT
                                             ).show()
                                         }

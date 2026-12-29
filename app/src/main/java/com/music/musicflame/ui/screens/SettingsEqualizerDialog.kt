@@ -198,6 +198,7 @@ private fun SettingsEqualizerDialogBloque1(
     settingsRepo: SettingsRepository,
     context: Context,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     if (showEqualizerDialog.value) {
         val tempPreset = remember { mutableStateOf(eqPresetSelected.value) }
         val viewKHz = remember { mutableStateOf(false) }
@@ -261,7 +262,7 @@ private fun SettingsEqualizerDialogBloque1(
                             for (i in 0 until 5) intent.putExtra("eq_band_$i", tempSliders[i].value)
                             context.sendBroadcast(intent)
                             showEqualizerDialog.value = false
-                            Toast.makeText(context, context.getString(R.string.settings_audio_pro_activado), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, composeResources.getString(R.string.settings_audio_pro_activado), Toast.LENGTH_SHORT).show()
                         }) { Text(stringResource(R.string.settings_aplicar), fontWeight = FontWeight.Bold) }
                     }
 
@@ -389,7 +390,7 @@ private fun SettingsEqualizerDialogBloque1(
                                     sharedPrefs.edit().putString("preset_${name}_bands", bandsStr).putFloat("preset_${name}_bass", tempBass.value).putFloat("preset_${name}_virt", tempVirtualizer.value).putFloat("preset_${name}_loud", tempLoudness.value).putInt("preset_${name}_reverb", tempReverb.value).apply()
                                     tempPreset.value = name
                                     showSaveCustomDialog.value = false
-                                    Toast.makeText(context, context.getString(R.string.settings_preset_guardado_con_exito), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.settings_preset_guardado_con_exito), Toast.LENGTH_SHORT).show()
                                 }
                             }) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
                         },

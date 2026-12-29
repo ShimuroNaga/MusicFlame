@@ -50,6 +50,7 @@ import com.music.musicflame.R
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun MainState.MainTopBar() {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     with(activity) {
         if (showWrapped || (showTogether && togetherManager.chatScreenOpen)) {
             // El chat de En compañía es pantalla completa y trae su propia barra.
@@ -82,11 +83,11 @@ internal fun MainState.MainTopBar() {
                             add(SheetAction(Icons.Filled.Share, stringResource(R.string.main_share_clip), sheetPrimary, onClick = {
                                 showSelectionMenu = false
                                 if (selectedSongs.size != 1) {
-                                    Toast.makeText(context, context.getString(R.string.main_share_one_only), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.main_share_one_only), Toast.LENGTH_SHORT).show()
                                 } else {
                                     val songToShare = selectedSongs.first()
                                     selectedSongs.clear(); manualSongSelectionMode = false
-                                    Toast.makeText(context, context.getString(R.string.main_generating_video), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.main_generating_video), Toast.LENGTH_SHORT).show()
                                     coroutineScope.launch(Dispatchers.IO) {
                                         val clipFile = com.music.musicflame.audio.MusicClipVideoGenerator.generate(context, songToShare.path)
                                         withContext(Dispatchers.Main) {
@@ -99,9 +100,9 @@ internal fun MainState.MainTopBar() {
                                                     putExtra(android.content.Intent.EXTRA_STREAM, clipUri)
                                                     addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                                 }
-                                                context.startActivity(android.content.Intent.createChooser(shareIntent, context.getString(R.string.main_share_song)))
+                                                context.startActivity(android.content.Intent.createChooser(shareIntent, composeResources.getString(R.string.main_share_song)))
                                             } else {
-                                                Toast.makeText(context, context.getString(R.string.main_video_failed), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, composeResources.getString(R.string.main_video_failed), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }
@@ -122,7 +123,7 @@ internal fun MainState.MainTopBar() {
                                     val intent = android.content.Intent("com.music.musicflame.FAVORITES_CHANGED")
                                     intent.setPackage(packageName)
                                     sendBroadcast(intent)
-                                    Toast.makeText(context, if (allSelectedAreFavorites) context.getString(R.string.main_n_removed_favorites, selectedSongs.size) else context.getString(R.string.main_n_added_favorites, selectedSongs.size), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, if (allSelectedAreFavorites) composeResources.getString(R.string.main_n_removed_favorites, selectedSongs.size) else composeResources.getString(R.string.main_n_added_favorites, selectedSongs.size), Toast.LENGTH_SHORT).show()
                                     selectedSongs.clear(); manualSongSelectionMode = false
                                 }
                             ))
@@ -136,7 +137,7 @@ internal fun MainState.MainTopBar() {
                                     val songsToUpload = selectedSongs.toList()
                                     selectedSongs.clear(); manualSongSelectionMode = false
                                     coroutineScope.launch {
-                                        Toast.makeText(context, context.getString(R.string.main_uploading_n, songsToUpload.size), Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, composeResources.getString(R.string.main_uploading_n, songsToUpload.size), Toast.LENGTH_SHORT).show()
 
                                         val driveRepo = DriveRepository(context)
                                         val folderId = driveRepo.getOrCreateAppFolder(account)
@@ -149,19 +150,19 @@ internal fun MainState.MainTopBar() {
                                             }
 
                                             withContext(Dispatchers.Main) {
-                                                Toast.makeText(context, context.getString(R.string.main_uploaded_n_of_m, successCount, songsToUpload.size), Toast.LENGTH_LONG).show()
+                                                Toast.makeText(context, composeResources.getString(R.string.main_uploaded_n_of_m, successCount, songsToUpload.size), Toast.LENGTH_LONG).show()
                                                 // Actualizamos la lista visual instantáneamente
                                                 val files = driveRepo.getSongsFromFolder(account, folderId)
                                                 syncedFileNames = files.map { it.name }.toSet()
                                             }
                                         } else {
                                             withContext(Dispatchers.Main) {
-                                                Toast.makeText(context, context.getString(R.string.main_drive_folder_error), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, composeResources.getString(R.string.main_drive_folder_error), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }
                                 } else {
-                                    Toast.makeText(context, context.getString(R.string.main_link_drive_first), Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.main_link_drive_first), Toast.LENGTH_LONG).show()
                                 }
                             }))
                             if (selectedSongs.isNotEmpty()) {
@@ -192,7 +193,7 @@ internal fun MainState.MainTopBar() {
                                     // Cambiar songIds hace que PlaylistDetailScreen recargue su lista al instante
                                     selectedPlaylist = openPlaylist.copy(songIds = openPlaylist.songIds.filter { it !in idsToRemove })
                                     playlistsRefreshTrigger++
-                                    Toast.makeText(context, context.getString(R.string.main_n_removed_from_playlist, count), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, composeResources.getString(R.string.main_n_removed_from_playlist, count), Toast.LENGTH_SHORT).show()
                                     selectedSongs.clear(); manualSongSelectionMode = false
                                 }))
                             }
@@ -229,7 +230,7 @@ internal fun MainState.MainTopBar() {
                         val playlistActions = buildList {
                             add(SheetAction(Icons.Filled.SelectAll, stringResource(R.string.main_select_all), sheetPrimary, onClick = {
                                 showPlaylistSelectionMenu = false
-                                val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoriteIds.toList())
+                                val favoritesPlaylist = Playlist("favorites", composeResources.getString(R.string.pl_favorites), favoriteIds.toList())
                                 val allPlaylists = listOf(favoritesPlaylist, buildMostPlayedPlaylist(context), buildNeverPlayedPlaylist(context)) + playlistRepo.getPlaylists()
                                 selectedPlaylists.clear()
                                 selectedPlaylists.addAll(allPlaylists)
@@ -257,7 +258,7 @@ internal fun MainState.MainTopBar() {
                                     }
                                     if (playlistRepo.exportToM3U(context, exportable)) successCount++
                                 }
-                                Toast.makeText(context, context.getString(R.string.main_n_of_m_exported, successCount, selectedPlaylists.size), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, composeResources.getString(R.string.main_n_of_m_exported, successCount, selectedPlaylists.size), Toast.LENGTH_SHORT).show()
                                 selectedPlaylists.clear(); manualPlaylistSelectionMode = false
                             }))
                             add(SheetAction(Icons.Filled.Delete, stringResource(R.string.main_move_to_trash), MaterialTheme.colorScheme.error, onClick = { showPlaylistSelectionMenu = false; showDeletePlaylistsDialog = true }))
@@ -337,25 +338,25 @@ internal fun MainState.MainTopBar() {
                                 PlaylistKind.REGULAR -> playlist
                             }
                             val success = playlistRepo.exportToM3U(context, exportable)
-                            Toast.makeText(context, if (success) context.getString(R.string.main_playlist_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (success) composeResources.getString(R.string.main_playlist_exported) else composeResources.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                     if (selectedAlbum != null) {
                         IconButton(onClick = {
                             val ok = exportAlbumToM3U(context, requireNotNull(selectedAlbum) { "selectedAlbum es null" }.name, requireNotNull(selectedAlbum) { "selectedAlbum es null" }.songs)
-                            Toast.makeText(context, if (ok) context.getString(R.string.main_album_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (ok) composeResources.getString(R.string.main_album_exported) else composeResources.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                     if (selectedArtist != null) {
                         IconButton(onClick = {
                             val ok = exportSongsToM3U(context, requireNotNull(selectedArtist) { "selectedArtist es null" }.name, requireNotNull(selectedArtist) { "selectedArtist es null" }.songs)
-                            Toast.makeText(context, if (ok) context.getString(R.string.main_artist_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (ok) composeResources.getString(R.string.main_artist_exported) else composeResources.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                     if (selectedGenre != null) {
                         IconButton(onClick = {
                             val ok = exportSongsToM3U(context, requireNotNull(selectedGenre) { "selectedGenre es null" }.name, requireNotNull(selectedGenre) { "selectedGenre es null" }.songs)
-                            Toast.makeText(context, if (ok) context.getString(R.string.main_genre_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (ok) composeResources.getString(R.string.main_genre_exported) else composeResources.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                 },

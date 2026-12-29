@@ -13,7 +13,7 @@
     <!-- Home screen widget -->
     <string name="widget_music_flame_description">MusicFlame compact player: cover art, song name, play/pause and next (make it bigger to also get a previous button).</string>
     <string name="widget_no_song">MusicFlame</string>
-    <string name="widget_vinyl_locked">Locked · $%1$s MXN</string>
+    <string name="widget_vinyl_locked">Locked · $%1$d MXN</string>
     <string name="widget_select_song">Not playing</string>
     <string name="widget_album_art_desc">Current song cover art</string>
     <string name="widget_play_pause_desc">Play or pause</string>
@@ -258,7 +258,7 @@
     <string name="settings_salud">Health</string>
     <string name="settings_se_aplica_al_texto_de_la_letra_sin">Applies to the synced lyrics text. The active line shows at full intensity and the rest dimmed, same as with White/Black.</string>
     <string name="settings_se_aplica_la_proxima_vez_que_abras">Applied the next time you open the full-screen player.</string>
-    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">%1$s settings applied. Restart MusicFlame to see them all.</string>
+    <string name="settings_se_aplicaron_1_s_ajustes_reinicia">%1$d settings applied. Restart MusicFlame to see them all.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Will pause when the current song ends</string>
     <string name="settings_segundo_plano_activado">Background playback on</string>
     <string name="settings_segundo_plano_desactivado">Background playback off</string>

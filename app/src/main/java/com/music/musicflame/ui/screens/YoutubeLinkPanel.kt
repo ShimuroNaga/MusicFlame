@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 /** Contenido del enlace pegado, con descarga de una canción o de todas. */
 @Composable
 internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Boolean) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val textColor = if (hasBackgroundImage) Color.White else LocalAppTextColor.current
     val cfg = remember { YoutubeSettings.get(context) }
@@ -89,7 +90,7 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
                         Button(
                             onClick = {
                                 val started = data.tracks.count { it.videoId !in downloaded && enqueue(data, it) }
-                                Toast.makeText(context, context.getString(R.string.ytm_album_started, started), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, composeResources.getString(R.string.ytm_album_started, started), Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(stringResource(R.string.yt_link_download_all, data.tracks.size)) }
@@ -112,7 +113,7 @@ internal fun YoutubeLinkPanel(link: YoutubeLink.Parsed, hasBackgroundImage: Bool
                         else -> IconButton(onClick = {
                             val hit = cfg.excludedWordIn(track.title)
                             if (hit != null) {
-                                Toast.makeText(context, context.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, composeResources.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
                             } else {
                                 enqueue(data, track)
                             }

@@ -155,6 +155,7 @@ internal fun SettingsFullPlayerBgDialog(
     fullPlayerBgIsGifPref: MutableState<Boolean>,
     refreshScope: kotlinx.coroutines.CoroutineScope
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     if (showFullPlayerBgDialog.value) {
         val savedFpUri = remember { settingsRepo.getFullPlayerBgUri() }
         val savedFpConfig = remember { settingsRepo.loadFullPlayerBg() }
@@ -195,7 +196,7 @@ internal fun SettingsFullPlayerBgDialog(
                         tempFpIsGif.value = result.second
                         tempFpMode.value = "custom"
                     } else {
-                        Toast.makeText(context, context.getString(R.string.settings_no_se_pudo_cargar_el_archivo), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, composeResources.getString(R.string.settings_no_se_pudo_cargar_el_archivo), Toast.LENGTH_SHORT).show()
                     }
                 }
             }

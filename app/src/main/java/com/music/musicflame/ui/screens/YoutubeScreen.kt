@@ -167,6 +167,7 @@ fun YoutubeScreen(
     /** Reproduce el MP3 ya descargado con el reproductor de la app: (título, artista, duración en ms, uri). */
     onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit = { _, _, _, _ -> }
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val vm = viewModel { YoutubeViewModel() }
     val context = LocalContext.current
     remember { YoutubeDownloads.init(context); true }
@@ -178,7 +179,7 @@ fun YoutubeScreen(
                 onPlayDownloaded(cleanTitle(v.title), cleanChannel(v.channel), (v.durationSec ?: 0L) * 1000L, uri)
             } else {
                 YoutubeDownloads.forget(context, v.videoId)
-                Toast.makeText(context, context.getString(R.string.yt_downloaded_missing), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.yt_downloaded_missing), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -263,7 +264,7 @@ fun YoutubeScreen(
                             } else {
                                 // Solo se culpa a la conexión si el sistema realmente no tiene internet.
                                 val msg = if (NetworkStatus.isOnline(context)) R.string.yt_refresh_failed else R.string.yt_refresh_error
-                                Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, composeResources.getString(msg), Toast.LENGTH_SHORT).show()
                             }
                         } finally {
                             refreshing = false
@@ -559,6 +560,7 @@ private fun VideoDetail(
 
 @Composable
 private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val cfg = remember { YoutubeSettings.get(context) }
     var title by remember { mutableStateOf(cleanTitle(video.title)) }
@@ -579,7 +581,7 @@ private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
             TextButton(onClick = {
                 val hit = cfg.excludedWordIn(video.title)
                 if (hit != null) {
-                    Toast.makeText(context, context.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, composeResources.getString(R.string.yt_dl_excluded, hit), Toast.LENGTH_LONG).show()
                 } else {
                     YoutubeDownloader.enqueue(
                         context,
@@ -608,6 +610,7 @@ private fun YoutubeFeedEffects(
     loadFeed: suspend () -> Unit,
     loadTrending: suspend () -> Unit,
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     var loggedIn by loggedInState
     val feed by feedState
@@ -647,7 +650,7 @@ private fun YoutubeFeedEffects(
             results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             if (e is kotlinx.coroutines.CancellationException) throw e
-            error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
+            error = composeResources.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
             com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
         }
         searching = false

@@ -43,6 +43,7 @@ fun OnboardingBackupStep(
     onRestored: (Int) -> Unit,
     onReset: () -> Unit
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val highEmphasis = com.music.musicflame.ui.theme.LocalAppTextColor.current
@@ -66,9 +67,9 @@ fun OnboardingBackupStep(
                 }
                 onRestored(applied)
             } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
-                error = e.message ?: context.getString(R.string.settings_archivo_invalido)
+                error = e.message ?: composeResources.getString(R.string.settings_archivo_invalido)
             } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                error = context.getString(R.string.settings_no_se_pudo_importar_1_s, e.message)
+                error = composeResources.getString(R.string.settings_no_se_pudo_importar_1_s, e.message)
             } finally {
                 loading = false
             }

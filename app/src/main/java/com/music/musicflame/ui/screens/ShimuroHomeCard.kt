@@ -133,6 +133,7 @@ private val shimuroFaq = listOf(
 
 @Composable
 fun ShimuroHomeCard(modifier: Modifier = Modifier) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     // Se recalcula cada vez que la card entra en composición (al abrir la sección),
     // no hay timer corriendo en 2do plano.
     val timeOfDay = remember { currentShimuroTimeOfDay() }
@@ -148,7 +149,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
             ?.trim()
             ?.substringBefore(" ")
             ?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.shimuro_friend)
+            ?: composeResources.getString(R.string.shimuro_friend)
     }
 
     // --- Estado de NOCHE (simple, cerrado/abierto) ---
@@ -160,7 +161,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
     var isAnimatingStandUp by remember { mutableStateOf(false) }
 
     var bubbleVisible by remember { mutableStateOf(false) }
-    var bubbleText by remember { mutableStateOf(context.getString(R.string.shimuro_default_line)) }
+    var bubbleText by remember { mutableStateOf(composeResources.getString(R.string.shimuro_default_line)) }
 
     val scope = rememberCoroutineScope()
     val popScale = remember { Animatable(1f) }
@@ -169,7 +170,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         if (timeOfDay == ShimuroTimeOfDay.NIGHT) {
             nightTalking = true
-            bubbleText = context.getString(R.string.shimuro_night_greeting, userFirstName)
+            bubbleText = composeResources.getString(R.string.shimuro_night_greeting, userFirstName)
             bubbleVisible = true
         }
     }
@@ -178,9 +179,9 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
     DisposableEffect(Unit) {
         onDispose {
             val farewell = if (timeOfDay == ShimuroTimeOfDay.DAY) {
-                context.getString(R.string.shimuro_farewell_day, userFirstName)
+                composeResources.getString(R.string.shimuro_farewell_day, userFirstName)
             } else {
-                context.getString(R.string.shimuro_farewell_night, userFirstName)
+                composeResources.getString(R.string.shimuro_farewell_night, userFirstName)
             }
             Toast.makeText(context, farewell, Toast.LENGTH_SHORT).show()
         }
@@ -201,7 +202,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
         when (timeOfDay) {
             ShimuroTimeOfDay.NIGHT -> {
                 nightTalking = !nightTalking
-                bubbleText = context.getString(R.string.shimuro_default_line)
+                bubbleText = composeResources.getString(R.string.shimuro_default_line)
                 bubbleVisible = nightTalking
             }
             ShimuroTimeOfDay.DAY -> {
@@ -217,7 +218,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
                         dayVisual = DayVisual.STANDING_SMILE
                         delay(320)
                         dayVisual = DayVisual.STANDING_TALK
-                        bubbleText = context.getString(R.string.shimuro_default_line)
+                        bubbleText = composeResources.getString(R.string.shimuro_default_line)
                         bubbleVisible = true
                         hasStoodUp = true
                         isAnimatingStandUp = false
@@ -225,7 +226,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
                 } else {
                     // Ya de pie: solo alterna calma <-> hablando, siempre diciendo lo mismo.
                     dayVisual = if (dayVisual == DayVisual.STANDING_TALK) DayVisual.STANDING_CALM else DayVisual.STANDING_TALK
-                    bubbleText = context.getString(R.string.shimuro_default_line)
+                    bubbleText = composeResources.getString(R.string.shimuro_default_line)
                     bubbleVisible = (dayVisual == DayVisual.STANDING_TALK)
                 }
             }
@@ -240,7 +241,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
         when (timeOfDay) {
             ShimuroTimeOfDay.NIGHT -> {
                 nightTalking = true
-                bubbleText = context.getString(faq.answer)
+                bubbleText = composeResources.getString(faq.answer)
                 bubbleVisible = true
             }
             ShimuroTimeOfDay.DAY -> {
@@ -257,12 +258,12 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
                         dayVisual = DayVisual.STANDING_TALK
                         hasStoodUp = true
                         isAnimatingStandUp = false
-                        bubbleText = context.getString(faq.answer)
+                        bubbleText = composeResources.getString(faq.answer)
                         bubbleVisible = true
                     }
                 } else {
                     dayVisual = DayVisual.STANDING_TALK
-                    bubbleText = context.getString(faq.answer)
+                    bubbleText = composeResources.getString(faq.answer)
                     bubbleVisible = true
                 }
             }

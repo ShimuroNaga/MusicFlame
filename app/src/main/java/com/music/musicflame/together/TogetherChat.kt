@@ -137,6 +137,7 @@ internal fun TogetherChatPanel(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     var draft by remember { mutableStateOf("") }
@@ -238,7 +239,7 @@ internal fun TogetherChatPanel(
                                     onCopy = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         cm.setPrimaryClip(ClipData.newPlainText("chat", msg.text))
-                                        Toast.makeText(context, context.getString(R.string.tgc_copied), Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, composeResources.getString(R.string.tgc_copied), Toast.LENGTH_SHORT).show()
                                     }
                                 )
                             }

@@ -88,6 +88,7 @@ fun AnomalyScanDialog(
     playerManager: MusicPlayerManager,
     onDismiss: () -> Unit
 ) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { AnomalyRepository(context) }
@@ -195,7 +196,7 @@ fun AnomalyScanDialog(
             onSaved = {
                 editingSong = null
                 scope.launch { SongLibraryHolder.refresh(context) }
-                Toast.makeText(context, context.getString(R.string.an_meta_updated), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, composeResources.getString(R.string.an_meta_updated), Toast.LENGTH_LONG).show()
             }
         )
     }
@@ -211,7 +212,7 @@ fun AnomalyScanDialog(
                     playerManager.playSong(song, SongLibraryHolder.songs)
                     viewingRecord = null
                 } else {
-                    Toast.makeText(context, context.getString(R.string.an_song_gone), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, composeResources.getString(R.string.an_song_gone), Toast.LENGTH_SHORT).show()
                 }
             }
         )
@@ -371,6 +372,7 @@ private fun QuickActionButton(text: String, icon: ImageVector, onClick: () -> Un
 /** "Ver archivo": info del archivo físico + problemas detectados, sin salir de la app. */
 @Composable
 private fun FileInfoDialog(record: AnomalyRecord, onDismiss: () -> Unit, onPlay: () -> Unit) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
 
     AlertDialog(
@@ -402,8 +404,8 @@ private fun FileInfoDialog(record: AnomalyRecord, onDismiss: () -> Unit, onPlay:
             Row {
                 TextButton(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.an_clip_label), record.path))
-                    Toast.makeText(context, context.getString(R.string.an_path_copied), Toast.LENGTH_SHORT).show()
+                    clipboard.setPrimaryClip(ClipData.newPlainText(composeResources.getString(R.string.an_clip_label), record.path))
+                    Toast.makeText(context, composeResources.getString(R.string.an_path_copied), Toast.LENGTH_SHORT).show()
                 }) {
                     Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))

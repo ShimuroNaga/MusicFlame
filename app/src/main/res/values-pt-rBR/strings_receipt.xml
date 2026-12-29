@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="receipt_title">Compra restaurada</string>
     <string name="receipt_status_printing">Imprimindo seu recibo</string>
     <string name="receipt_status_complete">Compra restaurada</string>
@@ -11,7 +11,7 @@
         <item quantity="one">%d produto</item>
         <item quantity="other">%d produtos</item>
     </plurals>
-    <plurals name="receipt_enabled">
+    <plurals name="receipt_enabled" tools:ignore="ImpliedQuantity">
         <item quantity="one">Seu produto já está habilitado, aproveite!</item>
         <item quantity="other">Seus produtos já estão habilitados, aproveite!</item>
     </plurals>

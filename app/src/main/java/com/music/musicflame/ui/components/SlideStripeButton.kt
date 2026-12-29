@@ -3,6 +3,7 @@
 
 package com.music.musicflame.ui.components
 
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -171,28 +172,7 @@ private fun SlideStripeButtonImpl(
             scaleY = pressScale
         }
         .clip(shape)
-        .drawBehind {
-            drawRect(container)
-            val p = stripeProgress
-            if (p <= 0f || p >= 1f) return@drawBehind
-            // Franja de 100dp de ancho, 120% del alto y sesgada 30° (skewX(30deg)).
-            val w = 100.dp.toPx()
-            val h = size.height * 1.2f
-            val top = (size.height - h) / 2f
-            val halfSkew = (h / 2f) * tan(Math.toRadians(30.0)).toFloat()
-            // Recorre de fuera por la izquierda a fuera por la derecha del botón.
-            val startX = -w - halfSkew
-            val endX = size.width + halfSkew
-            val x = startX + (endX - startX) * p
-            val stripe = Path().apply {
-                moveTo(x + halfSkew, top)
-                lineTo(x + halfSkew + w, top)
-                lineTo(x - halfSkew + w, top + h)
-                lineTo(x - halfSkew, top + h)
-                close()
-            }
-            drawPath(stripe, stripeColor)
-        }
+        .drawBehind { drawSlideStripe(container, stripeColor, stripeProgress) }
 
     if (outlined) {
         OutlinedButton(
@@ -226,4 +206,28 @@ private fun SlideStripeButtonImpl(
             content = content
         )
     }
+}
+
+
+private fun DrawScope.drawSlideStripe(container: Color, stripeColor: Color, progress: Float) {
+    drawRect(container)
+    val p = progress
+    if (p <= 0f || p >= 1f) return
+    // Franja de 100dp de ancho, 120% del alto y sesgada 30° (skewX(30deg)).
+    val w = 100.dp.toPx()
+    val h = size.height * 1.2f
+    val top = (size.height - h) / 2f
+    val halfSkew = (h / 2f) * tan(Math.toRadians(30.0)).toFloat()
+    // Recorre de fuera por la izquierda a fuera por la derecha del botón.
+    val startX = -w - halfSkew
+    val endX = size.width + halfSkew
+    val x = startX + (endX - startX) * p
+    val stripe = Path().apply {
+        moveTo(x + halfSkew, top)
+        lineTo(x + halfSkew + w, top)
+        lineTo(x - halfSkew + w, top + h)
+        lineTo(x - halfSkew, top + h)
+        close()
+    }
+    drawPath(stripe, stripeColor)
 }

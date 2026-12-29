@@ -1,5 +1,7 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.music.musicflame.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -167,14 +169,7 @@ fun ProEqualizerDialog(onDismiss: () -> Unit) {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
-                                            Text(stringResource(R.string.pe_exclusive), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                            Text(
-                                                stringResource(R.string.pe_exclusive_hint),
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        ProEqualizerDialogSeccion1()
                                         Switch(
                                             checked = exclusiveMode.value,
                                             onCheckedChange = { exclusiveMode.value = it; applyCurrentState() }
@@ -186,14 +181,7 @@ fun ProEqualizerDialog(onDismiss: () -> Unit) {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
-                                            Text(stringResource(R.string.pe_compare), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                            Text(
-                                                if (bypassEnabled.value) stringResource(R.string.pe_bypass_on) else stringResource(R.string.pe_bypass_off),
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        ProEqualizerDialogSeccion3(bypassEnabled)
                                         Switch(
                                             checked = bypassEnabled.value,
                                             onCheckedChange = { bypassEnabled.value = it; applyCurrentState() }
@@ -233,19 +221,7 @@ fun ProEqualizerDialog(onDismiss: () -> Unit) {
                         }
 
                         item {
-                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(stringResource(R.string.pe_preamp), fontWeight = FontWeight.Black, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                                        Text("${tempPreamp.floatValue.toInt()} dB", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    }
-                                    Slider(
-                                        value = tempPreamp.floatValue,
-                                        onValueChange = { tempPreamp.floatValue = it },
-                                        valueRange = ProBiquadEqualizerAudioProcessor.MIN_PREAMP_GAIN_DB..ProBiquadEqualizerAudioProcessor.MAX_PREAMP_GAIN_DB
-                                    )
-                                }
-                            }
+                            ProEqualizerDialogSeccion2(tempPreamp)
                         }
 
                         item {
@@ -283,6 +259,52 @@ fun ProEqualizerDialog(onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProEqualizerDialogSeccion3(
+    bypassEnabled: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    Column {
+        Text(stringResource(R.string.pe_compare), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(
+            if (bypassEnabled.value) stringResource(R.string.pe_bypass_on) else stringResource(R.string.pe_bypass_off),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ProEqualizerDialogSeccion2(
+    tempPreamp: androidx.compose.runtime.MutableFloatState,
+) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.pe_preamp), fontWeight = FontWeight.Black, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                Text("${tempPreamp.floatValue.toInt()} dB", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            Slider(
+                value = tempPreamp.floatValue,
+                onValueChange = { tempPreamp.floatValue = it },
+                valueRange = ProBiquadEqualizerAudioProcessor.MIN_PREAMP_GAIN_DB..ProBiquadEqualizerAudioProcessor.MAX_PREAMP_GAIN_DB
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProEqualizerDialogSeccion1(
+) {
+    Column {
+        Text(stringResource(R.string.pe_exclusive), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(
+            stringResource(R.string.pe_exclusive_hint),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

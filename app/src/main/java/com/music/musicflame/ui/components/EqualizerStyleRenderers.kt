@@ -732,17 +732,7 @@ fun ConstellationEqualizerCanvas(
     // A qué índice del espectro escucha cada estrella global (repartido
     // dentro de la banda de su propia constelación).
     val starSpectrumIndex = remember(barCount) {
-        val list = IntArray(totalStars)
-        var s = 0
-        shapes.forEachIndexed { g, shape ->
-            val layout = layouts[g]
-            val span = (layout.bandEnd - layout.bandStart + 1).coerceAtLeast(1)
-            for (local in shape.points.indices) {
-                list[s] = layout.bandStart + (local % span)
-                s++
-            }
-        }
-        list
+        constellationSpectrumIndex(totalStars, layouts)
     }
 
     val brightness = remember(totalStars) { FloatArray(totalStars) }
@@ -986,4 +976,19 @@ private fun DrawScope.drawFighter(f: FightFighter, c: Color, u: Float, ground: F
     seg(SK_SHOULDER, SK_ELBOW_L, base, sw * 0.95f); seg(SK_ELBOW_L, SK_HAND_L, base, sw * 0.82f)
     drawCircle(color = base, radius = sw * 0.62f, center = pt(SK_HAND_L))
     drawCircle(color = base, radius = u * 0.34f, center = pt(SK_HEAD))
+}
+
+private fun constellationSpectrumIndex(totalStars: Int, layouts: List<ConstellationLayout>): IntArray {
+    val shapes = CONSTELLATION_SHAPES
+    val list = IntArray(totalStars)
+    var s = 0
+    shapes.forEachIndexed { g, shape ->
+        val layout = layouts[g]
+        val span = (layout.bandEnd - layout.bandStart + 1).coerceAtLeast(1)
+        for (local in shape.points.indices) {
+            list[s] = layout.bandStart + (local % span)
+            s++
+        }
+    }
+    return list
 }

@@ -228,8 +228,10 @@ fun QueueScreen(
     val queue = playerManager.queue
     val isShuffleOn = playerManager.shuffleEnabledState.value
 
-    var reorderModeActive by remember { mutableStateOf(false) }
-    var showAddSongsDialog by remember { mutableStateOf(false) }
+    val reorderModeActiveState = remember { mutableStateOf<Boolean>(false) }
+    var reorderModeActive by reorderModeActiveState
+    val showAddSongsDialogState = remember { mutableStateOf<Boolean>(false) }
+    var showAddSongsDialog by showAddSongsDialogState
     var bottomButtonsVisible by remember { mutableStateOf(true) }
 
     val listState = rememberLazyListState()
@@ -264,13 +266,7 @@ fun QueueScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.q_back),
-                        tint = adaptiveContentColor
-                    )
-                }
+                QueueScreenSeccion2(onClose, adaptiveContentColor)
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -285,15 +281,7 @@ fun QueueScreen(
                         color = adaptiveContentColor.copy(alpha = 0.6f)
                     )
                 }
-                if (isShuffleOn) {
-                    Icon(
-                        imageVector = Icons.Filled.Shuffle,
-                        contentDescription = stringResource(R.string.q_shuffled),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
+                QueueScreenSeccion3(playerManager)
             }
 
             if (queue.isEmpty()) {
@@ -403,19 +391,7 @@ fun QueueScreen(
                                 // aquí (era un blanco muy chico y por eso costaba "agarrar" bien
                                 // la canción); ahora se puede mantener presionado en cualquier
                                 // parte de la fila (ver pointerInput en el Card de más arriba). ---
-                                AnimatedVisibility(visible = reorderModeActive) {
-                                    Box(
-                                        modifier = Modifier.size(32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.DragIndicator,
-                                            contentDescription = stringResource(R.string.q_hold_reorder),
-                                            tint = adaptiveContentColor.copy(alpha = 0.6f)
-                                        )
-                                    }
-                                }
-
+                                QueueScreenSeccion1(reorderModeActive, adaptiveContentColor)
                                 AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
 
                                 Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
@@ -451,33 +427,7 @@ fun QueueScreen(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // El "+" se oculta mientras el modo reordenar está activo (no tiene
-                // sentido agregar canciones a mitad de un reordenamiento). Se deja un
-                // espacio del mismo tamaño para que el botón de reordenar no se mueva.
-                if (reorderModeActive) {
-                    Spacer(modifier = Modifier.size(48.dp))
-                } else {
-                    QueueFab(
-                        icon = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.q_add_songs),
-                        hasBackgroundImage = hasBackgroundImage,
-                        onClick = { showAddSongsDialog = true }
-                    )
-                }
-
-                QueueFab(
-                    icon = Icons.Filled.Reorder,
-                    contentDescription = stringResource(R.string.q_reorder),
-                    hasBackgroundImage = hasBackgroundImage,
-                    highlighted = reorderModeActive,
-                    onClick = { reorderModeActive = !reorderModeActive }
-                )
-            }
+            QueueScreenSeccion4(reorderModeActiveState, hasBackgroundImage, showAddSongsDialogState)
         }
     }
 
@@ -491,6 +441,93 @@ fun QueueScreen(
             }
         )
     }
+}
+
+@Composable
+private fun QueueScreenSeccion4(
+    reorderModeActiveState: androidx.compose.runtime.MutableState<Boolean>,
+    hasBackgroundImage: Boolean,
+    showAddSongsDialogState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    var reorderModeActive by reorderModeActiveState
+    var showAddSongsDialog by showAddSongsDialogState
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // El "+" se oculta mientras el modo reordenar está activo (no tiene
+        // sentido agregar canciones a mitad de un reordenamiento). Se deja un
+        // espacio del mismo tamaño para que el botón de reordenar no se mueva.
+        if (reorderModeActive) {
+            Spacer(modifier = Modifier.size(48.dp))
+        } else {
+            QueueFab(
+                icon = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.q_add_songs),
+                hasBackgroundImage = hasBackgroundImage,
+                onClick = { showAddSongsDialog = true }
+            )
+        }
+
+        QueueFab(
+            icon = Icons.Filled.Reorder,
+            contentDescription = stringResource(R.string.q_reorder),
+            hasBackgroundImage = hasBackgroundImage,
+            highlighted = reorderModeActive,
+            onClick = { reorderModeActive = !reorderModeActive }
+        )
+    }
+}
+
+@Composable
+private fun QueueScreenSeccion3(
+    playerManager: MusicPlayerManager,
+) {
+    val isShuffleOn = playerManager.shuffleEnabledState.value
+    if (isShuffleOn) {
+        Icon(
+            imageVector = Icons.Filled.Shuffle,
+            contentDescription = stringResource(R.string.q_shuffled),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+    }
+}
+
+@Composable
+private fun QueueScreenSeccion2(
+    onClose: () -> Unit,
+    adaptiveContentColor: androidx.compose.ui.graphics.Color,
+) {
+    IconButton(onClick = onClose) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.q_back),
+            tint = adaptiveContentColor
+        )
+    }
+}
+
+@Composable
+private fun QueueScreenSeccion1(
+    reorderModeActive: Boolean,
+    adaptiveContentColor: androidx.compose.ui.graphics.Color,
+) {
+    AnimatedVisibility(visible = reorderModeActive) {
+        Box(
+            modifier = Modifier.size(32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.DragIndicator,
+                contentDescription = stringResource(R.string.q_hold_reorder),
+                tint = adaptiveContentColor.copy(alpha = 0.6f)
+            )
+        }
+    }
+
 }
 
 // Selector simple de canciones del dispositivo para agregar a la cola actual.

@@ -67,7 +67,7 @@ object LocalLyricsSource {
             synced != null && (textParsed == null || synced.quality() >= textParsed.quality()) ->
                 Found(synced.toEnhancedLrc(), synced, "id3.SYLT")
             textParsed != null && textParsed.quality() > 0 ->
-                Found(lyrics.unsyncedText!!, textParsed, "id3.USLT")
+                Found(requireNotNull(lyrics.unsyncedText) { "lyrics.unsyncedText es null" }, textParsed, "id3.USLT")
             else -> null
         }
     }

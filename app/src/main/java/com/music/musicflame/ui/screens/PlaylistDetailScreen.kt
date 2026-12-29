@@ -247,137 +247,15 @@ fun PlaylistDetailScreen(
                     }
 
                     // Botón Mezclar (Secundario)
-                    AnimatedActionButton(
-                        icon = Icons.Filled.Shuffle,
-                        enabled = songs.isNotEmpty(),
-                        onClick = {
-                            val shuffled = songs.shuffled()
-                            displaySongs.clear()
-                            displaySongs.addAll(shuffled)
-                            if (shuffled.isNotEmpty()) {
-                                onSongClick(shuffled.first(), shuffled)
-                            }
-                        },
-                        hasBackgroundImage = hasBackgroundImage,
-                        radius = buttonRadius
-                    )
-
+                    PlaylistDetailScreenSeccion3(songs, displaySongs, onSongClick, hasBackgroundImage)
                     // Botón Ordenar (Secundario) - antes era un FAB flotante, ahora vive en esta fila
-                    Box {
-                        AnimatedActionButton(
-                            icon = Icons.Filled.Sort,
-                            enabled = songs.isNotEmpty(),
-                            onClick = { showSortMenu.value = true },
-                            hasBackgroundImage = hasBackgroundImage,
-                            radius = buttonRadius
-                        )
-
-                        DropdownMenu(
-                            expanded = showSortMenu.value,
-                            onDismissRequest = { showSortMenu.value = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        RadioButton(
-                                            selected = sortType.value == SortType.DATE_CREATED,
-                                            onClick = {
-                                                sortType.value = SortType.DATE_CREATED
-                                                showSortMenu.value = false
-                                            }
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.d_original_order), color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = {
-                                    sortType.value = SortType.DATE_CREATED
-                                    showSortMenu.value = false
-                                }
-                            )
-
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        RadioButton(
-                                            selected = sortType.value == SortType.A_Z,
-                                            onClick = {
-                                                sortType.value = SortType.A_Z
-                                                showSortMenu.value = false
-                                            }
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("A - Z", color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = {
-                                    sortType.value = SortType.A_Z
-                                    showSortMenu.value = false
-                                }
-                            )
-
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        RadioButton(
-                                            selected = sortType.value == SortType.Z_A,
-                                            onClick = {
-                                                sortType.value = SortType.Z_A
-                                                showSortMenu.value = false
-                                            }
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Z - A", color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = {
-                                    sortType.value = SortType.Z_A
-                                    showSortMenu.value = false
-                                }
-                            )
-                        }
-                    }
-
+                    PlaylistDetailScreenSeccion4(songs, showSortMenu, hasBackgroundImage, sortType)
                     // Botón Seleccionar (Secundario) - antes era un FAB flotante, ahora vive en esta fila
-                    AnimatedActionButton(
-                        icon = Icons.Filled.Checklist,
-                        enabled = songs.isNotEmpty(),
-                        onClick = onToggleSelectionModeButton,
-                        hasBackgroundImage = hasBackgroundImage,
-                        radius = buttonRadius
-                    )
+                    PlaylistDetailScreenSeccion5(songs, onToggleSelectionModeButton, hasBackgroundImage)
                 }
             }
 
-            if (songs.isEmpty() && kind == PlaylistKind.MOST_PLAYED) {
-                Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.d_none_played),
-                        color = LocalAppTextColor.current.copy(alpha = 0.6f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
-                }
-            } else if (songs.isEmpty() && kind == PlaylistKind.NEVER_PLAYED) {
-                Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.d_all_played),
-                        color = LocalAppTextColor.current.copy(alpha = 0.6f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
-                }
-            }
-
+            PlaylistDetailScreenSeccion2(songs, kind)
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -411,6 +289,179 @@ fun PlaylistDetailScreen(
                 item { Spacer(Modifier.height(80.dp)) }
             }
         }
+    }
+}
+
+@Composable
+private fun PlaylistDetailScreenSeccion5(
+    songs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    onToggleSelectionModeButton: () -> Unit,
+    hasBackgroundImage: Boolean,
+) {
+    val isRounded = LocalUseRoundCorners.current
+    val buttonRadius = if (isRounded) 24.dp else 0.dp // Aumentado para un look más "píldora"
+    AnimatedActionButton(
+        icon = Icons.Filled.Checklist,
+        enabled = songs.isNotEmpty(),
+        onClick = onToggleSelectionModeButton,
+        hasBackgroundImage = hasBackgroundImage,
+        radius = buttonRadius
+    )
+}
+
+@Composable
+private fun PlaylistDetailScreenSeccion4(
+    songs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    hasBackgroundImage: Boolean,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    val isRounded = LocalUseRoundCorners.current
+    val buttonRadius = if (isRounded) 24.dp else 0.dp // Aumentado para un look más "píldora"
+    Box {
+        AnimatedActionButton(
+            icon = Icons.Filled.Sort,
+            enabled = songs.isNotEmpty(),
+            onClick = { showSortMenu.value = true },
+            hasBackgroundImage = hasBackgroundImage,
+            radius = buttonRadius
+        )
+
+        PlaylistDetailScreenSeccion1(showSortMenu, sortType)
+    }
+
+}
+
+@Composable
+private fun PlaylistDetailScreenSeccion3(
+    songs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    displaySongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    onSongClick: (Song, List<Song>) -> Unit,
+    hasBackgroundImage: Boolean,
+) {
+    val isRounded = LocalUseRoundCorners.current
+    val buttonRadius = if (isRounded) 24.dp else 0.dp // Aumentado para un look más "píldora"
+    AnimatedActionButton(
+        icon = Icons.Filled.Shuffle,
+        enabled = songs.isNotEmpty(),
+        onClick = {
+            val shuffled = songs.shuffled()
+            displaySongs.clear()
+            displaySongs.addAll(shuffled)
+            if (shuffled.isNotEmpty()) {
+                onSongClick(shuffled.first(), shuffled)
+            }
+        },
+        hasBackgroundImage = hasBackgroundImage,
+        radius = buttonRadius
+    )
+
+}
+
+@Composable
+private fun PlaylistDetailScreenSeccion2(
+    songs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    kind: PlaylistKind,
+) {
+    if (songs.isEmpty() && kind == PlaylistKind.MOST_PLAYED) {
+        Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.d_none_played),
+                color = LocalAppTextColor.current.copy(alpha = 0.6f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+        }
+    } else if (songs.isEmpty() && kind == PlaylistKind.NEVER_PLAYED) {
+        Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.d_all_played),
+                color = LocalAppTextColor.current.copy(alpha = 0.6f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun PlaylistDetailScreenSeccion1(
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    DropdownMenu(
+        expanded = showSortMenu.value,
+        onDismissRequest = { showSortMenu.value = false }
+    ) {
+        DropdownMenuItem(
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RadioButton(
+                        selected = sortType.value == SortType.DATE_CREATED,
+                        onClick = {
+                            sortType.value = SortType.DATE_CREATED
+                            showSortMenu.value = false
+                        }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.d_original_order), color = LocalAppTextColor.current)
+                }
+            },
+            onClick = {
+                sortType.value = SortType.DATE_CREATED
+                showSortMenu.value = false
+            }
+        )
+
+        DropdownMenuItem(
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RadioButton(
+                        selected = sortType.value == SortType.A_Z,
+                        onClick = {
+                            sortType.value = SortType.A_Z
+                            showSortMenu.value = false
+                        }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("A - Z", color = LocalAppTextColor.current)
+                }
+            },
+            onClick = {
+                sortType.value = SortType.A_Z
+                showSortMenu.value = false
+            }
+        )
+
+        DropdownMenuItem(
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RadioButton(
+                        selected = sortType.value == SortType.Z_A,
+                        onClick = {
+                            sortType.value = SortType.Z_A
+                            showSortMenu.value = false
+                        }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Z - A", color = LocalAppTextColor.current)
+                }
+            },
+            onClick = {
+                sortType.value = SortType.Z_A
+                showSortMenu.value = false
+            }
+        )
     }
 }
 

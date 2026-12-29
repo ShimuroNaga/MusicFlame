@@ -391,7 +391,7 @@ object JarvisBrain {
 
         // Título(s) concreto(s)
         if (!listMode && !sel.query.isNullOrBlank()) {
-            val q: String = sel.query!!
+            val q: String = requireNotNull(sel.query) { "sel.query es null" }
             AiLibraryContext.findSong(q, library)?.let { return Resolution(listOf(it)) }
             val r = AiCommands.resolveSongs(q, library)
             if (r.songs.isNotEmpty()) return Resolution(r.songs.take(cap), notFound = r.notFound)
@@ -702,19 +702,19 @@ object JarvisBrain {
 
     private suspend fun executeAddToPlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
         val repo = PlaylistRepository(st.ctx)
-        s.songs.forEach { repo.addSongToPlaylist(s.playlistId!!, it.id) }
+        s.songs.forEach { repo.addSongToPlaylist(requireNotNull(s.playlistId) { "s.playlistId es null" }, it.id) }
         st.plChanged = true
         st.lines += st.s(Msg.PLAYLIST_ADDED, s.songs.size, s.label)
     }
 
     private suspend fun executeRemoveFromPlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
-        PlaylistRepository(st.ctx).removeSongsFromPlaylist(s.playlistId!!, s.songs.map { it.id }.toSet())
+        PlaylistRepository(st.ctx).removeSongsFromPlaylist(requireNotNull(s.playlistId) { "s.playlistId es null" }, s.songs.map { it.id }.toSet())
         st.plChanged = true
         st.lines += st.s(Msg.PLAYLIST_REMOVED, s.songs.size, s.label)
     }
 
     private suspend fun executeRenamePlaylist(st: ExecState, s: JarvisStep) = withContext(Dispatchers.IO) {
-        PlaylistRepository(st.ctx).renamePlaylist(s.playlistId!!, s.label!!)
+        PlaylistRepository(st.ctx).renamePlaylist(requireNotNull(s.playlistId) { "s.playlistId es null" }, requireNotNull(s.label) { "s.label es null" })
         st.plChanged = true
         st.lines += st.s(Msg.PLAYLIST_RENAMED, s.label)
     }

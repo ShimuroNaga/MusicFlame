@@ -204,6 +204,137 @@ internal fun LazyListScope.settingsAppearanceSection(
     isBgPresent: Boolean,
     isGifPresent: Boolean
 ) {
+    settingsAppearanceSectionGrupo1(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo2(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo3(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo4(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo5(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo6(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo7(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo1(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
+    settingsAppearanceSectionGrupo1Parte1(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo1Parte2(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo1Parte1(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_fondos_tema)) }
 
     item {
@@ -287,41 +418,114 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            // Con el modo Blur activo no se permite poner una imagen de fondo (serían 2 fondos a la vez).
-            val openPlayerBg: () -> Unit = {
-                if (com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo).value ==
-                    com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR
-                ) {
-                    Toast.makeText(context, context.getString(R.string.settings_blur_no_image), Toast.LENGTH_SHORT).show()
-                } else {
-                    showFullPlayerBgDialog.value = true
-                }
-            }
-            // NUEVO: fondo propio SOLO del reproductor expandido (no toca el fondo global).
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_fondo_del_reproductor)) },
-                supportingContent = {
-                    Text(
-                        if (fullPlayerBgModePref.value == "custom") {
-                            if (fullPlayerBgIsGifPref.value) stringResource(R.string.settings_gif_propio_activado) else stringResource(R.string.settings_imagen_propia_activada)
-                        } else {
-                            stringResource(R.string.settings_sin_fondo)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = openPlayerBg) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { openPlayerBg() }
-            )
-            SettingsDivider(style)
-        }
+        settingsAppearanceSectionGrupo1Parte1Seccion1(style, settingsRepo, context, showFullPlayerBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref)
     }
 
+}
+
+@Composable
+private fun settingsAppearanceSectionGrupo1Parte1Seccion1(
+    style: SettingsStyle,
+    settingsRepo: SettingsRepository,
+    context: Context,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+) {
+    SettingsRow(style, SettingsRowPos.Middle) {
+        // Con el modo Blur activo no se permite poner una imagen de fondo (serían 2 fondos a la vez).
+        val openPlayerBg: () -> Unit = {
+            if (com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo).value ==
+                com.music.musicflame.ui.components.PlayerBackgroundMode.BLUR
+            ) {
+                Toast.makeText(context, context.getString(R.string.settings_blur_no_image), Toast.LENGTH_SHORT).show()
+            } else {
+                showFullPlayerBgDialog.value = true
+            }
+        }
+        // NUEVO: fondo propio SOLO del reproductor expandido (no toca el fondo global).
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_fondo_del_reproductor)) },
+            supportingContent = {
+                Text(
+                    if (fullPlayerBgModePref.value == "custom") {
+                        if (fullPlayerBgIsGifPref.value) stringResource(R.string.settings_gif_propio_activado) else stringResource(R.string.settings_imagen_propia_activada)
+                    } else {
+                        stringResource(R.string.settings_sin_fondo)
+                    }
+                )
+            },
+            trailingContent = {
+                TextButton(onClick = openPlayerBg) {
+                    Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                }
+            },
+            colors = style.listItemColors,
+            modifier = Modifier.clickable { openPlayerBg() }
+        )
+        SettingsDivider(style)
+    }
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo1Parte2(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item {
         SettingsRow(style, SettingsRowPos.Middle) {
             val playerBgModeState = com.music.musicflame.ui.components.PlayerBackgroundModeHolder.state(settingsRepo)
@@ -390,6 +594,67 @@ internal fun LazyListScope.settingsAppearanceSection(
     // Colores de la app: Material You / Personalizado, presets y editor por elemento (ver SettingsPalette.kt)
     settingsPaletteSection(style, settingsRepo, unlockedIds, showLockedFeatureToast)
 
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo2(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_texto)) }
 
     item {
@@ -454,35 +719,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            // Color del texto de la letra (antes en la sección Lyrics). También se usa en el widget.
-            val paletteCfg = PaletteConfigHolder.state(settingsRepo).value
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-            val paletteColor = remember(paletteCfg, isDark) { settingsRepo.getLyricsPaletteColor(isDark) }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_del_texto_de_la_letra)) },
-                supportingContent = {
-                    Text(
-                        if (paletteColor != null) {
-                            stringResource(R.string.settings_personalizado_1_s, com.music.musicflame.ui.palette.formatColorHex(paletteColor))
-                        } else when (lyricsColorModePref.value) {
-                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, lyricsCustomColorHexPref.value)
-                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
-                            "Adaptativo" -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
-                            else -> settingsOptionLabel(lyricsColorModePref.value)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = { showLyricsColorDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showLyricsColorDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
+        settingsAppearanceSectionGrupo2Seccion1(style, settingsRepo, lyricsColorModePref, lyricsCustomColorHexPref, showLyricsColorDialog)
     }
 
     item {
@@ -504,6 +741,169 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+}
+
+@Composable
+private fun settingsAppearanceSectionGrupo2Seccion1(
+    style: SettingsStyle,
+    settingsRepo: SettingsRepository,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    showLyricsColorDialog: MutableState<Boolean>,
+) {
+    SettingsRow(style, SettingsRowPos.Middle) {
+        // Color del texto de la letra (antes en la sección Lyrics). También se usa en el widget.
+        val paletteCfg = PaletteConfigHolder.state(settingsRepo).value
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val paletteColor = remember(paletteCfg, isDark) { settingsRepo.getLyricsPaletteColor(isDark) }
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_color_del_texto_de_la_letra)) },
+            supportingContent = {
+                Text(
+                    if (paletteColor != null) {
+                        stringResource(R.string.settings_personalizado_1_s, com.music.musicflame.ui.palette.formatColorHex(paletteColor))
+                    } else when (lyricsColorModePref.value) {
+                        "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, lyricsCustomColorHexPref.value)
+                        com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                        "Adaptativo" -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
+                        else -> settingsOptionLabel(lyricsColorModePref.value)
+                    }
+                )
+            },
+            trailingContent = {
+                TextButton(onClick = { showLyricsColorDialog.value = true }) {
+                    Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                }
+            },
+            colors = style.listItemColors,
+            modifier = Modifier.clickable { showLyricsColorDialog.value = true }
+        )
+        SettingsDivider(style)
+    }
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo3(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
+    settingsAppearanceSectionGrupo3Parte1(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+    settingsAppearanceSectionGrupo3Parte2(style, onRoundCornersChanged, onAlbumGridColumnsChanged, context, settingsRepo, showThemeDialog, showEqualizerStyleDialog, showFontDialog, showFontSizeDialog, showLanguageDialog, appLanguagePref, showTextColorDialog, showEqualizerColorDialog, showMomentsColorDialog, showFullPlayerBgDialog, showAppBgDialog, fullPlayerBgModePref, fullPlayerBgIsGifPref, showTogetherColorDialog, showTogetherTextColorDialog, showNowPlayingColorDialog, showLyricsColorDialog, lyricsColorModePref, lyricsCustomColorHexPref, unlockedIds, showLockedFeatureToast, appTheme, amoledMode, useRoundCorners, albumGridColumns, equalizerBarCount, equalizerStyle, appFontPref, appFontSizePref, equalizerColorModePref, equalizerCustomColorHexPref, momentsColorModePref, momentsCustomColorHexPref, togetherColorModePref, togetherCustomColorHexPref, togetherTextColorModePref, togetherTextCustomColorHexPref, nowPlayingColorModePref, nowPlayingCustomColorHexPref, albumArtShapePref, showAlbumArtShapeDialog, coverDesigns, activeCoverDesignId, shapeDialogShape, shapeDialogDesignId, iconPickerExpanded, selectedAppIcon, appIconOptions, appTextColorPref, widgetBackgroundOpacity, isBgPresent, isGifPresent)
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo3Parte1(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_reproductor)) }
 
     item {
@@ -587,6 +987,67 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo3Parte2(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item {
         SettingsRow(style, SettingsRowPos.Middle) {
             // NUEVO: cantidad de barras del ecualizador gráfico animado que se
@@ -626,32 +1087,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            // NUEVO: color propio del ecualizador gráfico (catálogo,
-            // punto 1). Ortogonal al estilo de arriba — aplica sea
-            // cual sea el estilo elegido. Mismo patrón de diálogo
-            // que "Color de texto" (presets + hex/RGBA manual).
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_color_del_ecualizador)) },
-                supportingContent = {
-                    Text(
-                        when (equalizerColorModePref.value) {
-                            "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, equalizerCustomColorHexPref.value)
-                            com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
-                            else -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
-                        }
-                    )
-                },
-                trailingContent = {
-                    TextButton(onClick = { showEqualizerColorDialog.value = true }) {
-                        Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
-                    }
-                },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { showEqualizerColorDialog.value = true }
-            )
-            SettingsDivider(style)
-        }
+        settingsAppearanceSectionGrupo3Parte2Seccion1(style, equalizerColorModePref, equalizerCustomColorHexPref, showEqualizerColorDialog)
     }
 
     item {
@@ -679,6 +1115,102 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+}
+
+@Composable
+private fun settingsAppearanceSectionGrupo3Parte2Seccion1(
+    style: SettingsStyle,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+) {
+    SettingsRow(style, SettingsRowPos.Middle) {
+        // NUEVO: color propio del ecualizador gráfico (catálogo,
+        // punto 1). Ortogonal al estilo de arriba — aplica sea
+        // cual sea el estilo elegido. Mismo patrón de diálogo
+        // que "Color de texto" (presets + hex/RGBA manual).
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_color_del_ecualizador)) },
+            supportingContent = {
+                Text(
+                    when (equalizerColorModePref.value) {
+                        "Personalizado" -> stringResource(R.string.settings_personalizado_1_s, equalizerCustomColorHexPref.value)
+                        com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW -> stringResource(R.string.settings_arcoiris_en_movimiento)
+                        else -> stringResource(R.string.settings_adaptativo_segun_el_fondo)
+                    }
+                )
+            },
+            trailingContent = {
+                TextButton(onClick = { showEqualizerColorDialog.value = true }) {
+                    Text(stringResource(R.string.action_change), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
+                }
+            },
+            colors = style.listItemColors,
+            modifier = Modifier.clickable { showEqualizerColorDialog.value = true }
+        )
+        SettingsDivider(style)
+    }
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo4(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_interfaz)) }
 
     item {
@@ -711,37 +1243,7 @@ internal fun LazyListScope.settingsAppearanceSection(
     }
 
     item {
-        SettingsRow(style, SettingsRowPos.Middle) {
-            val navBarStyleState = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_nav_bar_style)) },
-                supportingContent = {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            com.music.musicflame.ui.components.NavBarStyle.CLASSIC to R.string.settings_nav_bar_classic,
-                            com.music.musicflame.ui.components.NavBarStyle.GLASS_NOTCH to R.string.settings_nav_bar_glass_notch,
-                            com.music.musicflame.ui.components.NavBarStyle.GLASS_BUBBLE to R.string.settings_nav_bar_glass_bubble,
-                            com.music.musicflame.ui.components.NavBarStyle.SLIDING_PILL to R.string.settings_nav_bar_sliding_pill,
-                            com.music.musicflame.ui.components.NavBarStyle.LIQUID_BULGE to R.string.settings_nav_bar_liquid_bulge,
-                            com.music.musicflame.ui.components.NavBarStyle.ICON_FILL to R.string.settings_nav_bar_icon_fill
-                        ).forEach { (option, labelRes) ->
-                            androidx.compose.material3.FilterChip(
-                                selected = navBarStyleState.value == option,
-                                onClick = {
-                                    navBarStyleState.value = option
-                                    settingsRepo.saveNavBarStyle(option)
-                                },
-                                label = { Text(stringResource(labelRes)) }
-                            )
-                        }
-                    }
-                },
-                colors = style.listItemColors
-            )
-        }
+        settingsAppearanceSectionGrupo4Seccion1(style, settingsRepo)
     }
 
     item {
@@ -778,6 +1280,105 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+}
+
+@Composable
+private fun settingsAppearanceSectionGrupo4Seccion1(
+    style: SettingsStyle,
+    settingsRepo: SettingsRepository,
+) {
+    SettingsRow(style, SettingsRowPos.Middle) {
+        val navBarStyleState = com.music.musicflame.ui.components.NavBarStyleHolder.state(settingsRepo)
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_nav_bar_style)) },
+            supportingContent = {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        com.music.musicflame.ui.components.NavBarStyle.CLASSIC to R.string.settings_nav_bar_classic,
+                        com.music.musicflame.ui.components.NavBarStyle.GLASS_NOTCH to R.string.settings_nav_bar_glass_notch,
+                        com.music.musicflame.ui.components.NavBarStyle.GLASS_BUBBLE to R.string.settings_nav_bar_glass_bubble,
+                        com.music.musicflame.ui.components.NavBarStyle.SLIDING_PILL to R.string.settings_nav_bar_sliding_pill,
+                        com.music.musicflame.ui.components.NavBarStyle.LIQUID_BULGE to R.string.settings_nav_bar_liquid_bulge,
+                        com.music.musicflame.ui.components.NavBarStyle.ICON_FILL to R.string.settings_nav_bar_icon_fill
+                    ).forEach { (option, labelRes) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = navBarStyleState.value == option,
+                            onClick = {
+                                navBarStyleState.value = option
+                                settingsRepo.saveNavBarStyle(option)
+                            },
+                            label = { Text(stringResource(labelRes)) }
+                        )
+                    }
+                }
+            },
+            colors = style.listItemColors
+        )
+    }
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo5(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_en_compania)) }
 
     item {
@@ -831,6 +1432,67 @@ internal fun LazyListScope.settingsAppearanceSection(
         }
     }
 
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo6(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_apariencia_grupo_widget_icono)) }
 
     item {
@@ -883,56 +1545,129 @@ internal fun LazyListScope.settingsAppearanceSection(
                 modifier = Modifier.clickable { iconPickerExpanded.value = !iconPickerExpanded.value }
             )
 
-            AnimatedVisibility(visible = iconPickerExpanded.value) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                ) {
-                    items(appIconOptions) { (key, label, previewRes) ->
-                        val isSelected = selectedAppIcon.value == key
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable {
-                                selectedAppIcon.value = key
-                                settingsRepo.saveSelectedAppIcon(key)
-                                AppIconManager.setIcon(context, key)
-                                Toast.makeText(context, context.getString(R.string.settings_icono_cambiado_a_1_s, label), Toast.LENGTH_SHORT).show()
-                            }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(
-                                        if (isSelected) style.trailingColor.copy(alpha = 0.15f)
-                                        else Color.Transparent
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AsyncImage(
-                                    model = previewRes,
-                                    contentDescription = label,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                label,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) style.trailingColor else style.mediumEmphasis
-                            )
-                        }
-                    }
-                }
-            }
+            settingsAppearanceSectionGrupo6Seccion1(iconPickerExpanded, appIconOptions, selectedAppIcon, settingsRepo, context, style)
         }
     }
 
     // --- Widget de amigos: transparencia del fondo y color de la letra ---
+}
+
+@Composable
+private fun settingsAppearanceSectionGrupo6Seccion1(
+    iconPickerExpanded: MutableState<Boolean>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    selectedAppIcon: MutableState<String>,
+    settingsRepo: SettingsRepository,
+    context: Context,
+    style: SettingsStyle,
+) {
+    AnimatedVisibility(visible = iconPickerExpanded.value) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
+            items(appIconOptions) { (key, label, previewRes) ->
+                val isSelected = selectedAppIcon.value == key
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable {
+                        selectedAppIcon.value = key
+                        settingsRepo.saveSelectedAppIcon(key)
+                        AppIconManager.setIcon(context, key)
+                        Toast.makeText(context, context.getString(R.string.settings_icono_cambiado_a_1_s, label), Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (isSelected) style.trailingColor.copy(alpha = 0.15f)
+                                else Color.Transparent
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = previewRes,
+                            contentDescription = label,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        label,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) style.trailingColor else style.mediumEmphasis
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.settingsAppearanceSectionGrupo7(
+    style: SettingsStyle,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showThemeDialog: MutableState<Boolean>,
+    showEqualizerStyleDialog: MutableState<Boolean>,
+    showFontDialog: MutableState<Boolean>,
+    showFontSizeDialog: MutableState<Boolean>,
+    showLanguageDialog: MutableState<Boolean>,
+    appLanguagePref: MutableState<com.music.musicflame.data.AppLanguage>,
+    showTextColorDialog: MutableState<Boolean>,
+    showEqualizerColorDialog: MutableState<Boolean>,
+    showMomentsColorDialog: MutableState<Boolean>,
+    showFullPlayerBgDialog: MutableState<Boolean>,
+    showAppBgDialog: MutableState<Boolean>,
+    fullPlayerBgModePref: MutableState<String>,
+    fullPlayerBgIsGifPref: MutableState<Boolean>,
+    showTogetherColorDialog: MutableState<Boolean>,
+    showTogetherTextColorDialog: MutableState<Boolean>,
+    showNowPlayingColorDialog: MutableState<Boolean>,
+    showLyricsColorDialog: MutableState<Boolean>,
+    lyricsColorModePref: MutableState<String>,
+    lyricsCustomColorHexPref: MutableState<String>,
+    unlockedIds: Set<String>,
+    showLockedFeatureToast: (String) -> Unit,
+    appTheme: MutableState<String>,
+    amoledMode: MutableState<Boolean>,
+    useRoundCorners: MutableState<Boolean>,
+    albumGridColumns: MutableState<Int>,
+    equalizerBarCount: MutableState<Int>,
+    equalizerStyle: MutableState<com.music.musicflame.ui.components.EqualizerStyle>,
+    appFontPref: MutableState<com.music.musicflame.ui.theme.AppFont>,
+    appFontSizePref: MutableState<Float>,
+    equalizerColorModePref: MutableState<String>,
+    equalizerCustomColorHexPref: MutableState<String>,
+    momentsColorModePref: MutableState<String>,
+    momentsCustomColorHexPref: MutableState<String>,
+    togetherColorModePref: MutableState<String>,
+    togetherCustomColorHexPref: MutableState<String>,
+    togetherTextColorModePref: MutableState<String>,
+    togetherTextCustomColorHexPref: MutableState<String>,
+    nowPlayingColorModePref: MutableState<String>,
+    nowPlayingCustomColorHexPref: MutableState<String>,
+    albumArtShapePref: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    showAlbumArtShapeDialog: MutableState<Boolean>,
+    coverDesigns: MutableState<List<com.music.musicflame.data.CoverDesign>>,
+    activeCoverDesignId: MutableState<String?>,
+    shapeDialogShape: MutableState<com.music.musicflame.AlbumArtShapeType>,
+    shapeDialogDesignId: MutableState<String?>,
+    iconPickerExpanded: MutableState<Boolean>,
+    selectedAppIcon: MutableState<String>,
+    appIconOptions: List<Triple<String, String, Int>>,
+    appTextColorPref: MutableState<String>,
+    widgetBackgroundOpacity: MutableState<Float>,
+    isBgPresent: Boolean,
+    isGifPresent: Boolean
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_friends_widget_header)) }
 
     item {

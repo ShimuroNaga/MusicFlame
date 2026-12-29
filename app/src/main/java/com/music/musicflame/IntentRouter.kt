@@ -41,7 +41,7 @@ internal fun MainActivity.handleShortcutIntent(intent: Intent?) {
     if (!com.music.musicflame.shortcut.AppShortcutActions.isShortcutAction(action)) return
     lifecycleScope.launch {
         com.music.musicflame.shortcut.AppShortcutHandler.handle(
-            this@handleShortcutIntent, action!!, playerManager
+            this@handleShortcutIntent, requireNotNull(action) { "action es null" }, playerManager
         )
     }
 }

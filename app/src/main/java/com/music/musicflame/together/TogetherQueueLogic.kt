@@ -20,7 +20,7 @@ object TogetherQueueLogic {
     /** Posición para colocar algo entre [before] y [after] (null = no hay vecino de ese lado). */
     fun positionBetween(before: Double?, after: Double?): Double = when {
         before == null && after == null -> STEP
-        before == null -> after!! - STEP
+        before == null -> requireNotNull(after) { "after es null" } - STEP
         after == null -> before + STEP
         else -> (before + after) / 2.0
     }

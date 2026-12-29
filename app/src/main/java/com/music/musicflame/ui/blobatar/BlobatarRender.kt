@@ -71,7 +71,7 @@ object BlobatarRender {
 
     /** El fondo es asunto del estilo, no del renderizador. */
     fun backdropFor(background: Backdrop?, p: Map<String, String>, styleDefault: Backdrop = Backdrop.NONE): BackdropGeometry? {
-        val fill = p[BlobatarColor.BG]!!
+        val fill = requireNotNull(p[BlobatarColor.BG]) { "p es null" }
         return when (background ?: styleDefault) {
             Backdrop.NONE -> null
             // `M0 0H100V100H0Z`: box(50, 50, 50, 50) emite exactamente eso.

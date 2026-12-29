@@ -118,46 +118,7 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
             )
 
             // Favorito · anterior · play/pausa circular grande · siguiente · ecualizador (5 × ≥48dp).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StyleFavoriteButton(p, tint = onPanel)
-                StyleIconButton(
-                    onClick = p.onSkipPrevious,
-                    icon = Icons.Filled.SkipPrevious,
-                    contentDescription = stringResource(R.string.fp_previous),
-                    tint = onPanel,
-                    iconSize = 32.dp
-                )
-                StyleHalo(p, baseSize = 72.dp) {
-                    Surface(
-                        onClick = p.onPlayPause,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                    }
-                }
-                StyleIconButton(
-                    onClick = p.onSkipNext,
-                    icon = Icons.Filled.SkipNext,
-                    contentDescription = stringResource(R.string.fp_next),
-                    tint = onPanel,
-                    iconSize = 32.dp
-                )
-                StyleEqButton(p, tint = onPanel)
-            }
-
+            PlayerStyleFullCoverSeccion1(p)
             // Tiempo actual · formato/frecuencia (no interactivo; si MediaExtractor falla, no aparece) · tiempo total.
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -210,4 +171,51 @@ internal fun PlayerStyleFullCover(p: PlayerStyleParams) {
         }
         }
     }
+}
+
+@Composable
+private fun PlayerStyleFullCoverSeccion1(
+    p: PlayerStyleParams,
+) {
+    val onPanel = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StyleFavoriteButton(p, tint = onPanel)
+        StyleIconButton(
+            onClick = p.onSkipPrevious,
+            icon = Icons.Filled.SkipPrevious,
+            contentDescription = stringResource(R.string.fp_previous),
+            tint = onPanel,
+            iconSize = 32.dp
+        )
+        StyleHalo(p, baseSize = 72.dp) {
+            Surface(
+                onClick = p.onPlayPause,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(72.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+        }
+        StyleIconButton(
+            onClick = p.onSkipNext,
+            icon = Icons.Filled.SkipNext,
+            contentDescription = stringResource(R.string.fp_next),
+            tint = onPanel,
+            iconSize = 32.dp
+        )
+        StyleEqButton(p, tint = onPanel)
+    }
+
 }

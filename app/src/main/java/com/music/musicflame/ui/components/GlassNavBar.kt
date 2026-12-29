@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.components
 
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -303,60 +304,7 @@ fun GlassNavBar(
             }
         }
 
-        LazyRow(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = rise)
-                .height(barHeight)
-        ) {
-            itemsIndexed(items, key = { _, screen -> screen.route }, contentType = { _, _ -> "tab" }) { index, screen ->
-                val selected = index == selectedIndex
-                val lift by animateDpAsState(if (selected && !isBubble) (-5).dp else 0.dp, label = "navGlassLift")
-                val tint by animateColorAsState(
-                    if (selected) primary else navInactive,
-                    label = "navGlassTint"
-                )
-                val label = stringResource(screen.labelRes)
-                Box(
-                    modifier = Modifier
-                        .width(itemWidth)
-                        .fillMaxHeight()
-                        .combinedClickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onLongClick = if (onItemLongClick != null && screen.route == longClickRoute) {
-                                { onItemLongClick(index) }
-                            } else null,
-                            onClick = { onItemClick(index) }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.offset(y = lift)
-                    ) {
-                        Icon(
-                            imageVector = iconFor(screen),
-                            contentDescription = label,
-                            // En el estilo burbuja el ícono activo lo dibuja la burbuja.
-                            tint = if (isBubble && selected) Color.Transparent else tint,
-                            modifier = Modifier.size(if (selected && !isBubble) 26.dp else 24.dp)
-                        )
-                        if (!isBubble) {
-                            Text(
-                                text = label,
-                                fontSize = 10.sp,
-                                color = tint,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
+        GlassNavBarSeccion1(listState, rise, barHeight, items, selectedIndex, style, onItemLongClick, longClickRoute, onItemClick, iconFor, itemWidth)
         if (isBubble) {
             Box(
                 modifier = Modifier
@@ -389,4 +337,79 @@ fun GlassNavBar(
             }
         }
     }
+}
+
+@Composable
+private fun GlassNavBarSeccion1(
+    listState: LazyListState,
+    rise: androidx.compose.ui.unit.Dp,
+    barHeight: androidx.compose.ui.unit.Dp,
+    items: List<Screen>,
+    selectedIndex: Int,
+    style: NavBarStyle,
+    onItemLongClick: ((Int) -> Unit)?,
+    longClickRoute: String?,
+    onItemClick: (Int) -> Unit,
+    iconFor: (Screen) -> ImageVector,
+    itemWidth: androidx.compose.ui.unit.Dp,
+) {
+    val isBubble = style == NavBarStyle.GLASS_BUBBLE
+    val colors = MaterialTheme.colorScheme
+    val primary = colors.primary
+    val navExtras = LocalAppPalette.current
+    val navInactive = if (navExtras.navContent.isSpecified) navExtras.navContent.copy(alpha = 0.75f) else colors.onSurfaceVariant
+    LazyRow(
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = rise)
+            .height(barHeight)
+    ) {
+        itemsIndexed(items, key = { _, screen -> screen.route }, contentType = { _, _ -> "tab" }) { index, screen ->
+            val selected = index == selectedIndex
+            val lift by animateDpAsState(if (selected && !isBubble) (-5).dp else 0.dp, label = "navGlassLift")
+            val tint by animateColorAsState(
+                if (selected) primary else navInactive,
+                label = "navGlassTint"
+            )
+            val label = stringResource(screen.labelRes)
+            Box(
+                modifier = Modifier
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onLongClick = if (onItemLongClick != null && screen.route == longClickRoute) {
+                            { onItemLongClick(index) }
+                        } else null,
+                        onClick = { onItemClick(index) }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.offset(y = lift)
+                ) {
+                    Icon(
+                        imageVector = iconFor(screen),
+                        contentDescription = label,
+                        // En el estilo burbuja el ícono activo lo dibuja la burbuja.
+                        tint = if (isBubble && selected) Color.Transparent else tint,
+                        modifier = Modifier.size(if (selected && !isBubble) 26.dp else 24.dp)
+                    )
+                    if (!isBubble) {
+                        Text(
+                            text = label,
+                            fontSize = 10.sp,
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+
 }

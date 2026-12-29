@@ -86,7 +86,7 @@ internal fun MainState.MainBottomBar() {
                                 // los pone el Card del MiniPlayer, así queda más ancho.
                         ) {
                             MiniPlayer(
-                                currentSong = currentSong!!,
+                                currentSong = requireNotNull(currentSong) { "currentSong es null" },
                                 isPlaying = isPlaying,
                                 playerManager = playerManager,
                                 hasBackgroundImage = hasBackgroundImage,

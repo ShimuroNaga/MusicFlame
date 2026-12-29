@@ -194,7 +194,8 @@ fun MixScreen(
     // cada vez que cambias de página.
     val momentEntries = remember { mutableStateListOf<MomentMixEntry>() }
     val momentsSignature = remember { mutableStateOf("") }
-    var momentsShuffleSeed by remember { mutableStateOf(0) }
+    val momentsShuffleSeedState = remember { mutableStateOf<Int>(0) }
+    var momentsShuffleSeed by momentsShuffleSeedState
     // loopCount múltiplo de 4 y loopCount/2 también múltiplo de 4 -> arranca en Mix Diario.
     val loopCount = 10_000
     val pagerState = rememberPagerState(initialPage = loopCount / 2) { loopCount }
@@ -217,47 +218,7 @@ fun MixScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         // Indicador: dos puntos con su nombre; tocar uno también cambia de página.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("Mix Diario", "Momentos", "Estadísticas", orbitaLabel).forEachIndexed { idx, label ->
-                val selected = (pagerState.currentPage % 4) == idx
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (!selected) scope.launch {
-                                // Camino más corto en un ciclo de 4.
-                                val d = ((idx - pagerState.currentPage % 4) + 4) % 4
-                                pagerState.animateScrollToPage(pagerState.currentPage + (if (d > 2) -(4 - d) else d))
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (selected) 8.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) (if (idx == 3) orbitaAccentColor else MaterialTheme.colorScheme.primary)
-                                else (if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.35f)
-                            )
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        label,
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = (if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface)
-                            .copy(alpha = if (selected) 1f else 0.6f)
-                    )
-                }
-            }
-        }
-
+        MixScreenSeccion2(scope, hasBackgroundImage, pagerState)
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -278,16 +239,7 @@ fun MixScreen(
                     isRounded = isRounded
                 )
             } else if (page % 4 == 1) {
-                MomentsMixPage(
-                    entries = momentEntries,
-                    signatureState = momentsSignature,
-                    shuffleSeed = momentsShuffleSeed,
-                    onShuffle = { momentsShuffleSeed++ },
-                    isVisible = onMomentsPage,
-                    hasBackgroundImage = hasBackgroundImage,
-                    currentPlayingSongId = currentPlayingSongId,
-                    onPlayMoments = onPlayMoments
-                )
+                MixScreenSeccion4(momentEntries, momentsSignature, momentsShuffleSeedState, hasBackgroundImage, currentPlayingSongId, onPlayMoments, pagerState)
             } else {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -356,17 +308,7 @@ fun MixScreen(
 
                             if (mixSongs.isNotEmpty()) {
                                 item {
-                                    Button(
-                                        onClick = {
-                                            // Si no estamos en modo selección, reproducimos la primera
-                                            if (!isSelectionMode) onSongClick(mixSongs.first(), mixSongs)
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                                        shape = RoundedCornerShape(buttonRadius),
-                                        enabled = !isSelectionMode // Deshabilitamos reproducir todo si estamos seleccionando
-                                    ) {
-                                        Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.mix_play))
-                                    }
+                                    MixScreenSeccion3(selectedSongs, onSongClick, mixSongs, buttonRadius)
                                 }
                             }
 
@@ -451,22 +393,131 @@ fun MixScreen(
 
     if (showSaveDialog.value) {
         val playlistName = remember { mutableStateOf("Mix Diario $todayFormatted") }
-        AlertDialog(
-            onDismissRequest = { showSaveDialog.value = false },
-            title = { Text(stringResource(R.string.mix_save_as_playlist)) },
-            text = { OutlinedTextField(value = playlistName.value, onValueChange = { playlistName.value = it }, label = { Text(stringResource(R.string.mix_playlist_name)) }) },
-            confirmButton = {
-                TextButton(onClick = {
-                    playlistRepo.createPlaylist(playlistName.value)
-                    val newPlaylist = playlistRepo.getPlaylists().last()
-                    mixSongs.forEach { playlistRepo.addSongToPlaylist(newPlaylist.id, it.id) }
-                    Toast.makeText(context, context.getString(R.string.mix_playlist_saved), Toast.LENGTH_SHORT).show()
-                    showSaveDialog.value = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = { TextButton(onClick = { showSaveDialog.value = false }) { Text(stringResource(R.string.action_cancel)) } }
-        )
+        MixScreenSeccion1(showSaveDialog, playlistName, playlistRepo, mixSongs)
     }
+}
+
+@Composable
+private fun MixScreenSeccion4(
+    momentEntries: androidx.compose.runtime.snapshots.SnapshotStateList<MomentMixEntry>,
+    momentsSignature: androidx.compose.runtime.MutableState<String>,
+    momentsShuffleSeedState: androidx.compose.runtime.MutableState<Int>,
+    hasBackgroundImage: Boolean,
+    currentPlayingSongId: Long?,
+    onPlayMoments: (List<Song>, Map<Long, Pair<Long, Long>>, Int) -> Unit,
+    pagerState: androidx.compose.foundation.pager.PagerState,
+) {
+    var momentsShuffleSeed by momentsShuffleSeedState
+    val onMomentsPage = pagerState.currentPage % 4 == 1
+    MomentsMixPage(
+        entries = momentEntries,
+        signatureState = momentsSignature,
+        shuffleSeed = momentsShuffleSeed,
+        onShuffle = { momentsShuffleSeed++ },
+        isVisible = onMomentsPage,
+        hasBackgroundImage = hasBackgroundImage,
+        currentPlayingSongId = currentPlayingSongId,
+        onPlayMoments = onPlayMoments
+    )
+}
+
+@Composable
+private fun MixScreenSeccion3(
+    selectedSongs: List<Song>,
+    onSongClick: (Song, List<Song>) -> Unit,
+    mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    buttonRadius: androidx.compose.ui.unit.Dp,
+) {
+    val isSelectionMode = selectedSongs.isNotEmpty()
+    Button(
+        onClick = {
+            // Si no estamos en modo selección, reproducimos la primera
+            if (!isSelectionMode) onSongClick(mixSongs.first(), mixSongs)
+        },
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        shape = RoundedCornerShape(buttonRadius),
+        enabled = !isSelectionMode // Deshabilitamos reproducir todo si estamos seleccionando
+    ) {
+        Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.mix_play))
+    }
+}
+
+@Composable
+private fun MixScreenSeccion2(
+    scope: kotlinx.coroutines.CoroutineScope,
+    hasBackgroundImage: Boolean,
+    pagerState: androidx.compose.foundation.pager.PagerState,
+) {
+    val context = LocalContext.current
+    val isOrbitaAdmin = remember { LicenseRepository(context).isRealOwnerAccount() }
+    val orbitaLabel = orbitaTabLabel(isOrbitaAdmin)
+    val orbitaAccentColor = orbitaAccent(isOrbitaAdmin)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf("Mix Diario", "Momentos", "Estadísticas", orbitaLabel).forEachIndexed { idx, label ->
+            val selected = (pagerState.currentPage % 4) == idx
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        if (!selected) scope.launch {
+                            // Camino más corto en un ciclo de 4.
+                            val d = ((idx - pagerState.currentPage % 4) + 4) % 4
+                            pagerState.animateScrollToPage(pagerState.currentPage + (if (d > 2) -(4 - d) else d))
+                        }
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(if (selected) 8.dp else 6.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) (if (idx == 3) orbitaAccentColor else MaterialTheme.colorScheme.primary)
+                            else (if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.35f)
+                        )
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    label,
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    color = (if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onSurface)
+                        .copy(alpha = if (selected) 1f else 0.6f)
+                )
+            }
+        }
+    }
+
+}
+
+@Composable
+private fun MixScreenSeccion1(
+    showSaveDialog: androidx.compose.runtime.MutableState<Boolean>,
+    playlistName: androidx.compose.runtime.MutableState<String>,
+    playlistRepo: PlaylistRepository,
+    mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = { showSaveDialog.value = false },
+        title = { Text(stringResource(R.string.mix_save_as_playlist)) },
+        text = { OutlinedTextField(value = playlistName.value, onValueChange = { playlistName.value = it }, label = { Text(stringResource(R.string.mix_playlist_name)) }) },
+        confirmButton = {
+            TextButton(onClick = {
+                playlistRepo.createPlaylist(playlistName.value)
+                val newPlaylist = playlistRepo.getPlaylists().last()
+                mixSongs.forEach { playlistRepo.addSongToPlaylist(newPlaylist.id, it.id) }
+                Toast.makeText(context, context.getString(R.string.mix_playlist_saved), Toast.LENGTH_SHORT).show()
+                showSaveDialog.value = false
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = { showSaveDialog.value = false }) { Text(stringResource(R.string.action_cancel)) } }
+    )
 }
 
 /**

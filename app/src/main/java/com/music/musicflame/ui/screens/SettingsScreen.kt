@@ -1,5 +1,7 @@
 package com.music.musicflame.ui.screens
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.Equalizer
@@ -176,6 +178,32 @@ fun VerticalSlider(
     )
 }
 
+/** Diálogos abiertos de Ajustes. */
+private class SettingsViewModel : ViewModel() {
+    val showDurationFilterDialog = mutableStateOf(false)
+    val showAudioFormatsDialog = mutableStateOf(false)
+    val showSleepTimerDialog = mutableStateOf(false)
+    val showThemeDialog = mutableStateOf(false)
+    val showEqualizerDialog = mutableStateOf(false)
+    val showProEqualizerDialog = mutableStateOf(false)
+    val showAnomalyScanDialog = mutableStateOf(false)
+    val showEqualizerStyleDialog = mutableStateOf(false)
+    val showFontDialog = mutableStateOf(false)
+    val showFontSizeDialog = mutableStateOf(false)
+    val showLanguageDialog = mutableStateOf(false)
+    val showTextColorDialog = mutableStateOf(false)
+    val showEqualizerColorDialog = mutableStateOf(false)
+    val showMomentsColorDialog = mutableStateOf(false)
+    val showFullPlayerBgDialog = mutableStateOf(false)
+    val showAppBgDialog = mutableStateOf(false)
+    val showTogetherColorDialog = mutableStateOf(false)
+    val showTogetherTextColorDialog = mutableStateOf(false)
+    val showLyricsColorDialog = mutableStateOf(false)
+    val showNowPlayingColorDialog = mutableStateOf(false)
+    val showAlbumArtShapeDialog = mutableStateOf(false)
+    val showCoverEditor = mutableStateOf(false)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -203,36 +231,37 @@ fun SettingsScreen(
     /** Sección a abrir directamente al entrar (usado desde GlassSettingsSidebar). null = menú principal. */
     initialSection: String? = null
 ) {
+    val vm = viewModel { SettingsViewModel() }
     val context = LocalContext.current
     val settingsRepo = remember { SettingsRepository(context) }
     val sharedPrefs = remember { com.music.musicflame.data.SettingsStore.get(context) }
 
-    val showDurationFilterDialog = remember { mutableStateOf(false) }
-    val showAudioFormatsDialog = remember { mutableStateOf(false) }
-    val showSleepTimerDialog = remember { mutableStateOf(false) }
-    val showThemeDialog = remember { mutableStateOf(false) }
-    val showEqualizerDialog = remember { mutableStateOf(false) }
-    val showProEqualizerDialog = remember { mutableStateOf(false) }
+    val showDurationFilterDialog = vm.showDurationFilterDialog
+    val showAudioFormatsDialog = vm.showAudioFormatsDialog
+    val showSleepTimerDialog = vm.showSleepTimerDialog
+    val showThemeDialog = vm.showThemeDialog
+    val showEqualizerDialog = vm.showEqualizerDialog
+    val showProEqualizerDialog = vm.showProEqualizerDialog
     // --- NUEVO: "Búsqueda de anomalías" (Ajustes > Canciones) ---
-    val showAnomalyScanDialog = remember { mutableStateOf(false) }
-    val showEqualizerStyleDialog = remember { mutableStateOf(false) }
-    val showFontDialog = remember { mutableStateOf(false) }
-    val showFontSizeDialog = remember { mutableStateOf(false) }
-    val showLanguageDialog = remember { mutableStateOf(false) }
+    val showAnomalyScanDialog = vm.showAnomalyScanDialog
+    val showEqualizerStyleDialog = vm.showEqualizerStyleDialog
+    val showFontDialog = vm.showFontDialog
+    val showFontSizeDialog = vm.showFontSizeDialog
+    val showLanguageDialog = vm.showLanguageDialog
     val appLanguagePref = remember { mutableStateOf(com.music.musicflame.data.LanguageManager.current(context)) }
-    val showTextColorDialog = remember { mutableStateOf(false) }
-    val showEqualizerColorDialog = remember { mutableStateOf(false) }
-    val showMomentsColorDialog = remember { mutableStateOf(false) }
+    val showTextColorDialog = vm.showTextColorDialog
+    val showEqualizerColorDialog = vm.showEqualizerColorDialog
+    val showMomentsColorDialog = vm.showMomentsColorDialog
     // --- Fondo propio del reproductor expandido (independiente del fondo global) ---
-    val showFullPlayerBgDialog = remember { mutableStateOf(false) }
+    val showFullPlayerBgDialog = vm.showFullPlayerBgDialog
     // --- Fondo general de la app (imagen / GIF + brillo) en un solo diálogo ---
-    val showAppBgDialog = remember { mutableStateOf(false) }
+    val showAppBgDialog = vm.showAppBgDialog
     val fullPlayerBgModePref = remember { mutableStateOf(settingsRepo.getFullPlayerBgMode()) }
     val fullPlayerBgIsGifPref = remember { mutableStateOf(settingsRepo.isFullPlayerBgGif()) }
-    val showTogetherColorDialog = remember { mutableStateOf(false) }
-    val showTogetherTextColorDialog = remember { mutableStateOf(false) }
-    val showLyricsColorDialog = remember { mutableStateOf(false) }
-    val showNowPlayingColorDialog = remember { mutableStateOf(false) }
+    val showTogetherColorDialog = vm.showTogetherColorDialog
+    val showTogetherTextColorDialog = vm.showTogetherTextColorDialog
+    val showLyricsColorDialog = vm.showLyricsColorDialog
+    val showNowPlayingColorDialog = vm.showNowPlayingColorDialog
 
     val durationMin = remember { mutableStateOf(settingsRepo.getDurationFilterMin().toString()) }
     val durationMax = remember { mutableStateOf(settingsRepo.getDurationFilterMax().let { if (it == Int.MAX_VALUE) "" else it.toString() }) }
@@ -294,7 +323,7 @@ fun SettingsScreen(
         activeSection.value = null
     }
     val albumArtShapePref = remember { mutableStateOf(settingsRepo.getAlbumArtShape()) }
-    val showAlbumArtShapeDialog = remember { mutableStateOf(false) }
+    val showAlbumArtShapeDialog = vm.showAlbumArtShapeDialog
     // --- Editor de diseños de carátula (Forma de la carátula > "+ Crear diseño") ---
     val coverDesigns = remember { mutableStateOf(settingsRepo.getCoverDesigns()) }
     val activeCoverDesignId = remember { mutableStateOf(settingsRepo.getActiveCoverDesignId()) }
@@ -302,7 +331,7 @@ fun SettingsScreen(
     // y no dentro del diálogo, para que el editor pueda dejar marcado el diseño recién guardado.
     val shapeDialogShape = remember { mutableStateOf(albumArtShapePref.value) }
     val shapeDialogDesignId = remember { mutableStateOf<String?>(null) }
-    val showCoverEditor = remember { mutableStateOf(false) }
+    val showCoverEditor = vm.showCoverEditor
     val editingCoverDesign = remember { mutableStateOf<com.music.musicflame.data.CoverDesign?>(null) }
     val coverDesignToDelete = remember { mutableStateOf<com.music.musicflame.data.CoverDesign?>(null) }
     val iconPickerExpanded = remember { mutableStateOf(false) }
@@ -612,14 +641,7 @@ fun SettingsScreen(
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         val usage = supaUsage
                                         val pct = ((usage?.fraction ?: 0f) * 100).toInt()
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(stringResource(R.string.settings_almacenamiento_supabase), fontWeight = FontWeight.Black, fontSize = 16.sp, color = highEmphasis)
-                                            Text(if (usage == null) "—" else "$pct%", fontSize = 14.sp, color = mediumEmphasis)
-                                        }
+                                        SettingsScreenSeccion2(supaUsage)
                                         Spacer(Modifier.height(10.dp))
                                         androidx.compose.material3.LinearProgressIndicator(
                                             progress = { usage?.fraction ?: 0f },
@@ -647,13 +669,7 @@ fun SettingsScreen(
                                                 Text(if (supaLoading) "..." else stringResource(R.string.settings_actualizar))
                                             }
                                         }
-                                        if (usage != null) {
-                                            Text(
-                                                stringResource(R.string.settings_te_quedan_1_s_2_s_archivo_s_en_sal, SupabaseSalas.formatSize(usage.remainingBytes), usage.files),
-                                                fontSize = 12.sp,
-                                                color = mediumEmphasis
-                                            )
-                                        }
+                                        SettingsScreenSeccion3(supaUsage)
                                         Text(
                                             stringResource(R.string.settings_solo_cuenta_lo_que_hay_en_el_bucke),
                                             fontSize = 11.sp,
@@ -672,38 +688,7 @@ fun SettingsScreen(
                     // --- ENCABEZADO DE REGRESO cuando hay una sub-página activa ---
                     if (activeSection.value != null) {
                         item {
-                            // Encabezado con el mismo color distintivo que la tarjeta de la categoría.
-                            val sectionKey = activeSection.value ?: ""
-                            val accent = settingsAccentFor(sectionKey)
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                color = accent.container.copy(alpha = if (hasAnyBackground) 0.92f else 1f)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .clickable { activeSection.value = null }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.settings_volver),
-                                        tint = accent.onContainer
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    SettingsIconBadge(settingsSectionIcon(sectionKey), accent)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        settingsSectionTitle(sectionKey),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accent.onContainer
-                                    )
-                                }
-                            }
+                            SettingsScreenSeccion4(activeSection, backgroundImageUri, playerGifUri)
                         }
                     }
 
@@ -889,16 +874,7 @@ fun SettingsScreen(
 
         // DIÁLOGOS ADICIONALES ORIGINALES
 
-        SettingsDurationFilterDialog(
-            context = context,
-            settingsRepo = settingsRepo,
-            showDurationFilterDialog = showDurationFilterDialog,
-            durationMin = durationMin,
-            durationMax = durationMax,
-            filterMode = filterMode,
-            refreshScope = refreshScope
-        )
-
+        SettingsScreenSeccion6(settingsRepo, vm, durationMin, durationMax, filterMode, refreshScope)
         SettingsAudioFormatsDialog(
             style = settingsStyle,
             context = context,
@@ -1085,16 +1061,140 @@ fun SettingsScreen(
             showProEqualizerDialog = showProEqualizerDialog
         )
 
-        SettingsEqualizerDialog(
-            context = context,
-            settingsRepo = settingsRepo,
-            sharedPrefs = sharedPrefs,
-            showEqualizerDialog = showEqualizerDialog,
-            eqPresetSelected = eqPresetSelected,
-            slidersValues = slidersValues,
-            bassBoost = bassBoost,
-            virtualizer = virtualizer,
-            eqVolume = eqVolume
+        SettingsScreenSeccion5(settingsRepo, vm, eqPresetSelected, slidersValues, bassBoost, virtualizer, eqVolume)
+    }
+}
+
+@Composable
+private fun SettingsScreenSeccion6(
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    durationMin: androidx.compose.runtime.MutableState<String>,
+    durationMax: androidx.compose.runtime.MutableState<String>,
+    filterMode: androidx.compose.runtime.MutableState<String>,
+    refreshScope: kotlinx.coroutines.CoroutineScope,
+) {
+    val context = LocalContext.current
+    val showDurationFilterDialog = vm.showDurationFilterDialog
+    SettingsDurationFilterDialog(
+        context = context,
+        settingsRepo = settingsRepo,
+        showDurationFilterDialog = showDurationFilterDialog,
+        durationMin = durationMin,
+        durationMax = durationMax,
+        filterMode = filterMode,
+        refreshScope = refreshScope
+    )
+
+}
+
+@Composable
+private fun SettingsScreenSeccion5(
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    eqPresetSelected: androidx.compose.runtime.MutableState<String>,
+    slidersValues: List<androidx.compose.runtime.MutableState<Float>>,
+    bassBoost: androidx.compose.runtime.MutableState<Float>,
+    virtualizer: androidx.compose.runtime.MutableState<Float>,
+    eqVolume: androidx.compose.runtime.MutableState<Float>,
+) {
+    val context = LocalContext.current
+    val sharedPrefs = remember { com.music.musicflame.data.SettingsStore.get(context) }
+    val showEqualizerDialog = vm.showEqualizerDialog
+    SettingsEqualizerDialog(
+        context = context,
+        settingsRepo = settingsRepo,
+        sharedPrefs = sharedPrefs,
+        showEqualizerDialog = showEqualizerDialog,
+        eqPresetSelected = eqPresetSelected,
+        slidersValues = slidersValues,
+        bassBoost = bassBoost,
+        virtualizer = virtualizer,
+        eqVolume = eqVolume
+    )
+}
+
+@Composable
+private fun SettingsScreenSeccion4(
+    activeSection: androidx.compose.runtime.MutableState<String?>,
+    backgroundImageUri: androidx.compose.runtime.MutableState<String?>,
+    playerGifUri: androidx.compose.runtime.MutableState<String?>,
+) {
+    val isBgPresent = backgroundImageUri.value != null
+    val isGifPresent = playerGifUri.value != null
+    val hasAnyBackground = isBgPresent || isGifPresent
+    // Encabezado con el mismo color distintivo que la tarjeta de la categoría.
+    val sectionKey = activeSection.value ?: ""
+    val accent = settingsAccentFor(sectionKey)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = accent.container.copy(alpha = if (hasAnyBackground) 0.92f else 1f)
+    ) {
+        SettingsScreenSeccion1(activeSection)
+    }
+}
+
+@Composable
+private fun SettingsScreenSeccion3(
+    supaUsage: SupabaseSalas.Usage?,
+) {
+    val usage = supaUsage
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    if (usage != null) {
+        Text(
+            stringResource(R.string.settings_te_quedan_1_s_2_s_archivo_s_en_sal, SupabaseSalas.formatSize(usage.remainingBytes), usage.files),
+            fontSize = 12.sp,
+            color = mediumEmphasis
+        )
+    }
+}
+
+@Composable
+private fun SettingsScreenSeccion2(
+    supaUsage: SupabaseSalas.Usage?,
+) {
+    val highEmphasis = LocalAppTextColor.current
+    val usage = supaUsage
+    val pct = ((usage?.fraction ?: 0f) * 100).toInt()
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(stringResource(R.string.settings_almacenamiento_supabase), fontWeight = FontWeight.Black, fontSize = 16.sp, color = highEmphasis)
+        Text(if (usage == null) "—" else "$pct%", fontSize = 14.sp, color = mediumEmphasis)
+    }
+}
+
+@Composable
+private fun SettingsScreenSeccion1(
+    activeSection: androidx.compose.runtime.MutableState<String?>,
+) {
+    val sectionKey = activeSection.value ?: ""
+    val accent = settingsAccentFor(sectionKey)
+    Row(
+        modifier = Modifier
+            .clickable { activeSection.value = null }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.settings_volver),
+            tint = accent.onContainer
+        )
+        Spacer(Modifier.width(12.dp))
+        SettingsIconBadge(settingsSectionIcon(sectionKey), accent)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            settingsSectionTitle(sectionKey),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = accent.onContainer
         )
     }
 }
@@ -1230,22 +1330,7 @@ internal fun DeviceInfoCard(
             }
 
             AnimatedVisibility(visible = batteryExpanded) {
-                Column(modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)) {
-                    DeviceInfoDetailRow(stringResource(R.string.settings_estado), deviceInfo.battery.statusLabel, mediumEmphasis, highEmphasis)
-                    DeviceInfoDetailRow(stringResource(R.string.settings_salud), deviceInfo.battery.healthLabel, mediumEmphasis, highEmphasis)
-                    deviceInfo.battery.temperatureC?.let {
-                        DeviceInfoDetailRow(stringResource(R.string.settings_temperatura), "${it}°C", mediumEmphasis, highEmphasis)
-                    }
-                    deviceInfo.battery.voltageMv?.let {
-                        DeviceInfoDetailRow(stringResource(R.string.settings_voltaje), "${it} mV", mediumEmphasis, highEmphasis)
-                    }
-                    deviceInfo.battery.technology?.let {
-                        DeviceInfoDetailRow(stringResource(R.string.settings_tecnologia), it, mediumEmphasis, highEmphasis)
-                    }
-                    deviceInfo.battery.plugLabel?.let {
-                        DeviceInfoDetailRow(stringResource(R.string.settings_fuente_de_carga), it, mediumEmphasis, highEmphasis)
-                    }
-                }
+                DeviceBatteryDetails(deviceInfo, mediumEmphasis, highEmphasis)
             }
         }
     }
@@ -1312,4 +1397,25 @@ internal fun settingsSectionTitle(key: String): String = when (key) {
     "Licencias de terceros" -> stringResource(R.string.section_third_party_licenses)
     "Logs" -> stringResource(R.string.section_logs)
     else -> key
+}
+
+
+@Composable
+private fun DeviceBatteryDetails(deviceInfo: com.music.musicflame.data.DeviceInfo, mediumEmphasis: Color, highEmphasis: Color) {
+    Column(modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)) {
+        DeviceInfoDetailRow(stringResource(R.string.settings_estado), deviceInfo.battery.statusLabel, mediumEmphasis, highEmphasis)
+        DeviceInfoDetailRow(stringResource(R.string.settings_salud), deviceInfo.battery.healthLabel, mediumEmphasis, highEmphasis)
+        deviceInfo.battery.temperatureC?.let {
+            DeviceInfoDetailRow(stringResource(R.string.settings_temperatura), "${it}°C", mediumEmphasis, highEmphasis)
+        }
+        deviceInfo.battery.voltageMv?.let {
+            DeviceInfoDetailRow(stringResource(R.string.settings_voltaje), "${it} mV", mediumEmphasis, highEmphasis)
+        }
+        deviceInfo.battery.technology?.let {
+            DeviceInfoDetailRow(stringResource(R.string.settings_tecnologia), it, mediumEmphasis, highEmphasis)
+        }
+        deviceInfo.battery.plugLabel?.let {
+            DeviceInfoDetailRow(stringResource(R.string.settings_fuente_de_carga), it, mediumEmphasis, highEmphasis)
+        }
+    }
 }

@@ -288,7 +288,7 @@ object FriendsRepository {
     private suspend fun user(): com.google.firebase.auth.FirebaseUser {
         val auth = FirebaseAuth.getInstance()
         auth.currentUser?.let { return it }
-        val token = GoogleSignIn.getLastSignedInAccount(appContext!!)?.idToken
+        val token = GoogleSignIn.getLastSignedInAccount(requireNotNull(appContext) { "appContext es null" })?.idToken
         if (token != null) {
             try {
                 auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await().user?.let { return it }

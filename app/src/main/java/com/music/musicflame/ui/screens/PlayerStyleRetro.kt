@@ -343,20 +343,41 @@ private fun RetroWheel(p: PlayerStyleParams, size: Dp) {
         }
 
         // Botón central: play / pausa.
-        Surface(
-            onClick = p.onPlayPause,
-            shape = CircleShape,
-            color = primary,
-            modifier = Modifier.size(centerDiameter)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-        }
+        RetroWheelSeccion2(p, size)
+    }
+}
+
+@Composable
+private fun RetroWheelSeccion2(
+    p: PlayerStyleParams,
+    size: Dp,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val density = LocalDensity.current
+    val sizePx = with(density) { size.toPx() }
+    val outerR = sizePx / 2f
+    val innerR = outerR * 0.40f
+    val centerDiameter = with(density) { ((innerR - 4.dp.toPx()) * 2f).toDp() }
+    Surface(
+        onClick = p.onPlayPause,
+        shape = CircleShape,
+        color = primary,
+        modifier = Modifier.size(centerDiameter)
+    ) {
+        RetroWheelSeccion1(p)
+    }
+}
+
+@Composable
+private fun RetroWheelSeccion1(
+    p: PlayerStyleParams,
+) {
+    Box(contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = if (p.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            contentDescription = if (p.isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(40.dp)
+        )
     }
 }

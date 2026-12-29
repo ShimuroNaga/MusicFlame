@@ -1,5 +1,10 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
 import com.music.musicflame.ui.icons.Icon
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -70,6 +75,24 @@ private sealed interface MusicDownloadTarget {
     data class Album(val album: Item, val tracks: List<Item>) : MusicDownloadTarget
 }
 
+/** Estado de YoutubeMusicScreen: sobrevive a cambios de configuración. */
+private class YoutubeMusicViewModel : ViewModel() {
+    var results by mutableStateOf<List<Item>>(emptyList())
+    var error by mutableStateOf<String?>(null)
+    var suggestions by mutableStateOf<List<String>>(emptyList())
+    var fieldFocused by mutableStateOf(false)
+    var pickedSuggestion by mutableStateOf<String?>(null)
+    var home by mutableStateOf<List<YouTubeMusicRepository.Shelf>>(emptyList())
+    var homeError by mutableStateOf<String?>(null)
+    var homeRetry by mutableStateOf(0)
+    var popularAlbums by mutableStateOf<List<Item>>(emptyList())
+    var openAlbum by mutableStateOf<Item?>(null)
+    var albumTracks by mutableStateOf<List<Item>>(emptyList())
+    var albumError by mutableStateOf<String?>(null)
+    var target by mutableStateOf<MusicDownloadTarget?>(null)
+    var preview by mutableStateOf<Item?>(null)
+}
+
 /**
  * Pestaña YouTube en modo "YouTube Music" (se elige con pulsación larga en la pestaña YouTube): buscador de
  * canciones y álbumes de YouTube Music con metadatos oficiales y descarga a MP3 (mismo descargador, misma
@@ -84,6 +107,7 @@ fun YoutubeMusicScreen(
     /** Reproduce el MP3 ya descargado con el reproductor de la app: (título, artista, duración en ms, uri). */
     onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit = { _, _, _, _ -> }
 ) {
+    val vm = viewModel { YoutubeMusicViewModel() }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     remember { YoutubeDownloads.init(context); true }
@@ -92,34 +116,36 @@ fun YoutubeMusicScreen(
     val textColor = LocalAppTextColor.current
     val cardRadius = if (LocalUseRoundCorners.current) 16.dp else 0.dp
 
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberSaveable { mutableStateOf<String>("") }
+    var query by queryState
     val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
-    var kindIndex by rememberSaveable { mutableStateOf(0) }
+    val kindIndexState = rememberSaveable { mutableStateOf<Int>(0) }
+    var kindIndex by kindIndexState
     val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
-    var results by remember { mutableStateOf<List<Item>>(emptyList()) }
+    var results by vm::results
     var searching by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by vm::error
 
-    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var fieldFocused by remember { mutableStateOf(false) }
-    var pickedSuggestion by remember { mutableStateOf<String?>(null) }
+    var suggestions by vm::suggestions
+    var fieldFocused by vm::fieldFocused
+    var pickedSuggestion by vm::pickedSuggestion
     var recent by remember { mutableStateOf(YouTubeMusicRepository.recent(context)) }
 
     // Portada sin cuenta (canciones y álbumes populares) cuando no hay búsqueda
-    var home by remember { mutableStateOf<List<YouTubeMusicRepository.Shelf>>(emptyList()) }
+    var home by vm::home
     var homeLoading by remember { mutableStateOf(false) }
-    var homeError by remember { mutableStateOf<String?>(null) }
-    var homeRetry by remember { mutableStateOf(0) }
+    var homeError by vm::homeError
+    var homeRetry by vm::homeRetry
     // Álbumes populares para la pestaña Álbumes cuando no hay búsqueda (además de los que traiga la portada)
-    var popularAlbums by remember { mutableStateOf<List<Item>>(emptyList()) }
+    var popularAlbums by vm::popularAlbums
     var albumsLoading by remember { mutableStateOf(false) }
 
-    var openAlbum by remember { mutableStateOf<Item?>(null) }
-    var albumTracks by remember { mutableStateOf<List<Item>>(emptyList()) }
+    var openAlbum by vm::openAlbum
+    var albumTracks by vm::albumTracks
     var albumLoading by remember { mutableStateOf(false) }
-    var albumError by remember { mutableStateOf<String?>(null) }
+    var albumError by vm::albumError
 
-    var target by remember { mutableStateOf<MusicDownloadTarget?>(null) }
+    var target by vm::target
     val listState = remember(query.isBlank(), kindIndex) { LazyListState() }
 
     val playDownloaded: (Item) -> Unit = play@{ item ->
@@ -137,7 +163,7 @@ fun YoutubeMusicScreen(
     var refreshing by remember { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
     // Ficha con reproductor embebido de YouTube (como la pestaña YouTube): escuchar sin descargar.
-    var preview by remember { mutableStateOf<Item?>(null) }
+    var preview by vm::preview
     val streamItem: (Item) -> Unit = { item -> if (item.videoId != null) preview = item }
 
     /** Pull to refresh: portada (sin búsqueda) o la búsqueda actual sin usar la caché. Si falla conserva lo que había. */
@@ -326,32 +352,9 @@ fun YoutubeMusicScreen(
             }
 
             // --- Canciones / Álbumes ---
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = kindIndex == 0, onClick = { kindIndex = 0 },
-                    label = { Text(stringResource(R.string.ytm_songs)) },
-                    leadingIcon = { Icon(Icons.Filled.MusicNote, null, modifier = Modifier.size(18.dp)) }
-                )
-                FilterChip(
-                    selected = kindIndex == 1, onClick = { kindIndex = 1 },
-                    label = { Text(stringResource(R.string.ytm_albums)) },
-                    leadingIcon = { Icon(Icons.Filled.Album, null, modifier = Modifier.size(18.dp)) }
-                )
-            }
-
+            YoutubeMusicScreenSeccion2(kindIndexState)
             // --- Descargas en curso / recientes ---
-            if (jobs.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    jobs.takeLast(3).forEach { job -> DownloadJobCard(job, cardRadius, hasBackgroundImage) }
-                }
-            }
+            YoutubeMusicScreenSeccion1(cardRadius, hasBackgroundImage)
             Spacer(Modifier.height(6.dp))
 
             // --- Contenido (tirar hacia abajo para refrescar) ---
@@ -460,17 +463,7 @@ fun YoutubeMusicScreen(
                                     }
                                 }
                                 items(recent, key = { "recent_$it" }) { q ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().clickable {
-                                            pickedSuggestion = q
-                                            query = q
-                                        }.padding(horizontal = 4.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Filled.History, null, modifier = Modifier.size(20.dp), tint = textColor.copy(alpha = 0.6f))
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(q, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                                    YoutubeMusicScreenSeccion3(vm, queryState)
                                 }
                             }
                             home.forEachIndexed { si, shelf ->
@@ -493,7 +486,7 @@ fun YoutubeMusicScreen(
                             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(error!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                            Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                         }
                     }
 
@@ -562,6 +555,68 @@ fun YoutubeMusicScreen(
     }
 
     target?.let { MusicDownloadDialog(target = it, onDismiss = { target = null }) }
+}
+
+@Composable
+private fun YoutubeMusicScreenSeccion3(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+) {
+    var pickedSuggestion by vm::pickedSuggestion
+    var query by queryState
+    val q = query
+    val textColor = LocalAppTextColor.current
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable {
+            pickedSuggestion = q
+            query = q
+        }.padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.History, null, modifier = Modifier.size(20.dp), tint = textColor.copy(alpha = 0.6f))
+        Spacer(Modifier.width(12.dp))
+        Text(q, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun YoutubeMusicScreenSeccion2(
+    kindIndexState: androidx.compose.runtime.MutableState<Int>,
+) {
+    var kindIndex by kindIndexState
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = kindIndex == 0, onClick = { kindIndex = 0 },
+            label = { Text(stringResource(R.string.ytm_songs)) },
+            leadingIcon = { Icon(Icons.Filled.MusicNote, null, modifier = Modifier.size(18.dp)) }
+        )
+        FilterChip(
+            selected = kindIndex == 1, onClick = { kindIndex = 1 },
+            label = { Text(stringResource(R.string.ytm_albums)) },
+            leadingIcon = { Icon(Icons.Filled.Album, null, modifier = Modifier.size(18.dp)) }
+        )
+    }
+
+}
+
+@Composable
+private fun YoutubeMusicScreenSeccion1(
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+) {
+    val jobs by YoutubeDownloader.jobs.collectAsState()
+    if (jobs.isNotEmpty()) {
+        Spacer(Modifier.height(6.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            jobs.takeLast(3).forEach { job -> DownloadJobCard(job, cardRadius, hasBackgroundImage) }
+        }
+    }
 }
 
 /** Ficha de una canción de YouTube Music con el reproductor embebido (escuchar sin descargar). */

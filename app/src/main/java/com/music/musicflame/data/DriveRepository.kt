@@ -94,7 +94,7 @@ class DriveRepository(private val context: Context) {
             val url = buildString {
                 append(API).append("?q=").append(enc(query))
                 append("&spaces=drive&pageSize=1000&fields=").append(enc("nextPageToken,files($fields)"))
-                if (pageToken != null) append("&pageToken=").append(enc(pageToken!!))
+                if (pageToken != null) append("&pageToken=").append(enc(requireNotNull(pageToken) { "pageToken es null" }))
             }
             val conn = open(url, "GET", token)
             try {
@@ -155,7 +155,7 @@ class DriveRepository(private val context: Context) {
             val readableByPath = file.exists() && file.canRead()
             if (!readableByPath && uri == null) return@withContext false
             val length: Long = if (readableByPath) file.length() else {
-                context.contentResolver.openAssetFileDescriptor(uri!!, "r")?.use { it.length } ?: -1L
+                context.contentResolver.openAssetFileDescriptor(requireNotNull(uri) { "uri es null" }, "r")?.use { it.length } ?: -1L
             }
             if (length <= 0L) return@withContext false
             val mime = when (file.extension.lowercase()) {
@@ -190,7 +190,7 @@ class DriveRepository(private val context: Context) {
                     put.doOutput = true
                     put.setFixedLengthStreamingMode(length)
                     put.setRequestProperty("Content-Type", mime)
-                    val input = if (readableByPath) FileInputStream(file) else context.contentResolver.openInputStream(uri!!)
+                    val input = if (readableByPath) FileInputStream(file) else context.contentResolver.openInputStream(requireNotNull(uri) { "uri es null" })
                         ?: throw IOException("No se pudo abrir la canción")
                     input.use { src -> put.outputStream.use { out -> src.copyTo(out, 64 * 1024) } }
                     val code = put.responseCode

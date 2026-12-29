@@ -1,5 +1,6 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.Composable
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -65,10 +66,13 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
         val context = LocalContext.current
         val voice = remember { VoiceSettings(context) }
         var aiName by remember { mutableStateOf(AiChatSettings(context).getName()) }
-        var enabled by remember { mutableStateOf(voice.isWakeEnabled()) }
+        val enabledState = remember { mutableStateOf<Boolean>(voice.isWakeEnabled()) }
+        var enabled by enabledState
         var sens by remember { mutableStateOf(voice.getWakeSensitivity()) }
-        var hasTemplates by remember { mutableStateOf(WakeTemplates.hasTemplates(context)) }
-        var ready by remember { mutableStateOf(WakeTemplates.isReadyFor(context, aiName)) }
+        val hasTemplatesState = remember { mutableStateOf<Boolean>(WakeTemplates.hasTemplates(context)) }
+        var hasTemplates by hasTemplatesState
+        val readyState = remember { mutableStateOf<Boolean>(WakeTemplates.isReadyFor(context, aiName)) }
+        var ready by readyState
         var overlayOk by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
         var showEnroll by remember { mutableStateOf(false) }
         var showTest by remember { mutableStateOf(false) }
@@ -243,15 +247,7 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
                             else showTest = true
                         }) { Text(stringResource(R.string.wake_test_button)) }
                     }
-                    if (hasTemplates) {
-                        TextButton(onClick = {
-                            WakeWordService.stop(context)
-                            WakeTemplates.clear(context)
-                            enabled = false; ready = false; hasTemplates = false
-                            Toast.makeText(context, context.getString(R.string.wake_deleted), Toast.LENGTH_SHORT).show()
-                        }) { Text(stringResource(R.string.wake_delete_button)) }
-                    }
-
+                    settingsWakeSectionSeccion1(hasTemplatesState, enabledState, readyState)
                     // Sensibilidad.
                     Spacer(Modifier.height(10.dp))
                     Text(stringResource(R.string.wake_sens_title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = style.highEmphasis)
@@ -287,4 +283,25 @@ internal fun LazyListScope.settingsWakeSection(style: SettingsStyle) {
             }
         }
     }
+}
+
+@Composable
+private fun settingsWakeSectionSeccion1(
+    hasTemplatesState: androidx.compose.runtime.MutableState<Boolean>,
+    enabledState: androidx.compose.runtime.MutableState<Boolean>,
+    readyState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    var hasTemplates by hasTemplatesState
+    val context = LocalContext.current
+    var enabled by enabledState
+    var ready by readyState
+    if (hasTemplates) {
+        TextButton(onClick = {
+            WakeWordService.stop(context)
+            WakeTemplates.clear(context)
+            enabled = false; ready = false; hasTemplates = false
+            Toast.makeText(context, context.getString(R.string.wake_deleted), Toast.LENGTH_SHORT).show()
+        }) { Text(stringResource(R.string.wake_delete_button)) }
+    }
+
 }

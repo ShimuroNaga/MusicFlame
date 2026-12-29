@@ -390,7 +390,7 @@ object LocalLlm {
             }
             if (need > 0 && i + need <= text.length - 1) {
                 val bytes = ByteArray(need + 1)
-                bytes[0] = b!!.toByte()
+                bytes[0] = requireNotNull(b) { "b es null" }.toByte()
                 var ok = true
                 for (k in 1..need) {
                     val c = byteLevelMap[text[i + k]]

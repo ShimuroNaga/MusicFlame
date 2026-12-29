@@ -380,55 +380,18 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
                     }
 
                     ShimuroTimeOfDay.NIGHT -> {
-                        Crossfade(
-                            targetState = nightTalking,
-                            animationSpec = tween(220),
-                            label = "shimuro_home_talking_night"
-                        ) { isTalking ->
-                            Image(
-                                painter = painterResource(
-                                    id = if (isTalking) R.drawable.mascot_talk_night else R.drawable.mascot_night
-                                ),
-                                contentDescription = if (isTalking) stringResource(R.string.shimuro_cd_talking) else stringResource(R.string.shimuro_cd_idle),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        ShimuroHomeCardSeccion3(nightTalking)
                     }
                 }
 
-                if (bubbleVisible) {
-                    Box(
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .widthIn(max = 280.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                RoundedCornerShape(10.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            bubbleText,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+                ShimuroHomeCardSeccion2(bubbleVisible, bubbleText)
             }
 
             // --- Preguntas frecuentes, en la voz de Shimuro ---
             // Ya no se despliegan solas: son botones/filas seleccionables que
             // hacen que Shimuro responda arriba, en su bubble (solo la
             // respuesta, sin repetir la pregunta).
-            Text(
-                stringResource(R.string.shimuro_faq_title),
-                fontWeight = FontWeight.Black,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
-            )
-
+            ShimuroHomeCardSeccion1()
             shimuroFaq.forEachIndexed { index, faq ->
                 Row(
                     modifier = Modifier
@@ -458,4 +421,62 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
             Spacer(Modifier.padding(bottom = 4.dp))
         }
     }
+}
+
+@Composable
+private fun ShimuroHomeCardSeccion3(
+    nightTalking: Boolean,
+) {
+    Crossfade(
+        targetState = nightTalking,
+        animationSpec = tween(220),
+        label = "shimuro_home_talking_night"
+    ) { isTalking ->
+        Image(
+            painter = painterResource(
+                id = if (isTalking) R.drawable.mascot_talk_night else R.drawable.mascot_night
+            ),
+            contentDescription = if (isTalking) stringResource(R.string.shimuro_cd_talking) else stringResource(R.string.shimuro_cd_idle),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+private fun ShimuroHomeCardSeccion2(
+    bubbleVisible: Boolean,
+    bubbleText: String,
+) {
+    if (bubbleVisible) {
+        Box(
+            modifier = Modifier
+                .padding(12.dp)
+                .widthIn(max = 280.dp)
+                .background(
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    RoundedCornerShape(10.dp)
+                )
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(
+                bubbleText,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShimuroHomeCardSeccion1(
+) {
+    Text(
+        stringResource(R.string.shimuro_faq_title),
+        fontWeight = FontWeight.Black,
+        fontSize = 15.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+    )
+
 }

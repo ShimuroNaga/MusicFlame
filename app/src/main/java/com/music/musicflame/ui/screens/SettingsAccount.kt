@@ -163,11 +163,51 @@ internal fun LazyListScope.settingsAccountSection(
     avatarRefreshKeyState: MutableIntState,
     webClientId: String
 ) {
+    settingsAccountSectionParte1(style, isUserSignedIn, userName, userPhotoUrl, onSignInClick, onProfileClick, onSignOut, onDeleteAccount, isDriveLinked, onLinkDriveClick, context, avatarRefreshKeyState, webClientId)
+    settingsAccountSectionParte2(style, isUserSignedIn, userName, userPhotoUrl, onSignInClick, onProfileClick, onSignOut, onDeleteAccount, isDriveLinked, onLinkDriveClick, context, avatarRefreshKeyState, webClientId)
+    settingsAccountSectionParte3(style, isUserSignedIn, userName, userPhotoUrl, onSignInClick, onProfileClick, onSignOut, onDeleteAccount, isDriveLinked, onLinkDriveClick, context, avatarRefreshKeyState, webClientId)
+    settingsAccountSectionParte4(style, isUserSignedIn, userName, userPhotoUrl, onSignInClick, onProfileClick, onSignOut, onDeleteAccount, isDriveLinked, onLinkDriveClick, context, avatarRefreshKeyState, webClientId)
+}
+
+private fun LazyListScope.settingsAccountSectionParte1(
+    style: SettingsStyle,
+    isUserSignedIn: Boolean,
+    userName: String?,
+    userPhotoUrl: String?,
+    onSignInClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    isDriveLinked: Boolean,
+    onLinkDriveClick: () -> Unit,
+    context: Context,
+    avatarRefreshKeyState: MutableIntState,
+    webClientId: String
+) {
     var avatarRefreshKey by avatarRefreshKeyState
 
     item { SettingsSectionHeader(style, stringResource(R.string.section_account)) }
 
     // PERFIL: banner horizontal (toca el banner para elegir imagen y recortarla) + avatar + nombre
+}
+
+private fun LazyListScope.settingsAccountSectionParte2(
+    style: SettingsStyle,
+    isUserSignedIn: Boolean,
+    userName: String?,
+    userPhotoUrl: String?,
+    onSignInClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    isDriveLinked: Boolean,
+    onLinkDriveClick: () -> Unit,
+    context: Context,
+    avatarRefreshKeyState: MutableIntState,
+    webClientId: String
+) {
+    var avatarRefreshKey by avatarRefreshKeyState
+
     item {
         SettingsRow(style, SettingsRowPos.First) {
             var bannerBitmap by remember {
@@ -179,7 +219,8 @@ internal fun LazyListScope.settingsAccountSection(
             }
             val avatarSize = 72.dp
             val look by com.music.musicflame.data.ProfileLook.observe(context)
-            var editingLook by remember { mutableStateOf(false) }
+            val editingLookState = remember { mutableStateOf<Boolean>(false) }
+            var editingLook by editingLookState
 
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val bannerHeight = maxWidth / com.music.musicflame.data.ProfileBanner.ASPECT
@@ -229,47 +270,12 @@ internal fun LazyListScope.settingsAccountSection(
                                 )
                             }
                         } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Image, null, tint = style.mediumEmphasis)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.settings_banner_hint),
-                                    fontSize = 13.sp,
-                                    color = style.mediumEmphasis
-                                )
-                            }
+                            settingsAccountSectionParte2Seccion2(style)
                         }
                     }
 
                     // Nombre a la derecha del avatar (el avatar se dibuja encima, solapando el banner)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = avatarSize / 2 + 24.dp)
-                            .clickable { if (isUserSignedIn) onProfileClick() else onSignInClick() }
-                            .padding(start = 16.dp + avatarSize + 14.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            if (isUserSignedIn && !userName.isNullOrEmpty()) {
-                                Text(userName, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = style.highEmphasis)
-                                Text(stringResource(R.string.settings_toca_para_ver_tu_cuenta), fontSize = 13.sp, color = style.mediumEmphasis)
-                            } else {
-                                Text(
-                                    stringResource(R.string.settings_sin_usuario_por_favor_registrese),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = style.mediumEmphasis
-                                )
-                                Text(
-                                    stringResource(R.string.settings_inicia_sesion_con_google),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = style.trailingColor
-                                )
-                            }
-                        }
-                    }
+                    settingsAccountSectionParte2Seccion4(isUserSignedIn, onProfileClick, onSignInClick, userName, style)
                 }
 
                 // AVATAR superpuesto a la esquina inferior izquierda del banner
@@ -292,26 +298,9 @@ internal fun LazyListScope.settingsAccountSection(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isUserSignedIn && !userPhotoUrl.isNullOrEmpty()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(userPhotoUrl)
-                                .memoryCacheKey("$userPhotoUrl-$avatarRefreshKey")
-                                .diskCacheKey("$userPhotoUrl-$avatarRefreshKey")
-                                .build(),
-                            contentDescription = stringResource(R.string.settings_foto_de_perfil),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                        )
+                        AccountAvatarImage(context, userPhotoUrl, avatarRefreshKey)
                     } else {
-                        Icon(
-                            imageVector = Icons.Filled.AccountCircle,
-                            contentDescription = stringResource(R.string.settings_sin_foto_de_perfil),
-                            modifier = Modifier.fillMaxSize(),
-                            tint = if (isUserSignedIn) style.trailingColor
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
+                        settingsAccountSectionParte2Seccion3(isUserSignedIn, style)
                     }
                 }
 
@@ -333,13 +322,7 @@ internal fun LazyListScope.settingsAccountSection(
                 modifier = Modifier.clickable { editingLook = true }
             )
             SettingsDivider(style)
-            if (editingLook) {
-                ProfileLookEditor(
-                    photoUrl = if (isUserSignedIn) userPhotoUrl else null,
-                    onDismiss = { editingLook = false }
-                )
-            }
-
+            settingsAccountSectionParte2Seccion5(editingLookState, isUserSignedIn, userPhotoUrl)
             // Editor de recorte de proporción fija (3:1): el recuadro se mueve y se agranda/achica sin deformarse
             bannerUri?.let { uri ->
                 com.music.musicflame.ui.components.FreeCropDialog(
@@ -356,6 +339,118 @@ internal fun LazyListScope.settingsAccountSection(
             }
         }
     }
+
+}
+
+@Composable
+private fun settingsAccountSectionParte2Seccion5(
+    editingLookState: androidx.compose.runtime.MutableState<Boolean>,
+    isUserSignedIn: Boolean,
+    userPhotoUrl: String?,
+) {
+    var editingLook by editingLookState
+    if (editingLook) {
+        ProfileLookEditor(
+            photoUrl = if (isUserSignedIn) userPhotoUrl else null,
+            onDismiss = { editingLook = false }
+        )
+    }
+
+}
+
+@Composable
+private fun settingsAccountSectionParte2Seccion4(
+    isUserSignedIn: Boolean,
+    onProfileClick: () -> Unit,
+    onSignInClick: () -> Unit,
+    userName: String?,
+    style: SettingsStyle,
+) {
+    val avatarSize = 72.dp
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = avatarSize / 2 + 24.dp)
+            .clickable { if (isUserSignedIn) onProfileClick() else onSignInClick() }
+            .padding(start = 16.dp + avatarSize + 14.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        settingsAccountSectionParte2Seccion1(isUserSignedIn, userName, style)
+    }
+}
+
+@Composable
+private fun settingsAccountSectionParte2Seccion3(
+    isUserSignedIn: Boolean,
+    style: SettingsStyle,
+) {
+    Icon(
+        imageVector = Icons.Filled.AccountCircle,
+        contentDescription = stringResource(R.string.settings_sin_foto_de_perfil),
+        modifier = Modifier.fillMaxSize(),
+        tint = if (isUserSignedIn) style.trailingColor
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    )
+}
+
+@Composable
+private fun settingsAccountSectionParte2Seccion2(
+    style: SettingsStyle,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Image, null, tint = style.mediumEmphasis)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.settings_banner_hint),
+            fontSize = 13.sp,
+            color = style.mediumEmphasis
+        )
+    }
+}
+
+@Composable
+private fun settingsAccountSectionParte2Seccion1(
+    isUserSignedIn: Boolean,
+    userName: String?,
+    style: SettingsStyle,
+) {
+    Column {
+        if (isUserSignedIn && !userName.isNullOrEmpty()) {
+            Text(userName, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = style.highEmphasis)
+            Text(stringResource(R.string.settings_toca_para_ver_tu_cuenta), fontSize = 13.sp, color = style.mediumEmphasis)
+        } else {
+            Text(
+                stringResource(R.string.settings_sin_usuario_por_favor_registrese),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = style.mediumEmphasis
+            )
+            Text(
+                stringResource(R.string.settings_inicia_sesion_con_google),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = style.trailingColor
+            )
+        }
+    }
+}
+
+private fun LazyListScope.settingsAccountSectionParte3(
+    style: SettingsStyle,
+    isUserSignedIn: Boolean,
+    userName: String?,
+    userPhotoUrl: String?,
+    onSignInClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    isDriveLinked: Boolean,
+    onLinkDriveClick: () -> Unit,
+    context: Context,
+    avatarRefreshKeyState: MutableIntState,
+    webClientId: String
+) {
+    var avatarRefreshKey by avatarRefreshKeyState
 
     // ICONO DE "EN COMPAÑÍA": se muestra a los demás en la sala (editor de recorte estilo Discord)
     item {
@@ -467,6 +562,25 @@ internal fun LazyListScope.settingsAccountSection(
     }
 
     // CERRAR SESIÓN
+}
+
+private fun LazyListScope.settingsAccountSectionParte4(
+    style: SettingsStyle,
+    isUserSignedIn: Boolean,
+    userName: String?,
+    userPhotoUrl: String?,
+    onSignInClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    isDriveLinked: Boolean,
+    onLinkDriveClick: () -> Unit,
+    context: Context,
+    avatarRefreshKeyState: MutableIntState,
+    webClientId: String
+) {
+    var avatarRefreshKey by avatarRefreshKeyState
+
     if (isUserSignedIn) {
         item {
             var showSignOutDialog by remember { mutableStateOf(false) }
@@ -572,4 +686,21 @@ internal fun LazyListScope.settingsAccountSection(
     item { PresenceRow(style) }
 
     // APARIENCIA
+}
+
+
+@Composable
+private fun AccountAvatarImage(context: Context, userPhotoUrl: String, avatarRefreshKey: Int) {
+    AsyncImage(
+        model = ImageRequest.Builder(context)
+            .data(userPhotoUrl)
+            .memoryCacheKey("$userPhotoUrl-$avatarRefreshKey")
+            .diskCacheKey("$userPhotoUrl-$avatarRefreshKey")
+            .build(),
+        contentDescription = stringResource(R.string.settings_foto_de_perfil),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+    )
 }

@@ -92,7 +92,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
             }
             override fun onCancelled(e: DatabaseError) {}
         }
-        ref.addValueEventListener(metaListener!!)
+        ref.addValueEventListener(requireNotNull(metaListener) { "metaListener es null" })
     }
 
     // Función local que adjunta todos los listeners que requieren members/$uid.
@@ -153,7 +153,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                     scope.launch { handleMembersCancelled(code, uid, e) }
                 }
             }
-            ref.addValueEventListener(membersListener!!)
+            ref.addValueEventListener(requireNotNull(membersListener) { "membersListener es null" })
         }
 
         // 4) Propietarios.
@@ -178,7 +178,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                 }
                 override fun onCancelled(e: DatabaseError) {}
             }
-            ref.addValueEventListener(ownersListener!!)
+            ref.addValueEventListener(requireNotNull(ownersListener) { "ownersListener es null" })
         }
 
         // 5) Lista de espera.
@@ -204,7 +204,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                 }
                 override fun onCancelled(e: DatabaseError) {}
             }
-            ref.addValueEventListener(queueListener!!)
+            ref.addValueEventListener(requireNotNull(queueListener) { "queueListener es null" })
         }
 
         // 6) Votos para saltar.
@@ -220,7 +220,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                 }
                 override fun onCancelled(e: DatabaseError) {}
             }
-            ref.addValueEventListener(votesListener!!)
+            ref.addValueEventListener(requireNotNull(votesListener) { "votesListener es null" })
         }
 
         // 6b) Chat de la sala: últimos CHAT_LIMIT mensajes + lista de expulsados del chat.
@@ -258,7 +258,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                     Log.w(TAG, "chat cancelled: ${e.message}")
                 }
             }
-            q.addValueEventListener(chatListener!!)
+            q.addValueEventListener(requireNotNull(chatListener) { "chatListener es null" })
         }
         chatMutedRef = db.getReference("rooms/$code/chatMuted").also { ref ->
             chatMutedListener = object : ValueEventListener {
@@ -270,7 +270,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                 }
                 override fun onCancelled(e: DatabaseError) {}
             }
-            ref.addValueEventListener(chatMutedListener!!)
+            ref.addValueEventListener(requireNotNull(chatMutedListener) { "chatMutedListener es null" })
         }
 
         // 7) Estado de reproducción. Todos lo escuchan; solo el controlador lo publica.
@@ -296,7 +296,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
                 Log.w(TAG, "state cancelled: ${e.message}")
             }
         }
-        stateRef!!.addValueEventListener(stateListener!!)
+        requireNotNull(stateRef) { "stateRef es null" }.addValueEventListener(requireNotNull(stateListener) { "stateListener es null" })
 
         startPublishing()
     }
@@ -320,7 +320,7 @@ internal fun TogetherManager.attach(code: String, uid: String) {
             }
             override fun onCancelled(e: DatabaseError) {}
         }
-        ref.addValueEventListener(connectedListener!!)
+        ref.addValueEventListener(requireNotNull(connectedListener) { "connectedListener es null" })
     }
 }
 

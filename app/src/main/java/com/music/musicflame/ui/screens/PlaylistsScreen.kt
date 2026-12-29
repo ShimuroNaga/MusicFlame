@@ -155,7 +155,8 @@ fun PlaylistsScreen(
     val sortType = remember { mutableStateOf(PlaylistSortType.DATE_CREATED) }
     val showSortMenu = remember { mutableStateOf(false) }
     val favoriteCount = remember { mutableStateOf(0) }
-    var defaultPlaylistsExpanded by remember { mutableStateOf(settingsRepo.isDefaultPlaylistsExpanded()) }
+    val defaultPlaylistsExpandedState = remember { mutableStateOf<Boolean>(settingsRepo.isDefaultPlaylistsExpanded()) }
+    var defaultPlaylistsExpanded by defaultPlaylistsExpandedState
     // --- Playlists inteligentes: se recalculan al entrar y en cada "pull to refresh" ---
     val mostPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.MOST_PLAYED, context.getString(R.string.pl_most_played), emptyList(), isDefault = true)) }
     val neverPlayedPlaylist = remember { mutableStateOf(Playlist(SmartPlaylistIds.NEVER_PLAYED, context.getString(R.string.pl_never_played), emptyList(), isDefault = true)) }
@@ -331,156 +332,17 @@ fun PlaylistsScreen(
                     item { Spacer(modifier = Modifier.height(8.dp)) }
 
                     item {
-                        Column {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(defaultPlaylistsHeaderRadius))
-                                    .combinedClickable(
-                                        onClick = {
-                                            defaultPlaylistsExpanded = !defaultPlaylistsExpanded
-                                            settingsRepo.saveDefaultPlaylistsExpanded(defaultPlaylistsExpanded)
-                                        },
-                                        onLongClick = {}
-                                    )
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .padding(vertical = 14.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.pl_default_playlists),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = LocalAppTextColor.current
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = if (defaultPlaylistsExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = if (defaultPlaylistsExpanded) stringResource(R.string.pl_collapse) else stringResource(R.string.pl_expand),
-                                    tint = LocalAppTextColor.current
-                                )
-                            }
-
-                            // Las playlists predeterminadas (favoritos, más sonadas, por descubrir)
-                            // dependen de la biblioteca: mientras el primer escaneo no termina se
-                            // muestran como skeleton en vez de tarjetas con 0 canciones.
-                            val libraryLoaded = com.music.musicflame.data.SongLibraryHolder.isLoaded
-                            if (defaultPlaylistsExpanded && !libraryLoaded) {
-                                com.music.musicflame.ui.components.ShimmerHost {
-                                    Column(
-                                        modifier = Modifier.padding(top = 6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        repeat(3) {
-                                            com.music.musicflame.ui.components.SongRowSkeleton(
-                                                cardRadius = if (isRounded) 16.dp else 0.dp,
-                                                artRadius = if (isRounded) 8.dp else 0.dp,
-                                                hasBackgroundImage = hasBackgroundImage
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                visible = defaultPlaylistsExpanded && libraryLoaded,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
-                                    PlaylistCard(
-                                        playlist = favoritesPlaylist,
-                                        songCount = favoriteCount.value,
-                                        kind = PlaylistKind.FAVORITES,
-                                        onPlaylistClick = { onPlaylistClick(it, PlaylistKind.FAVORITES) },
-                                        onChangeCoverClick = { onChangeCoverClick("favorites") },
-                                        onResetCoverClick = { favoritesRepo.saveCoverUri("") },
-                                        hasBackgroundImage = hasBackgroundImage,
-                                        isSelected = selectedPlaylists.contains(favoritesPlaylist),
-                                        isSelectionMode = isSelectionMode,
-                                        onToggleSelection = { onToggleSelection(favoritesPlaylist) }
-                                    )
-
-                                    PlaylistCard(
-                                        playlist = mostPlayedPlaylist.value,
-                                        songCount = mostPlayedPlaylist.value.songIds.size,
-                                        kind = PlaylistKind.MOST_PLAYED,
-                                        onPlaylistClick = { onPlaylistClick(it, PlaylistKind.MOST_PLAYED) },
-                                        onChangeCoverClick = { onChangeCoverClick(SmartPlaylistIds.MOST_PLAYED) },
-                                        onResetCoverClick = { settingsRepo.saveMostPlayedCoverUri("") },
-                                        hasBackgroundImage = hasBackgroundImage,
-                                        isSelected = selectedPlaylists.contains(mostPlayedPlaylist.value),
-                                        isSelectionMode = isSelectionMode,
-                                        onToggleSelection = { onToggleSelection(mostPlayedPlaylist.value) }
-                                    )
-
-                                    PlaylistCard(
-                                        playlist = neverPlayedPlaylist.value,
-                                        songCount = neverPlayedPlaylist.value.songIds.size,
-                                        kind = PlaylistKind.NEVER_PLAYED,
-                                        onPlaylistClick = { onPlaylistClick(it, PlaylistKind.NEVER_PLAYED) },
-                                        onChangeCoverClick = { onChangeCoverClick(SmartPlaylistIds.NEVER_PLAYED) },
-                                        onResetCoverClick = { settingsRepo.saveNeverPlayedCoverUri("") },
-                                        hasBackgroundImage = hasBackgroundImage,
-                                        isSelected = selectedPlaylists.contains(neverPlayedPlaylist.value),
-                                        isSelectionMode = isSelectionMode,
-                                        onToggleSelection = { onToggleSelection(neverPlayedPlaylist.value) }
-                                    )
-                                }
-                            }
-                        }
+                        PlaylistsScreenSeccion9(defaultPlaylistsHeaderRadius, defaultPlaylistsExpandedState, settingsRepo, hasBackgroundImage, favoritesRepo, favoriteCount, onPlaylistClick, onChangeCoverClick, selectedPlaylists, selectionModeActive, onToggleSelection, mostPlayedPlaylist, neverPlayedPlaylist)
                     }
 
                     if (displayPlaylists.isEmpty()) {
                         item {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        imageVector = Icons.Filled.MusicNote,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(64.dp),
-                                        tint = LocalAppTextColor.current.copy(alpha = 0.6f)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = stringResource(R.string.pl_empty),
-                                        color = LocalAppTextColor.current,
-                                        fontWeight = FontWeight.Medium,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 32.dp)
-                                    )
-                                }
-                            }
+                            PlaylistsScreenSeccion4()
                         }
                     }
 
                     items(displayPlaylists, key = { it.id }) { playlist ->
-                        AnimatedVisibility(
-                            visible = true,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically()
-                        ) {
-                            PlaylistCard(
-                                playlist = playlist,
-                                songCount = playlist.songIds.size,
-                                kind = PlaylistKind.REGULAR,
-                                onPlaylistClick = { onPlaylistClick(it, PlaylistKind.REGULAR) },
-                                onChangeCoverClick = onChangeCoverClick,
-                                onResetCoverClick = { playlistRepo.updatePlaylistCover(it, "") },
-                                hasBackgroundImage = hasBackgroundImage,
-                                isSelected = selectedPlaylists.contains(playlist),
-                                isSelectionMode = isSelectionMode,
-                                onToggleSelection = { onToggleSelection(playlist) }
-                            )
-                        }
+                        PlaylistsScreenSeccion6(playlist, onPlaylistClick, onChangeCoverClick, playlistRepo, hasBackgroundImage, selectedPlaylists, selectionModeActive, onToggleSelection)
                     }
 
                     item { Spacer(modifier = Modifier.height(80.dp)) }
@@ -494,69 +356,7 @@ fun PlaylistsScreen(
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.Start,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FloatingActionButton(
-                        onClick = onToggleSelectionModeButton,
-                        shape = RoundedCornerShape(fabRadius),
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        elevation = FloatingActionButtonDefaults.elevation()
-                    ) {
-                        Icon(Icons.Filled.Checklist, contentDescription = stringResource(R.string.pl_select_playlists))
-                    }
-
-                    Box {
-                        FloatingActionButton(
-                            onClick = { showSortMenu.value = true },
-                            shape = RoundedCornerShape(fabRadius),
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            elevation = FloatingActionButtonDefaults.elevation()
-                        ) {
-                            Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sg_sort))
-                        }
-
-                        DropdownMenu(
-                            expanded = showSortMenu.value,
-                            onDismissRequest = { showSortMenu.value = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        RadioButton(selected = sortType.value == PlaylistSortType.DATE_CREATED, onClick = { sortType.value = PlaylistSortType.DATE_CREATED; showSortMenu.value = false })
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.pl_sort_date_created), color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = { sortType.value = PlaylistSortType.DATE_CREATED; showSortMenu.value = false }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        RadioButton(selected = sortType.value == PlaylistSortType.A_Z, onClick = { sortType.value = PlaylistSortType.A_Z; showSortMenu.value = false })
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("A - Z", color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = { sortType.value = PlaylistSortType.A_Z; showSortMenu.value = false }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        RadioButton(selected = sortType.value == PlaylistSortType.Z_A, onClick = { sortType.value = PlaylistSortType.Z_A; showSortMenu.value = false })
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Z - A", color = LocalAppTextColor.current)
-                                    }
-                                },
-                                onClick = { sortType.value = PlaylistSortType.Z_A; showSortMenu.value = false }
-                            )
-                        }
-                    }
-                }
+                PlaylistsScreenSeccion1(onToggleSelectionModeButton, fabRadius, showSortMenu, sortType)
             }
 
             // --- GRUPO DERECHO: nueva playlist e importar (al mismo nivel que el grupo izquierdo) ---
@@ -566,74 +366,395 @@ fun PlaylistsScreen(
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ExtendedFloatingActionButton(
-                        onClick = { showCreateDialog.value = true },
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        text = { Text(stringResource(R.string.pl_new)) },
-                        shape = RoundedCornerShape(fabRadius),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        elevation = FloatingActionButtonDefaults.elevation()
-                    )
-                    ExtendedFloatingActionButton(
-                        onClick = onImportClick,
-                        icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
-                        text = { Text(stringResource(R.string.pl_import)) },
-                        shape = RoundedCornerShape(fabRadius),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        elevation = FloatingActionButtonDefaults.elevation()
-                    )
-                }
+                PlaylistsScreenSeccion3(showCreateDialog, fabRadius, onImportClick)
             }
         }
     }
 
     if (showCreateDialog.value) {
         val name = remember { mutableStateOf("") }
-        AlertDialog(
-            shape = RoundedCornerShape(dialogRadius),
-            onDismissRequest = { showCreateDialog.value = false },
-            title = { Text(stringResource(R.string.pl_new_playlist), fontWeight = FontWeight.Bold) },
-            text = {
-                OutlinedTextField(
-                    value = name.value,
-                    onValueChange = { name.value = it },
-                    label = { Text(stringResource(R.string.ce_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(textFieldRadius)
-                )
-            },
-            confirmButton = {
-                Button(
+        PlaylistsScreenSeccion2(dialogRadius, showCreateDialog, name, textFieldRadius, playlistRepo, playlists, displayPlaylists, sortType)
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion9(
+    defaultPlaylistsHeaderRadius: androidx.compose.ui.unit.Dp,
+    defaultPlaylistsExpandedState: androidx.compose.runtime.MutableState<Boolean>,
+    settingsRepo: SettingsRepository,
+    hasBackgroundImage: Boolean,
+    favoritesRepo: FavoritesRepository,
+    favoriteCount: androidx.compose.runtime.MutableState<Int>,
+    onPlaylistClick: (Playlist, PlaylistKind) -> Unit,
+    onChangeCoverClick: (String) -> Unit,
+    selectedPlaylists: List<Playlist>,
+    selectionModeActive: Boolean,
+    onToggleSelection: (Playlist) -> Unit,
+    mostPlayedPlaylist: androidx.compose.runtime.MutableState<Playlist>,
+    neverPlayedPlaylist: androidx.compose.runtime.MutableState<Playlist>,
+) {
+    var defaultPlaylistsExpanded by defaultPlaylistsExpandedState
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(defaultPlaylistsHeaderRadius))
+                .combinedClickable(
                     onClick = {
-                        if (name.value.isNotBlank()) {
-                            playlistRepo.createPlaylist(name.value.trim())
-                            playlists.clear()
-                            playlists.addAll(playlistRepo.getPlaylists())
-                            displayPlaylists.clear()
-                            displayPlaylists.addAll(
-                                when (sortType.value) {
-                                    PlaylistSortType.DATE_CREATED -> playlists
-                                    PlaylistSortType.A_Z -> playlists.sortedBy { it.name }
-                                    PlaylistSortType.Z_A -> playlists.sortedByDescending { it.name }
-                                }
-                            )
-                            showCreateDialog.value = false
-                        }
-                    }
-                ) { Text(stringResource(R.string.pl_create)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreateDialog.value = false }) { Text(stringResource(R.string.action_cancel)) }
+                        defaultPlaylistsExpanded = !defaultPlaylistsExpanded
+                        settingsRepo.saveDefaultPlaylistsExpanded(defaultPlaylistsExpanded)
+                    },
+                    onLongClick = {}
+                )
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(vertical = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.pl_default_playlists),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = LocalAppTextColor.current
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = if (defaultPlaylistsExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (defaultPlaylistsExpanded) stringResource(R.string.pl_collapse) else stringResource(R.string.pl_expand),
+                tint = LocalAppTextColor.current
+            )
+        }
+
+        // Las playlists predeterminadas (favoritos, más sonadas, por descubrir)
+        // dependen de la biblioteca: mientras el primer escaneo no termina se
+        // muestran como skeleton en vez de tarjetas con 0 canciones.
+        val libraryLoaded = com.music.musicflame.data.SongLibraryHolder.isLoaded
+        if (defaultPlaylistsExpanded && !libraryLoaded) {
+            com.music.musicflame.ui.components.ShimmerHost {
+                PlaylistsScreenSeccion5(hasBackgroundImage)
             }
+        }
+
+        PlaylistsScreenSeccion8(defaultPlaylistsExpanded, favoritesRepo, favoriteCount, onPlaylistClick, onChangeCoverClick, hasBackgroundImage, selectedPlaylists, selectionModeActive, onToggleSelection, mostPlayedPlaylist, settingsRepo, neverPlayedPlaylist)
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion8(
+    defaultPlaylistsExpanded: Boolean,
+    favoritesRepo: FavoritesRepository,
+    favoriteCount: androidx.compose.runtime.MutableState<Int>,
+    onPlaylistClick: (Playlist, PlaylistKind) -> Unit,
+    onChangeCoverClick: (String) -> Unit,
+    hasBackgroundImage: Boolean,
+    selectedPlaylists: List<Playlist>,
+    selectionModeActive: Boolean,
+    onToggleSelection: (Playlist) -> Unit,
+    mostPlayedPlaylist: androidx.compose.runtime.MutableState<Playlist>,
+    settingsRepo: SettingsRepository,
+    neverPlayedPlaylist: androidx.compose.runtime.MutableState<Playlist>,
+) {
+    val libraryLoaded = com.music.musicflame.data.SongLibraryHolder.isLoaded
+    val context = LocalContext.current
+    val isSelectionMode = selectedPlaylists.isNotEmpty() || selectionModeActive
+    AnimatedVisibility(
+        visible = defaultPlaylistsExpanded && libraryLoaded,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        Column(
+            modifier = Modifier.padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
+            PlaylistsScreenSeccion7(favoritesRepo, favoriteCount, onPlaylistClick, onChangeCoverClick, hasBackgroundImage, selectedPlaylists, selectionModeActive, onToggleSelection)
+            PlaylistCard(
+                playlist = mostPlayedPlaylist.value,
+                songCount = mostPlayedPlaylist.value.songIds.size,
+                kind = PlaylistKind.MOST_PLAYED,
+                onPlaylistClick = { onPlaylistClick(it, PlaylistKind.MOST_PLAYED) },
+                onChangeCoverClick = { onChangeCoverClick(SmartPlaylistIds.MOST_PLAYED) },
+                onResetCoverClick = { settingsRepo.saveMostPlayedCoverUri("") },
+                hasBackgroundImage = hasBackgroundImage,
+                isSelected = selectedPlaylists.contains(mostPlayedPlaylist.value),
+                isSelectionMode = isSelectionMode,
+                onToggleSelection = { onToggleSelection(mostPlayedPlaylist.value) }
+            )
+
+            PlaylistCard(
+                playlist = neverPlayedPlaylist.value,
+                songCount = neverPlayedPlaylist.value.songIds.size,
+                kind = PlaylistKind.NEVER_PLAYED,
+                onPlaylistClick = { onPlaylistClick(it, PlaylistKind.NEVER_PLAYED) },
+                onChangeCoverClick = { onChangeCoverClick(SmartPlaylistIds.NEVER_PLAYED) },
+                onResetCoverClick = { settingsRepo.saveNeverPlayedCoverUri("") },
+                hasBackgroundImage = hasBackgroundImage,
+                isSelected = selectedPlaylists.contains(neverPlayedPlaylist.value),
+                isSelectionMode = isSelectionMode,
+                onToggleSelection = { onToggleSelection(neverPlayedPlaylist.value) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion7(
+    favoritesRepo: FavoritesRepository,
+    favoriteCount: androidx.compose.runtime.MutableState<Int>,
+    onPlaylistClick: (Playlist, PlaylistKind) -> Unit,
+    onChangeCoverClick: (String) -> Unit,
+    hasBackgroundImage: Boolean,
+    selectedPlaylists: List<Playlist>,
+    selectionModeActive: Boolean,
+    onToggleSelection: (Playlist) -> Unit,
+) {
+    val context = LocalContext.current
+    val favoritesPlaylist = Playlist("favorites", context.getString(R.string.pl_favorites), favoritesRepo.getAllFavoriteIds().toList(), customCoverUri = favoritesRepo.getCoverUri())
+    val isSelectionMode = selectedPlaylists.isNotEmpty() || selectionModeActive
+    PlaylistCard(
+        playlist = favoritesPlaylist,
+        songCount = favoriteCount.value,
+        kind = PlaylistKind.FAVORITES,
+        onPlaylistClick = { onPlaylistClick(it, PlaylistKind.FAVORITES) },
+        onChangeCoverClick = { onChangeCoverClick("favorites") },
+        onResetCoverClick = { favoritesRepo.saveCoverUri("") },
+        hasBackgroundImage = hasBackgroundImage,
+        isSelected = selectedPlaylists.contains(favoritesPlaylist),
+        isSelectionMode = isSelectionMode,
+        onToggleSelection = { onToggleSelection(favoritesPlaylist) }
+    )
+
+}
+
+@Composable
+private fun PlaylistsScreenSeccion6(
+    playlist: Playlist,
+    onPlaylistClick: (Playlist, PlaylistKind) -> Unit,
+    onChangeCoverClick: (String) -> Unit,
+    playlistRepo: PlaylistRepository,
+    hasBackgroundImage: Boolean,
+    selectedPlaylists: List<Playlist>,
+    selectionModeActive: Boolean,
+    onToggleSelection: (Playlist) -> Unit,
+) {
+    val isSelectionMode = selectedPlaylists.isNotEmpty() || selectionModeActive
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        PlaylistCard(
+            playlist = playlist,
+            songCount = playlist.songIds.size,
+            kind = PlaylistKind.REGULAR,
+            onPlaylistClick = { onPlaylistClick(it, PlaylistKind.REGULAR) },
+            onChangeCoverClick = onChangeCoverClick,
+            onResetCoverClick = { playlistRepo.updatePlaylistCover(it, "") },
+            hasBackgroundImage = hasBackgroundImage,
+            isSelected = selectedPlaylists.contains(playlist),
+            isSelectionMode = isSelectionMode,
+            onToggleSelection = { onToggleSelection(playlist) }
         )
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion5(
+    hasBackgroundImage: Boolean,
+) {
+    val isRounded = LocalUseRoundCorners.current
+    Column(
+        modifier = Modifier.padding(top = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        repeat(3) {
+            com.music.musicflame.ui.components.SongRowSkeleton(
+                cardRadius = if (isRounded) 16.dp else 0.dp,
+                artRadius = if (isRounded) 8.dp else 0.dp,
+                hasBackgroundImage = hasBackgroundImage
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion4(
+) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Filled.MusicNote,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = LocalAppTextColor.current.copy(alpha = 0.6f)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.pl_empty),
+                color = LocalAppTextColor.current,
+                fontWeight = FontWeight.Medium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion3(
+    showCreateDialog: androidx.compose.runtime.MutableState<Boolean>,
+    fabRadius: androidx.compose.ui.unit.Dp,
+    onImportClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(16.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ExtendedFloatingActionButton(
+            onClick = { showCreateDialog.value = true },
+            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+            text = { Text(stringResource(R.string.pl_new)) },
+            shape = RoundedCornerShape(fabRadius),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation()
+        )
+        ExtendedFloatingActionButton(
+            onClick = onImportClick,
+            icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
+            text = { Text(stringResource(R.string.pl_import)) },
+            shape = RoundedCornerShape(fabRadius),
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation()
+        )
+    }
+}
+
+@Composable
+private fun PlaylistsScreenSeccion2(
+    dialogRadius: androidx.compose.ui.unit.Dp,
+    showCreateDialog: androidx.compose.runtime.MutableState<Boolean>,
+    name: androidx.compose.runtime.MutableState<String>,
+    textFieldRadius: androidx.compose.ui.unit.Dp,
+    playlistRepo: PlaylistRepository,
+    playlists: androidx.compose.runtime.snapshots.SnapshotStateList<Playlist>,
+    displayPlaylists: androidx.compose.runtime.snapshots.SnapshotStateList<Playlist>,
+    sortType: androidx.compose.runtime.MutableState<PlaylistSortType>,
+) {
+    AlertDialog(
+        shape = RoundedCornerShape(dialogRadius),
+        onDismissRequest = { showCreateDialog.value = false },
+        title = { Text(stringResource(R.string.pl_new_playlist), fontWeight = FontWeight.Bold) },
+        text = {
+            OutlinedTextField(
+                value = name.value,
+                onValueChange = { name.value = it },
+                label = { Text(stringResource(R.string.ce_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(textFieldRadius)
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.value.isNotBlank()) {
+                        playlistRepo.createPlaylist(name.value.trim())
+                        playlists.clear()
+                        playlists.addAll(playlistRepo.getPlaylists())
+                        displayPlaylists.clear()
+                        displayPlaylists.addAll(
+                            when (sortType.value) {
+                                PlaylistSortType.DATE_CREATED -> playlists
+                                PlaylistSortType.A_Z -> playlists.sortedBy { it.name }
+                                PlaylistSortType.Z_A -> playlists.sortedByDescending { it.name }
+                            }
+                        )
+                        showCreateDialog.value = false
+                    }
+                }
+            ) { Text(stringResource(R.string.pl_create)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { showCreateDialog.value = false }) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun PlaylistsScreenSeccion1(
+    onToggleSelectionModeButton: () -> Unit,
+    fabRadius: androidx.compose.ui.unit.Dp,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    sortType: androidx.compose.runtime.MutableState<PlaylistSortType>,
+) {
+    Column(
+        modifier = Modifier.padding(16.dp),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FloatingActionButton(
+            onClick = onToggleSelectionModeButton,
+            shape = RoundedCornerShape(fabRadius),
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation()
+        ) {
+            Icon(Icons.Filled.Checklist, contentDescription = stringResource(R.string.pl_select_playlists))
+        }
+
+        Box {
+            FloatingActionButton(
+                onClick = { showSortMenu.value = true },
+                shape = RoundedCornerShape(fabRadius),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                elevation = FloatingActionButtonDefaults.elevation()
+            ) {
+                Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sg_sort))
+            }
+
+            DropdownMenu(
+                expanded = showSortMenu.value,
+                onDismissRequest = { showSortMenu.value = false }
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            RadioButton(selected = sortType.value == PlaylistSortType.DATE_CREATED, onClick = { sortType.value = PlaylistSortType.DATE_CREATED; showSortMenu.value = false })
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.pl_sort_date_created), color = LocalAppTextColor.current)
+                        }
+                    },
+                    onClick = { sortType.value = PlaylistSortType.DATE_CREATED; showSortMenu.value = false }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            RadioButton(selected = sortType.value == PlaylistSortType.A_Z, onClick = { sortType.value = PlaylistSortType.A_Z; showSortMenu.value = false })
+                            Spacer(Modifier.width(8.dp))
+                            Text("A - Z", color = LocalAppTextColor.current)
+                        }
+                    },
+                    onClick = { sortType.value = PlaylistSortType.A_Z; showSortMenu.value = false }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            RadioButton(selected = sortType.value == PlaylistSortType.Z_A, onClick = { sortType.value = PlaylistSortType.Z_A; showSortMenu.value = false })
+                            Spacer(Modifier.width(8.dp))
+                            Text("Z - A", color = LocalAppTextColor.current)
+                        }
+                    },
+                    onClick = { sortType.value = PlaylistSortType.Z_A; showSortMenu.value = false }
+                )
+            }
+        }
     }
 }
 
@@ -681,39 +802,8 @@ fun PlaylistCard(
     val albumRadius = if (isRounded) 8.dp else 0.dp
     val dialogRadius = if (isRounded) 28.dp else 0.dp
 
-    // <-- CAMBIO APLICADO: Lógica de color de fondo dependiente del tema
-    // Rojo vino fijo para Favoritos (no depende de Material You dinámico).
-    // Naranja/fuego para "Lo Más Sonado" (a tono con el nombre "MusicFlame") y
-    // un azul/teal para "Por Descubrir" (sensación de exploración).
-    //
-    // Modo "Personalizado" (Ajustes > Apariencia > Colores de la app): las tres cards toman los acentos de la
-    // paleta (principal / secundario / terciario) y el texto y los íconos usan su color "on" para que se lean.
-    // En Material You se conservan los colores fijos de siempre. Seleccionada sigue siendo primaryContainer.
-    val paletteScheme = MaterialTheme.colorScheme
+    val (specialContentColor, containerColor) = playlistCardColors(kind, isSelected, hasBackgroundImage)
     val customCards = LocalAppPalette.current.isCustom
-    val favoritesWineRed = if (customCards) paletteScheme.primary else Color(0xFF6D1B2A)
-    val mostPlayedFlameOrange = if (customCards) paletteScheme.secondary else Color(0xFF9A4B0C)
-    val neverPlayedDiscoveryTeal = if (customCards) paletteScheme.tertiary else Color(0xFF14555C)
-    val specialContentColor = when {
-        !customCards -> Color.White
-        kind == PlaylistKind.FAVORITES -> paletteScheme.onPrimary
-        kind == PlaylistKind.MOST_PLAYED -> paletteScheme.onSecondary
-        kind == PlaylistKind.NEVER_PLAYED -> paletteScheme.onTertiary
-        else -> Color.White
-    }
-    val containerColor = when {
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
-        kind == PlaylistKind.FAVORITES -> if (hasBackgroundImage) favoritesWineRed.copy(alpha = 0.7f) else favoritesWineRed
-        kind == PlaylistKind.MOST_PLAYED -> if (hasBackgroundImage) mostPlayedFlameOrange.copy(alpha = 0.7f) else mostPlayedFlameOrange
-        kind == PlaylistKind.NEVER_PLAYED -> if (hasBackgroundImage) neverPlayedDiscoveryTeal.copy(alpha = 0.7f) else neverPlayedDiscoveryTeal
-        else -> if (hasBackgroundImage) {
-            // Si el tema es claro, la tarjeta es blanca; si es oscuro, negra.
-            if (MaterialTheme.colorScheme.surface.red > 0.5f) Color.White.copy(alpha = 0.8f)
-            else Color.Black.copy(alpha = 0.5f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        }
-    }
 
     Card(
         modifier = Modifier
@@ -781,22 +871,7 @@ fun PlaylistCard(
                 // Overlay + check centrado al seleccionar (estilo unificado, igual que al
                 // seleccionar una canción manteniendo pulsado): la carátula/ícono se mantiene
                 // visible debajo, no se reemplaza por completo.
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(albumRadius))
-                            .background(Color.Black.copy(alpha = 0.4f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = stringResource(R.string.pl_selected),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                PlaylistCardSeccion2(isSelected, albumRadius)
             }
 
             Spacer(modifier = Modifier.width(16.dp))
@@ -819,23 +894,95 @@ fun PlaylistCard(
     }
 
     if (showCoverDialog.value && coverIsEditable) {
-        AlertDialog(
-            shape = RoundedCornerShape(dialogRadius),
-            onDismissRequest = { showCoverDialog.value = false },
-            title = { Text(stringResource(R.string.pl_cover_title), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.pl_cover_message, playlist.name)) },
-            confirmButton = {
-                Button(onClick = {
-                    onChangeCoverClick(playlist.id)
-                    showCoverDialog.value = false
-                }) { Text(stringResource(R.string.pl_cover_pick)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    onResetCoverClick(playlist.id)
-                    showCoverDialog.value = false
-                }) { Text(stringResource(R.string.pl_cover_reset)) }
-            }
-        )
+        PlaylistCardSeccion1(dialogRadius, showCoverDialog, playlist, onChangeCoverClick, onResetCoverClick)
     }
+}
+
+@Composable
+private fun PlaylistCardSeccion2(
+    isSelected: Boolean,
+    albumRadius: androidx.compose.ui.unit.Dp,
+) {
+    if (isSelected) {
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clip(RoundedCornerShape(albumRadius))
+                .background(Color.Black.copy(alpha = 0.4f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = stringResource(R.string.pl_selected),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistCardSeccion1(
+    dialogRadius: androidx.compose.ui.unit.Dp,
+    showCoverDialog: androidx.compose.runtime.MutableState<Boolean>,
+    playlist: Playlist,
+    onChangeCoverClick: (String) -> Unit,
+    onResetCoverClick: (String) -> Unit,
+) {
+    AlertDialog(
+        shape = RoundedCornerShape(dialogRadius),
+        onDismissRequest = { showCoverDialog.value = false },
+        title = { Text(stringResource(R.string.pl_cover_title), fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.pl_cover_message, playlist.name)) },
+        confirmButton = {
+            Button(onClick = {
+                onChangeCoverClick(playlist.id)
+                showCoverDialog.value = false
+            }) { Text(stringResource(R.string.pl_cover_pick)) }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                onResetCoverClick(playlist.id)
+                showCoverDialog.value = false
+            }) { Text(stringResource(R.string.pl_cover_reset)) }
+        }
+    )
+}
+
+@Composable
+private fun playlistCardColors(kind: PlaylistKind, isSelected: Boolean, hasBackgroundImage: Boolean): Pair<Color, Color> {
+    // <-- CAMBIO APLICADO: Lógica de color de fondo dependiente del tema
+    // Rojo vino fijo para Favoritos (no depende de Material You dinámico).
+    // Naranja/fuego para "Lo Más Sonado" (a tono con el nombre "MusicFlame") y
+    // un azul/teal para "Por Descubrir" (sensación de exploración).
+    //
+    // Modo "Personalizado" (Ajustes > Apariencia > Colores de la app): las tres cards toman los acentos de la
+    // paleta (principal / secundario / terciario) y el texto y los íconos usan su color "on" para que se lean.
+    // En Material You se conservan los colores fijos de siempre. Seleccionada sigue siendo primaryContainer.
+    val paletteScheme = MaterialTheme.colorScheme
+    val customCards = LocalAppPalette.current.isCustom
+    val favoritesWineRed = if (customCards) paletteScheme.primary else Color(0xFF6D1B2A)
+    val mostPlayedFlameOrange = if (customCards) paletteScheme.secondary else Color(0xFF9A4B0C)
+    val neverPlayedDiscoveryTeal = if (customCards) paletteScheme.tertiary else Color(0xFF14555C)
+    val specialContentColor = when {
+        !customCards -> Color.White
+        kind == PlaylistKind.FAVORITES -> paletteScheme.onPrimary
+        kind == PlaylistKind.MOST_PLAYED -> paletteScheme.onSecondary
+        kind == PlaylistKind.NEVER_PLAYED -> paletteScheme.onTertiary
+        else -> Color.White
+    }
+    val containerColor = when {
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
+        kind == PlaylistKind.FAVORITES -> if (hasBackgroundImage) favoritesWineRed.copy(alpha = 0.7f) else favoritesWineRed
+        kind == PlaylistKind.MOST_PLAYED -> if (hasBackgroundImage) mostPlayedFlameOrange.copy(alpha = 0.7f) else mostPlayedFlameOrange
+        kind == PlaylistKind.NEVER_PLAYED -> if (hasBackgroundImage) neverPlayedDiscoveryTeal.copy(alpha = 0.7f) else neverPlayedDiscoveryTeal
+        else -> if (hasBackgroundImage) {
+            // Si el tema es claro, la tarjeta es blanca; si es oscuro, negra.
+            if (MaterialTheme.colorScheme.surface.red > 0.5f) Color.White.copy(alpha = 0.8f)
+            else Color.Black.copy(alpha = 0.5f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+    }
+    return specialContentColor to containerColor
 }

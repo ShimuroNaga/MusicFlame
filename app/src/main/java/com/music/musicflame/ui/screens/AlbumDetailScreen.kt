@@ -142,37 +142,7 @@ fun AlbumDetailScreen(
                 .padding(padding)
         ) {
             // --- Portada + info del álbum ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AlbumArt(
-                    albumArtUri = album.albumArtUri,
-                    size = 96.dp,
-                    cornerRadius = 12.dp,
-                    shape = albumArtShape,
-                    filePath = album.albumArtSourcePath,
-                    isCustomCover = album.albumArtIsCustom
-                )
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        album.name,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = LocalAppTextColor.current
-                    )
-                    Text(album.artist, color = LocalAppTextColor.current.copy(alpha = 0.7f))
-                    Text(
-                        stringResource(R.string.q_songs, album.songCount),
-                        color = LocalAppTextColor.current.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
+            exportAlbumToM3USeccion1(album)
             // --- Fila de acciones: Reproducir / Mezclar / Ordenar / Seleccionar ---
             Row(
                 modifier = Modifier
@@ -211,60 +181,7 @@ fun AlbumDetailScreen(
                     radius = buttonRadius
                 )
 
-                Box {
-                    AnimatedActionButton(
-                        icon = Icons.Filled.Sort,
-                        enabled = displaySongs.isNotEmpty(),
-                        onClick = { showSortMenu.value = true },
-                        hasBackgroundImage = hasBackgroundImage,
-                        radius = buttonRadius
-                    )
-                    DropdownMenu(
-                        expanded = showSortMenu.value,
-                        onDismissRequest = { showSortMenu.value = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.DATE_CREATED,
-                                        onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.d_original_order))
-                                }
-                            },
-                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.A_Z,
-                                        onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("A - Z")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.Z_A,
-                                        onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Z - A")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                        )
-                    }
-                }
-
+                exportAlbumToM3USeccion2(displaySongs, showSortMenu, hasBackgroundImage, buttonRadius, sortType)
                 AnimatedActionButton(
                     icon = Icons.Filled.Checklist,
                     enabled = displaySongs.isNotEmpty(),
@@ -298,4 +215,106 @@ fun AlbumDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun exportAlbumToM3USeccion2(
+    displaySongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    hasBackgroundImage: Boolean,
+    buttonRadius: androidx.compose.ui.unit.Dp,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    Box {
+        AnimatedActionButton(
+            icon = Icons.Filled.Sort,
+            enabled = displaySongs.isNotEmpty(),
+            onClick = { showSortMenu.value = true },
+            hasBackgroundImage = hasBackgroundImage,
+            radius = buttonRadius
+        )
+        DropdownMenu(
+            expanded = showSortMenu.value,
+            onDismissRequest = { showSortMenu.value = false }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.DATE_CREATED,
+                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.d_original_order))
+                    }
+                },
+                onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.A_Z,
+                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("A - Z")
+                    }
+                },
+                onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.Z_A,
+                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Z - A")
+                    }
+                },
+                onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun exportAlbumToM3USeccion1(
+    album: Album,
+) {
+    val albumArtShape = LocalAlbumArtShape.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AlbumArt(
+            albumArtUri = album.albumArtUri,
+            size = 96.dp,
+            cornerRadius = 12.dp,
+            shape = albumArtShape,
+            filePath = album.albumArtSourcePath,
+            isCustomCover = album.albumArtIsCustom
+        )
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(
+                album.name,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                color = LocalAppTextColor.current
+            )
+            Text(album.artist, color = LocalAppTextColor.current.copy(alpha = 0.7f))
+            Text(
+                stringResource(R.string.q_songs, album.songCount),
+                color = LocalAppTextColor.current.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+
 }

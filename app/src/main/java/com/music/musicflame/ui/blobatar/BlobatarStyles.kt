@@ -53,7 +53,7 @@ abstract class BlobShape(val name: String, val core: Double) {
 }
 
 private fun polyPath(b: BlobBody): BlobPath = BlobatarShapes.polygon(
-    Polygon(b.cx, b.cy, b.rx, b.ry, sides = b.sides!!, round = b.round!!, rot = b.rot)
+    Polygon(b.cx, b.cy, b.rx, b.ry, sides = requireNotNull(b.sides) { "b.sides es null" }, round = requireNotNull(b.round) { "b.round es null" }, rot = b.rot)
 )
 
 private fun splinePath(b: BlobBody): BlobPath = BlobatarShapes.blobPath(b.cx, b.cy, b.rx, b.ry, b.radii, b.rot)

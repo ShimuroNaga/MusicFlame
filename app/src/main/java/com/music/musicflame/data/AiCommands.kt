@@ -185,7 +185,7 @@ object AiCommands {
         for (e in played) {
             val s = byId.getValue(e.key)
             if (known(s.artist)) artists.getOrPut(s.artist) { Agg() }.also { it.plays += e.value.playCount; it.ms += e.value.totalListenedMs }
-            if (known(s.genre)) genres.getOrPut(s.genre!!) { Agg() }.also { it.plays += e.value.playCount }
+            if (known(s.genre)) genres.getOrPut(requireNotNull(s.genre) { "s.genre es null" }) { Agg() }.also { it.plays += e.value.playCount }
         }
         val topArtists = artists.entries.sortedByDescending { it.value.plays }.take(5)
         val topGenres = genres.entries.sortedByDescending { it.value.plays }.take(3)

@@ -300,10 +300,10 @@ internal fun MainState.MainTopBar() {
                                 text = when {
                                     showTogether -> stringResource(R.string.main_together)
                                     showSettings -> stringResource(R.string.main_settings)
-                                    selectedPlaylist != null -> selectedPlaylist!!.name
-                                    selectedAlbum != null -> selectedAlbum!!.name
-                                    selectedArtist != null -> selectedArtist!!.name
-                                    selectedGenre != null -> selectedGenre!!.name
+                                    selectedPlaylist != null -> requireNotNull(selectedPlaylist) { "selectedPlaylist es null" }.name
+                                    selectedAlbum != null -> requireNotNull(selectedAlbum) { "selectedAlbum es null" }.name
+                                    selectedArtist != null -> requireNotNull(selectedArtist) { "selectedArtist es null" }.name
+                                    selectedGenre != null -> requireNotNull(selectedGenre) { "selectedGenre es null" }.name
                                     else -> "MusicFlame"
                                 },
                                 fontWeight = FontWeight.Bold,
@@ -329,7 +329,7 @@ internal fun MainState.MainTopBar() {
                     }
                     if (selectedPlaylist != null) {
                         IconButton(onClick = {
-                            val playlist = selectedPlaylist!!
+                            val playlist = requireNotNull(selectedPlaylist) { "selectedPlaylist es null" }
                             val exportable = when (selectedPlaylistKind) {
                                 PlaylistKind.FAVORITES -> playlist.copy(songIds = favoriteIds.toList())
                                 PlaylistKind.MOST_PLAYED -> buildMostPlayedPlaylist(context)
@@ -342,19 +342,19 @@ internal fun MainState.MainTopBar() {
                     }
                     if (selectedAlbum != null) {
                         IconButton(onClick = {
-                            val ok = exportAlbumToM3U(context, selectedAlbum!!.name, selectedAlbum!!.songs)
+                            val ok = exportAlbumToM3U(context, requireNotNull(selectedAlbum) { "selectedAlbum es null" }.name, requireNotNull(selectedAlbum) { "selectedAlbum es null" }.songs)
                             Toast.makeText(context, if (ok) context.getString(R.string.main_album_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                     if (selectedArtist != null) {
                         IconButton(onClick = {
-                            val ok = exportSongsToM3U(context, selectedArtist!!.name, selectedArtist!!.songs)
+                            val ok = exportSongsToM3U(context, requireNotNull(selectedArtist) { "selectedArtist es null" }.name, requireNotNull(selectedArtist) { "selectedArtist es null" }.songs)
                             Toast.makeText(context, if (ok) context.getString(R.string.main_artist_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }
                     if (selectedGenre != null) {
                         IconButton(onClick = {
-                            val ok = exportSongsToM3U(context, selectedGenre!!.name, selectedGenre!!.songs)
+                            val ok = exportSongsToM3U(context, requireNotNull(selectedGenre) { "selectedGenre es null" }.name, requireNotNull(selectedGenre) { "selectedGenre es null" }.songs)
                             Toast.makeText(context, if (ok) context.getString(R.string.main_genre_exported) else context.getString(R.string.main_export_error), Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Filled.Download, stringResource(R.string.main_export_m3u)) }
                     }

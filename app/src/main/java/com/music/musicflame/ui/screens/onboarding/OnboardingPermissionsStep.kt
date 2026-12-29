@@ -114,18 +114,7 @@ fun OnboardingPermissionsStep() {
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
     ) {
         item {
-            Text(
-                stringResource(R.string.ob_pm_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = LocalAppTextColor.current
-            )
-            Text(
-                stringResource(R.string.ob_pm_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalAppTextColor.current.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            OnboardingPermissionsStepSeccion1()
         }
 
         item { onboardingSectionHeader(stringResource(R.string.ob_pm_music)) }
@@ -273,4 +262,21 @@ fun OnboardingPermissionsStep() {
             }
         )
     }
+}
+
+@Composable
+private fun OnboardingPermissionsStepSeccion1(
+) {
+    Text(
+        stringResource(R.string.ob_pm_title),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        color = LocalAppTextColor.current
+    )
+    Text(
+        stringResource(R.string.ob_pm_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalAppTextColor.current.copy(alpha = 0.7f),
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
 }

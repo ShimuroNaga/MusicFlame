@@ -199,13 +199,13 @@ internal fun BoxScope.PlayerEqualizerLayers(
                 .padding(horizontal = 8.dp)
             if (equalizerStyle == com.music.musicflame.ui.components.EqualizerStyle.MIRRORED_WAVE) {
                 com.music.musicflame.ui.components.WaterWaveEqualizerCanvas(
-                    spectrum = mirroredEqualizerSpectrum!!,
+                    spectrum = requireNotNull(mirroredEqualizerSpectrum) { "mirroredEqualizerSpectrum es null" },
                     color = color,
                     modifier = bottomRowModifier
                 )
             } else {
                 com.music.musicflame.ui.components.BarsEqualizerCanvas(
-                    spectrum = mirroredEqualizerSpectrum!!,
+                    spectrum = requireNotNull(mirroredEqualizerSpectrum) { "mirroredEqualizerSpectrum es null" },
                     color = color,
                     modifier = bottomRowModifier
                 )

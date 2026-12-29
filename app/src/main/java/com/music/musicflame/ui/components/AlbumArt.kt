@@ -516,17 +516,7 @@ fun AlbumArt(
                 } else if (painterState is coil.compose.AsyncImagePainter.State.Error) {
                     // No hay carátula en ningún lado (ni la URI normal ni el archivo
                     // físico tenían una): mostramos el ícono de nota musical sobre el cuadro gris
-                    Box(
-                        modifier = Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Filled.MusicNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(size / 2),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    embeddedArtUriForSeccion2(size)
                 } else {
                     // Mientras carga (Loading): shimmer. El ícono de nota musical queda solo
                     // para Error/sin-carátula, así "cargando" y "no hay carátula" ya no se
@@ -540,22 +530,46 @@ fun AlbumArt(
                 }
             }
         } else {
-            Box(
-                modifier = Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.MusicNote,
-                    contentDescription = null,
-                    modifier = Modifier.size(size / 2),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            embeddedArtUriForSeccion1(size)
         }
 
         // Detalle de disco de vinilo: surcos finos + hoyo central, dibujados encima de la carátula.
         if (shape == AlbumArtShapeType.VINYL) {
             VinylOverlay(size)
         }
+    }
+}
+
+@Composable
+private fun embeddedArtUriForSeccion2(
+    size: Dp,
+) {
+    Box(
+        modifier = Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.MusicNote,
+            contentDescription = null,
+            modifier = Modifier.size(size / 2),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun embeddedArtUriForSeccion1(
+    size: Dp,
+) {
+    Box(
+        modifier = Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.MusicNote,
+            contentDescription = null,
+            modifier = Modifier.size(size / 2),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

@@ -226,26 +226,7 @@ fun RestoreReceiptDialog(
                 }
 
                 // Pantalla
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(screenColor)
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = type.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = screenText
-                    )
-                    Text(
-                        context.resources.getQuantityString(R.plurals.receipt_count, data.items.size, data.items.size),
-                        style = type.bodySmall,
-                        color = screenText.copy(alpha = 0.7f)
-                    )
-                }
-
+                RestoreReceiptDialogSeccion2(data)
                 // Ranura por donde sale el papel
                 Spacer(Modifier.height(16.dp))
                 Box(
@@ -260,68 +241,7 @@ fun RestoreReceiptDialog(
             }
 
             // --- Papel: sale desde la ranura y se desliza hacia abajo ---
-            Box(
-                modifier = Modifier
-                    .offset(y = (-16).dp)
-                    .fillMaxWidth(0.82f)
-                    .clipToBounds()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer { translationY = feed.value * size.height }
-                        .clip(paperShape)
-                        .background(paperColor)
-                        .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = type.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = paperInk,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        stringResource(R.string.receipt_title),
-                        style = type.labelMedium,
-                        color = paperInk.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center
-                    )
-                    DashedDivider(paperInk.copy(alpha = 0.45f))
-                    data.items.forEach { item ->
-                        Text(
-                            item,
-                            style = type.bodyMedium,
-                            color = paperInk,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp)
-                        )
-                    }
-                    DashedDivider(paperInk.copy(alpha = 0.45f))
-                    if (data.account.isNotBlank()) {
-                        ReceiptRow(stringResource(R.string.receipt_account), data.account, paperInk)
-                    }
-                    ReceiptRow(stringResource(R.string.receipt_date), data.date, paperInk)
-                    DashedDivider(paperInk.copy(alpha = 0.45f))
-                    Text(
-                        context.resources.getQuantityString(R.plurals.receipt_enabled, data.items.size),
-                        style = type.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = paperInk,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.receipt_thanks),
-                        style = type.labelSmall,
-                        color = paperInk.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
+            RestoreReceiptDialogSeccion1(feed, data)
             FilledTonalButton(
                 onClick = onDismiss,
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
@@ -330,6 +250,115 @@ fun RestoreReceiptDialog(
             }
         }
     }
+}
+
+@Composable
+private fun RestoreReceiptDialogSeccion2(
+    data: RestoreReceiptData,
+) {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val screenColor = if (dark) cs.surfaceContainerLowest else cs.inverseSurface
+    val type = MaterialTheme.typography
+    val screenText = if (dark) cs.onSurface else cs.inverseOnSurface
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(screenColor)
+            .padding(16.dp)
+    ) {
+        Text(
+            stringResource(R.string.app_name),
+            style = type.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = screenText
+        )
+        Text(
+            context.resources.getQuantityString(R.plurals.receipt_count, data.items.size, data.items.size),
+            style = type.bodySmall,
+            color = screenText.copy(alpha = 0.7f)
+        )
+    }
+
+}
+
+@Composable
+private fun RestoreReceiptDialogSeccion1(
+    feed: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    data: RestoreReceiptData,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val paperShape = remember(density) { ReceiptEdgeShape(teeth = 24, depthPx = with(density) { 4.dp.toPx() }) }
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val paperColor = if (dark) cs.inverseSurface else cs.surfaceContainerLowest
+    val type = MaterialTheme.typography
+    val paperInk = if (dark) cs.inverseOnSurface else cs.onSurface
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .offset(y = (-16).dp)
+            .fillMaxWidth(0.82f)
+            .clipToBounds()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = feed.value * size.height }
+                .clip(paperShape)
+                .background(paperColor)
+                .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                stringResource(R.string.app_name),
+                style = type.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = paperInk,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(R.string.receipt_title),
+                style = type.labelMedium,
+                color = paperInk.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
+            DashedDivider(paperInk.copy(alpha = 0.45f))
+            data.items.forEach { item ->
+                Text(
+                    item,
+                    style = type.bodyMedium,
+                    color = paperInk,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp)
+                )
+            }
+            DashedDivider(paperInk.copy(alpha = 0.45f))
+            if (data.account.isNotBlank()) {
+                ReceiptRow(stringResource(R.string.receipt_account), data.account, paperInk)
+            }
+            ReceiptRow(stringResource(R.string.receipt_date), data.date, paperInk)
+            DashedDivider(paperInk.copy(alpha = 0.45f))
+            Text(
+                context.resources.getQuantityString(R.plurals.receipt_enabled, data.items.size),
+                style = type.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = paperInk,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.receipt_thanks),
+                style = type.labelSmall,
+                color = paperInk.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+
 }
 
 @Composable

@@ -348,7 +348,7 @@ class TogetherManager(
                 override fun onDataChange(s: DataSnapshot) { serverOffset = s.getValue(Long::class.java) ?: 0L }
                 override fun onCancelled(e: DatabaseError) {}
             }
-            db.getReference(".info/serverTimeOffset").addValueEventListener(offsetListener!!)
+            db.getReference(".info/serverTimeOffset").addValueEventListener(requireNotNull(offsetListener) { "offsetListener es null" })
         } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
             com.music.musicflame.data.AppLog.e(TAG, com.music.musicflame.data.LogText.of("e_firebase"), t)
         }

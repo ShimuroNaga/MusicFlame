@@ -377,13 +377,7 @@ private fun TogetherScreenContent(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(it, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                if (progress != null) {
-                                    Text(
-                                        "${(progress * 100).toInt()}%",
-                                        fontSize = 12.sp,
-                                        color = LocalContentColor.current.copy(alpha = 0.7f)
-                                    )
-                                }
+                                TogetherScreenContentSeccion3(manager)
                             }
                             if (progress != null) {
                                 LinearProgressIndicator(
@@ -420,26 +414,7 @@ private fun TogetherScreenContent(
                                     labelSize = 10.sp
                                 )
                                 Column(Modifier.weight(1f)) {
-                                    if (manager.isController) {
-                                        Text(stringResource(R.string.tgq_you_control), fontWeight = FontWeight.Bold)
-                                        Text(
-                                            stringResource(R.string.tgq_you_control_hint),
-                                            fontSize = 12.sp,
-                                            color = LocalContentColor.current.copy(alpha = 0.7f)
-                                        )
-                                        if (playingText != null) {
-                                            Spacer(Modifier.height(4.dp))
-                                            Text(playingText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    } else {
-                                        Text(stringResource(R.string.tg_now_playing), fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
-                                        Text(
-                                            playingText ?: if (manager.isOwner) stringResource(R.string.tgq_pick_a_song) else stringResource(R.string.tg_waiting_host),
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    TogetherScreenContentSeccion2(manager)
                                 }
                                 EqualizerBars(color = { accent.value }, active = playingText != null)
                             }
@@ -492,14 +467,7 @@ private fun TogetherScreenContent(
                     }
                 } else {
                     item {
-                        if (manager.isOwner && manager.queue.size > 1) {
-                            Text(
-                                stringResource(R.string.tgq_queue_hint_owner),
-                                fontSize = 11.sp,
-                                color = LocalContentColor.current.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(bottom = 6.dp)
-                            )
-                        }
+                        TogetherScreenContentSeccion1(manager)
                         QueueList(manager = manager, accent = accent)
                     }
                 }
@@ -642,6 +610,61 @@ private fun TogetherScreenContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TogetherScreenContentSeccion3(
+    manager: TogetherManager,
+) {
+    val progress = manager.transferProgress
+    if (progress != null) {
+        Text(
+            "${(progress * 100).toInt()}%",
+            fontSize = 12.sp,
+            color = LocalContentColor.current.copy(alpha = 0.7f)
+        )
+    }
+}
+
+@Composable
+private fun TogetherScreenContentSeccion2(
+    manager: TogetherManager,
+) {
+    val playingText = manager.nowPlayingText
+    if (manager.isController) {
+        Text(stringResource(R.string.tgq_you_control), fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.tgq_you_control_hint),
+            fontSize = 12.sp,
+            color = LocalContentColor.current.copy(alpha = 0.7f)
+        )
+        if (playingText != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(playingText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    } else {
+        Text(stringResource(R.string.tg_now_playing), fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+        Text(
+            playingText ?: if (manager.isOwner) stringResource(R.string.tgq_pick_a_song) else stringResource(R.string.tg_waiting_host),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun TogetherScreenContentSeccion1(
+    manager: TogetherManager,
+) {
+    if (manager.isOwner && manager.queue.size > 1) {
+        Text(
+            stringResource(R.string.tgq_queue_hint_owner),
+            fontSize = 11.sp,
+            color = LocalContentColor.current.copy(alpha = 0.7f),
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
     }
 }
 

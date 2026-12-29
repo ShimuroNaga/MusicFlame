@@ -157,6 +157,24 @@ internal fun LazyListScope.settingsPaymentsSection(
     paymentsSectionLocked: Boolean,
     unlockedIds: Set<String>
 ) {
+    settingsPaymentsSectionParte1(style, context, licenseRepo, restoreEmailState, purchasedState, isRestoringState, errorMessageState, paymentsScope, paymentsSectionLocked, unlockedIds)
+    settingsPaymentsSectionParte2(style, context, licenseRepo, restoreEmailState, purchasedState, isRestoringState, errorMessageState, paymentsScope, paymentsSectionLocked, unlockedIds)
+    settingsPaymentsSectionParte3(style, context, licenseRepo, restoreEmailState, purchasedState, isRestoringState, errorMessageState, paymentsScope, paymentsSectionLocked, unlockedIds)
+    settingsPaymentsSectionParte4(style, context, licenseRepo, restoreEmailState, purchasedState, isRestoringState, errorMessageState, paymentsScope, paymentsSectionLocked, unlockedIds)
+}
+
+private fun LazyListScope.settingsPaymentsSectionParte1(
+    style: SettingsStyle,
+    context: Context,
+    licenseRepo: LicenseRepository,
+    restoreEmailState: MutableState<String>,
+    purchasedState: MutableState<List<com.music.musicflame.data.KofiProduct>>,
+    isRestoringState: MutableState<Boolean>,
+    errorMessageState: MutableState<String?>,
+    paymentsScope: kotlinx.coroutines.CoroutineScope,
+    paymentsSectionLocked: Boolean,
+    unlockedIds: Set<String>
+) {
     var restoreEmail by restoreEmailState
     var purchased by purchasedState
     var isRestoring by isRestoringState
@@ -233,6 +251,25 @@ internal fun LazyListScope.settingsPaymentsSection(
     }
 
     // --- "COMPRAR TODO" (producto TODO de la tienda de Ko-fi) ---
+}
+
+private fun LazyListScope.settingsPaymentsSectionParte2(
+    style: SettingsStyle,
+    context: Context,
+    licenseRepo: LicenseRepository,
+    restoreEmailState: MutableState<String>,
+    purchasedState: MutableState<List<com.music.musicflame.data.KofiProduct>>,
+    isRestoringState: MutableState<Boolean>,
+    errorMessageState: MutableState<String?>,
+    paymentsScope: kotlinx.coroutines.CoroutineScope,
+    paymentsSectionLocked: Boolean,
+    unlockedIds: Set<String>
+) {
+    var restoreEmail by restoreEmailState
+    var purchased by purchasedState
+    var isRestoring by isRestoringState
+    var errorMessage by errorMessageState
+
     item {
         Card(
             modifier = Modifier
@@ -299,6 +336,25 @@ internal fun LazyListScope.settingsPaymentsSection(
     }
 
     // --- TABLA DEL CATÁLOGO: estado real por producto + botón de compra ---
+}
+
+private fun LazyListScope.settingsPaymentsSectionParte3(
+    style: SettingsStyle,
+    context: Context,
+    licenseRepo: LicenseRepository,
+    restoreEmailState: MutableState<String>,
+    purchasedState: MutableState<List<com.music.musicflame.data.KofiProduct>>,
+    isRestoringState: MutableState<Boolean>,
+    errorMessageState: MutableState<String?>,
+    paymentsScope: kotlinx.coroutines.CoroutineScope,
+    paymentsSectionLocked: Boolean,
+    unlockedIds: Set<String>
+) {
+    var restoreEmail by restoreEmailState
+    var purchased by purchasedState
+    var isRestoring by isRestoringState
+    var errorMessage by errorMessageState
+
     item {
         Card(
             modifier = Modifier
@@ -395,6 +451,25 @@ internal fun LazyListScope.settingsPaymentsSection(
     }
 
     // --- TUS COMPRAS + RESTAURAR ---
+}
+
+private fun LazyListScope.settingsPaymentsSectionParte4(
+    style: SettingsStyle,
+    context: Context,
+    licenseRepo: LicenseRepository,
+    restoreEmailState: MutableState<String>,
+    purchasedState: MutableState<List<com.music.musicflame.data.KofiProduct>>,
+    isRestoringState: MutableState<Boolean>,
+    errorMessageState: MutableState<String?>,
+    paymentsScope: kotlinx.coroutines.CoroutineScope,
+    paymentsSectionLocked: Boolean,
+    unlockedIds: Set<String>
+) {
+    var restoreEmail by restoreEmailState
+    var purchased by purchasedState
+    var isRestoring by isRestoringState
+    var errorMessage by errorMessageState
+
     item {
         var receipt by remember { mutableStateOf<com.music.musicflame.ui.components.RestoreReceiptData?>(null) }
         receipt?.let { data ->
@@ -416,13 +491,7 @@ internal fun LazyListScope.settingsPaymentsSection(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
-                Text(
-                    stringResource(R.string.kofi_purchases_sub),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                )
-
+                settingsPaymentsSectionParte4Seccion2()
                 if (purchased.isEmpty()) {
                     if (isRestoring) {
                         // Restaurando compras (red): filas en carga en vez de "ninguna todavía".
@@ -519,13 +588,7 @@ internal fun LazyListScope.settingsPaymentsSection(
                         else stringResource(R.string.kofi_picked_account, restoreEmail)
                     )
                 }
-                Text(
-                    stringResource(R.string.kofi_email_hint),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-
+                settingsPaymentsSectionParte4Seccion1()
                 Spacer(Modifier.height(12.dp))
 
                 com.music.musicflame.ui.components.SlideStripeButton(
@@ -578,4 +641,28 @@ internal fun LazyListScope.settingsPaymentsSection(
             }
         }
     }
+}
+
+@Composable
+private fun settingsPaymentsSectionParte4Seccion2(
+) {
+    Text(
+        stringResource(R.string.kofi_purchases_sub),
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+    )
+
+}
+
+@Composable
+private fun settingsPaymentsSectionParte4Seccion1(
+) {
+    Text(
+        stringResource(R.string.kofi_email_hint),
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+
 }

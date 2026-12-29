@@ -1,5 +1,7 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.music.musicflame.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
@@ -99,36 +101,7 @@ fun ArtistDetailScreen(
                 .padding(padding)
         ) {
             // --- Avatar + info del artista ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AlbumArt(
-                    albumArtUri = artist.albumArtUri,
-                    size = 96.dp,
-                    cornerRadius = 48.dp,
-                    shape = AlbumArtShapeType.CIRCLE,
-                    filePath = artist.albumArtSourcePath,
-                    isCustomCover = artist.albumArtIsCustom
-                )
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        artist.name,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = LocalAppTextColor.current
-                    )
-                    Text(
-                        stringResource(R.string.d_albums_songs, artist.albumCount, artist.songCount),
-                        color = LocalAppTextColor.current.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
+            ArtistDetailScreenSeccion1(artist)
             // --- Fila de acciones: Reproducir / Mezclar / Ordenar / Seleccionar ---
             Row(
                 modifier = Modifier
@@ -167,60 +140,7 @@ fun ArtistDetailScreen(
                     radius = buttonRadius
                 )
 
-                Box {
-                    AnimatedActionButton(
-                        icon = Icons.Filled.Sort,
-                        enabled = displaySongs.isNotEmpty(),
-                        onClick = { showSortMenu.value = true },
-                        hasBackgroundImage = hasBackgroundImage,
-                        radius = buttonRadius
-                    )
-                    DropdownMenu(
-                        expanded = showSortMenu.value,
-                        onDismissRequest = { showSortMenu.value = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.A_Z,
-                                        onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("A - Z")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.Z_A,
-                                        onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Z - A")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.DATE_CREATED,
-                                        onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.d_recently_added))
-                                }
-                            },
-                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                        )
-                    }
-                }
-
+                ArtistDetailScreenSeccion2(displaySongs, showSortMenu, hasBackgroundImage, buttonRadius, sortType)
                 AnimatedActionButton(
                     icon = Icons.Filled.Checklist,
                     enabled = displaySongs.isNotEmpty(),
@@ -254,4 +174,104 @@ fun ArtistDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ArtistDetailScreenSeccion2(
+    displaySongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    hasBackgroundImage: Boolean,
+    buttonRadius: androidx.compose.ui.unit.Dp,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    Box {
+        AnimatedActionButton(
+            icon = Icons.Filled.Sort,
+            enabled = displaySongs.isNotEmpty(),
+            onClick = { showSortMenu.value = true },
+            hasBackgroundImage = hasBackgroundImage,
+            radius = buttonRadius
+        )
+        DropdownMenu(
+            expanded = showSortMenu.value,
+            onDismissRequest = { showSortMenu.value = false }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.A_Z,
+                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("A - Z")
+                    }
+                },
+                onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.Z_A,
+                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Z - A")
+                    }
+                },
+                onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.DATE_CREATED,
+                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.d_recently_added))
+                    }
+                },
+                onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun ArtistDetailScreenSeccion1(
+    artist: Artist,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AlbumArt(
+            albumArtUri = artist.albumArtUri,
+            size = 96.dp,
+            cornerRadius = 48.dp,
+            shape = AlbumArtShapeType.CIRCLE,
+            filePath = artist.albumArtSourcePath,
+            isCustomCover = artist.albumArtIsCustom
+        )
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(
+                artist.name,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                color = LocalAppTextColor.current
+            )
+            Text(
+                stringResource(R.string.d_albums_songs, artist.albumCount, artist.songCount),
+                color = LocalAppTextColor.current.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+
 }

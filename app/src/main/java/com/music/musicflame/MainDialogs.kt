@@ -38,7 +38,7 @@ internal fun MainState.MainDialogs() {
             )
         }
 
-        if (showAddToPlaylist && songToAddToPlaylist != null) AddToPlaylistDialog(song = songToAddToPlaylist!!, onDismiss = { showAddToPlaylist = false; songToAddToPlaylist = null })
+        if (showAddToPlaylist && songToAddToPlaylist != null) AddToPlaylistDialog(song = requireNotNull(songToAddToPlaylist) { "songToAddToPlaylist es null" }, onDismiss = { showAddToPlaylist = false; songToAddToPlaylist = null })
 
         if (showMultiPlaylistDialog) {
             val playlists = playlistRepo.getPlaylists()

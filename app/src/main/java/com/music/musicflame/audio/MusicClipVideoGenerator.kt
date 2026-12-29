@@ -219,7 +219,7 @@ object MusicClipVideoGenerator {
             if (!sawInputEos) {
                 val inputIndex = encoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                 if (inputIndex >= 0) {
-                    val inputBuffer = encoder.getInputBuffer(inputIndex)!!
+                    val inputBuffer = requireNotNull(encoder.getInputBuffer(inputIndex)) { "encoder.getInputBuffer es null" }
                     val chunkSize = min(inputBuffer.capacity(), totalBytes - byteOffset)
                     if (chunkSize <= 0) {
                         encoder.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -351,7 +351,7 @@ object MusicClipVideoGenerator {
         bufferInfo: MediaCodec.BufferInfo,
         overridePtsUs: Long? = null
     ): EncodedSample {
-        val outBuffer = encoder.getOutputBuffer(outputIndex)!!
+        val outBuffer = requireNotNull(encoder.getOutputBuffer(outputIndex)) { "encoder.getOutputBuffer es null" }
         outBuffer.position(bufferInfo.offset)
         outBuffer.limit(bufferInfo.offset + bufferInfo.size)
         val copy = ByteBuffer.allocate(bufferInfo.size)

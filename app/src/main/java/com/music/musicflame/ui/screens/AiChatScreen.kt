@@ -1,5 +1,10 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
 import com.music.musicflame.ui.icons.Icon
 import android.app.Activity
 import android.content.ClipData
@@ -108,6 +113,18 @@ private class PendingPlaylist(val name: String, val songs: List<Song>)
 /** Pregunta de /quiz esperando respuesta (las opciones ya vienen barajadas). */
 private class PendingQuiz(val options: List<String>, val correct: Int, val why: String)
 
+/** Estado de AiChatScreen: sobrevive a cambios de configuración. */
+private class AiChatViewModel : ViewModel() {
+    var termsDismissed by mutableStateOf(false)
+    var showTermsAgain by mutableStateOf(false)
+    var input by mutableStateOf("")
+    var slashOpen by mutableStateOf(false)
+    var pickerFor by mutableStateOf<AiCommand?>(null)
+    var pendingPlaylist by mutableStateOf<PendingPlaylist?>(null)
+    var pendingQuiz by mutableStateOf<PendingQuiz?>(null)
+    var stats by mutableStateOf<Map<Long, SongStat>>(emptyMap())
+}
+
 /**
  * Pantalla de chat con la IA (6ª pestaña), según el boceto:
  *   tarjeta superior (orbe + nombre + frase)  →  burbujas (IA a la izquierda, tú a la derecha)  →
@@ -131,6 +148,7 @@ fun AiChatScreen(
     onPlaylistsChanged: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val vm = viewModel { AiChatViewModel() }
     val context = LocalContext.current
     val settings = remember { AiChatSettings(context).also { it.purgeLegacyBackground() } }
     val scope = rememberCoroutineScope()
@@ -146,8 +164,8 @@ fun AiChatScreen(
     var onlineTermsAccepted by remember { mutableStateOf(settings.isOnlineTermsAccepted()) }
     // Cada modo exige SU aviso: el offline (modelo local) o el online (los mensajes salen hacia Groq).
     val activeTermsAccepted = if (onlineMode) onlineTermsAccepted else termsAccepted
-    var termsDismissed by remember { mutableStateOf(false) }   // "Ahora no": no insistir hasta reabrir la app
-    var showTermsAgain by remember { mutableStateOf(false) }
+    var termsDismissed by vm::termsDismissed   // "Ahora no": no insistir hasta reabrir la app
+    var showTermsAgain by vm::showTermsAgain
     DisposableEffect(settings) {
         val listener = com.music.musicflame.data.SettingsStore.OnChangeListener { key ->
             if (key in AiChatSettings.OBSERVED_KEYS) {
@@ -162,14 +180,14 @@ fun AiChatScreen(
     }
 
     val messages = remember { mutableStateListOf<AiMessage>().apply { addAll(settings.loadHistory()) } }
-    var input by remember { mutableStateOf("") }
+    var input by vm::input
     var isThinking by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     // --- Comandos "/": menú, selector de canciones y acciones que esperan una respuesta del usuario ---
-    var slashOpen by remember { mutableStateOf(false) }
-    var pickerFor by remember { mutableStateOf<AiCommand?>(null) }
-    var pendingPlaylist by remember { mutableStateOf<PendingPlaylist?>(null) }
-    var pendingQuiz by remember { mutableStateOf<PendingQuiz?>(null) }
+    var slashOpen by vm::slashOpen
+    var pickerFor by vm::pickerFor
+    var pendingPlaylist by vm::pendingPlaylist
+    var pendingQuiz by vm::pendingQuiz
 
     // --- Teclado ---
     // La app es edge-to-edge (targetSdk 36) y el chat ya se acomoda con imePadding(). Con el modo por defecto
@@ -184,7 +202,7 @@ fun AiChatScreen(
     }
 
     // --- Estadísticas de escuchas para las tarjetas (se leen en IO, nunca en el hilo principal) ---
-    var stats by remember { mutableStateOf<Map<Long, SongStat>>(emptyMap()) }
+    var stats by vm::stats
     // --- Modelo: se carga al entrar a la pestaña y se LIBERA tras 90 s fuera de ella ---
     // (el modelo ocupa >1.6 GB de RAM; dejarlo cargado mientras suena música ralentizaba toda la app).
     LaunchedEffect(isActive, onlineMode) {
@@ -681,21 +699,7 @@ fun AiChatScreen(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             // Botón "/": abre/cierra el menú de comandos (visible también sin IA online; ahí avisa que la requiere).
-                            Box(
-                                modifier = Modifier.size(52.dp).clip(CircleShape)
-                                    .background(if (showPanel) scheme.primary else pillColor)
-                                    .border(1.dp, if (showPanel) scheme.primary else scheme.outline.copy(alpha = 0.45f), CircleShape)
-                                    .clickable {
-                                        if (showPanel) { slashOpen = false; if (input.startsWith("/")) input = "" }
-                                        else slashOpen = true
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "/", fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                                    color = if (showPanel) scheme.onPrimary else scheme.primary.copy(alpha = if (onlineMode) 1f else 0.55f)
-                                )
-                            }
+                            AiChatScreenSeccion1(onlineMode, onlineTermsAccepted, termsAccepted, vm, hasBackgroundImage)
                             Spacer(Modifier.width(8.dp))
                             Surface(
                                 modifier = Modifier.weight(1f),
@@ -748,6 +752,37 @@ fun AiChatScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AiChatScreenSeccion1(
+    onlineMode: Boolean,
+    onlineTermsAccepted: Boolean,
+    termsAccepted: Boolean,
+    vm: AiChatViewModel,
+    hasBackgroundImage: Boolean,
+) {
+    val activeTermsAccepted = if (onlineMode) onlineTermsAccepted else termsAccepted
+    var slashOpen by vm::slashOpen
+    var input by vm::input
+    val showPanel = activeTermsAccepted && ((slashOpen && input.isEmpty()) || (input.startsWith("/") && !input.any { it.isWhitespace() }))
+    val scheme = MaterialTheme.colorScheme
+    val pillColor = scheme.surfaceContainerHigh.copy(alpha = if (hasBackgroundImage) 0.90f else 0.97f)
+    Box(
+        modifier = Modifier.size(52.dp).clip(CircleShape)
+            .background(if (showPanel) scheme.primary else pillColor)
+            .border(1.dp, if (showPanel) scheme.primary else scheme.outline.copy(alpha = 0.45f), CircleShape)
+            .clickable {
+                if (showPanel) { slashOpen = false; if (input.startsWith("/")) input = "" }
+                else slashOpen = true
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            "/", fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            color = if (showPanel) scheme.onPrimary else scheme.primary.copy(alpha = if (onlineMode) 1f else 0.55f)
+        )
     }
 }
 

@@ -151,7 +151,8 @@ internal fun LazyListScope.settingsLyricsSection(
     item {
         val settingsRepo = remember { com.music.musicflame.data.SettingsRepository(context) }
         var speed by remember { mutableStateOf(settingsRepo.getLyricsSpeed()) }
-        var animType by remember { mutableStateOf(settingsRepo.getLyricsAnimationType()) }
+        val animTypeState = remember { mutableStateOf<String>(settingsRepo.getLyricsAnimationType()) }
+        var animType by animTypeState
         var lyricsInWidget by remember { mutableStateOf(settingsRepo.isLyricsInWidgetEnabled()) }
         var fullLyricsSquareWidget by remember { mutableStateOf(settingsRepo.isFullLyricsSquareWidgetEnabled()) }
 
@@ -205,24 +206,7 @@ internal fun LazyListScope.settingsLyricsSection(
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Deslizar", "Desvanecer", "Rebote").forEach { opt ->
-                        val selected = animType == opt
-                        androidx.compose.material3.FilterChip(
-                            selected = selected,
-                            onClick = {
-                                animType = opt
-                                settingsRepo.saveLyricsAnimationType(opt)
-                            },
-                            label = { Text(settingsOptionLabel(opt), fontSize = 12.sp) },
-                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.tertiaryContainer
-                            )
-                        )
-                    }
-                }
-
+                settingsLyricsSectionSeccion2(animTypeState, context)
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.2f))
                 Spacer(Modifier.height(16.dp))
@@ -293,31 +277,71 @@ internal fun LazyListScope.settingsLyricsSection(
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    stringResource(R.string.settings_para_ver_la_letra_abre_el_reproduc),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.settings_nota_la_letra_encontrada_mediante),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.settings_obtener_letra_sincronizada_lrc_man),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                    modifier = Modifier.clickable {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://lrclib.net"))
-                        context.startActivity(intent)
-                    }
-                )
+                LyricsWidgetNotes()
+                settingsLyricsSectionSeccion1(context)
             }
         }
     }
+}
+
+@Composable
+private fun settingsLyricsSectionSeccion2(
+    animTypeState: androidx.compose.runtime.MutableState<String>,
+    context: Context,
+) {
+    var animType by animTypeState
+    val settingsRepo = remember { com.music.musicflame.data.SettingsRepository(context) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Deslizar", "Desvanecer", "Rebote").forEach { opt ->
+            val selected = animType == opt
+            androidx.compose.material3.FilterChip(
+                selected = selected,
+                onClick = {
+                    animType = opt
+                    settingsRepo.saveLyricsAnimationType(opt)
+                },
+                label = { Text(settingsOptionLabel(opt), fontSize = 12.sp) },
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.tertiaryContainer
+                )
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun settingsLyricsSectionSeccion1(
+    context: Context,
+) {
+    Text(
+        stringResource(R.string.settings_obtener_letra_sincronizada_lrc_man),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+        modifier = Modifier.clickable {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://lrclib.net"))
+            context.startActivity(intent)
+        }
+    )
+}
+
+
+@Composable
+private fun LyricsWidgetNotes() {
+    Spacer(Modifier.height(16.dp))
+    Text(
+        stringResource(R.string.settings_para_ver_la_letra_abre_el_reproduc),
+        fontSize = 11.sp,
+        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        stringResource(R.string.settings_nota_la_letra_encontrada_mediante),
+        fontSize = 11.sp,
+        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+    )
+    Spacer(Modifier.height(4.dp))
 }

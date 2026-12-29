@@ -257,13 +257,7 @@ internal fun TogetherChatPanel(
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
         ) {
             if (manager.iAmChatMuted) {
-                Text(
-                    stringResource(R.string.tgc_you_muted),
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
-                    color = cs.error,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
-                )
+                TogetherChatPanelSeccion2()
             } else {
                 fun send() { if (manager.sendChat(draft, replyingTo)) { draft = ""; replyingTo = null } }
                 val canSend = draft.isNotBlank() && manager.status == TogetherManager.Status.CONNECTED
@@ -319,17 +313,38 @@ internal fun TogetherChatPanel(
                         )
                     }
                 }
-                if (draft.length >= CHAT_INPUT_MAX - 60) {
-                    Text(
-                        "${draft.length}/$CHAT_INPUT_MAX",
-                        fontSize = 11.sp,
-                        color = if (draft.length >= CHAT_INPUT_MAX) cs.error else cs.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth().padding(end = 22.dp, bottom = 6.dp)
-                    )
-                }
+                TogetherChatPanelSeccion1(draft)
             }
         }
+    }
+}
+
+@Composable
+private fun TogetherChatPanelSeccion2(
+) {
+    val cs = MaterialTheme.colorScheme
+    Text(
+        stringResource(R.string.tgc_you_muted),
+        fontSize = 12.sp,
+        textAlign = TextAlign.Center,
+        color = cs.error,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
+    )
+}
+
+@Composable
+private fun TogetherChatPanelSeccion1(
+    draft: String,
+) {
+    val cs = MaterialTheme.colorScheme
+    if (draft.length >= CHAT_INPUT_MAX - 60) {
+        Text(
+            "${draft.length}/$CHAT_INPUT_MAX",
+            fontSize = 11.sp,
+            color = if (draft.length >= CHAT_INPUT_MAX) cs.error else cs.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth().padding(end = 22.dp, bottom = 6.dp)
+        )
     }
 }
 
@@ -471,7 +486,8 @@ private fun ChatBubbleRow(
     onCopy: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuOpenState = remember { mutableStateOf<Boolean>(false) }
+    var menuOpen by menuOpenState
     // La esquina "de la cola" (junto al icono) es chica solo en el primer mensaje de cada grupo.
     val tail = if (showHeader) 4.dp else 18.dp
     val shape = RoundedCornerShape(
@@ -576,26 +592,10 @@ private fun ChatBubbleRow(
                     // Con cita, la cita ocupa todo el ancho de la burbuja.
                     .then(if (replyMsgId != null) Modifier.width(IntrinsicSize.Max) else Modifier)
             ) {
-                if (!mine && showHeader) {
-                    Text(
-                        msg.name,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = NameColors[(msg.uid.hashCode() and 0x7fffffff) % NameColors.size],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                ChatBubbleRowSeccion1(mine, showHeader, msg)
                 if (replyMsgId != null) {
                     val quotedMine = msg.replyUid == manager.currentUid
-                    ReplyQuote(
-                        name = if (quotedMine) stringResource(R.string.tgc_you) else (msg.replyName ?: ""),
-                        text = msg.replyText ?: "",
-                        barColor = if (mine) textColor.copy(alpha = 0.85f)
-                        else NameColors[((msg.replyUid ?: "").hashCode() and 0x7fffffff) % NameColors.size],
-                        textColor = textColor,
-                        onClick = { onJumpTo(replyMsgId) }
-                    )
+                    ChatBubbleRowSeccion3(msg, manager, mine, accent, onJumpTo)
                 }
                 Text(msg.text, fontSize = 15.sp, color = textColor)
                 Text(
@@ -606,42 +606,107 @@ private fun ChatBubbleRow(
                 )
             }
 
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                if (canReply) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tgc_reply)) },
-                        onClick = { menuOpen = false; onReply() }
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tgc_copy)) },
-                    onClick = { menuOpen = false; onCopy() }
-                )
-                if (manager.canDeleteChat(msg)) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tgc_delete)) },
-                        onClick = { menuOpen = false; manager.deleteChat(msg) }
-                    )
-                }
-                if (manager.canModerateChat(msg)) {
-                    val muted = manager.isChatMuted(msg.uid)
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (muted) R.string.tgc_unmute else R.string.tgc_mute)) },
-                        onClick = { menuOpen = false; manager.setChatMuted(msg, !muted) }
-                    )
-                }
-            }
+            ChatBubbleRowSeccion4(menuOpenState, canReply, onReply, onCopy, manager, msg)
         }
 
-        if (mine) {
-            Spacer(Modifier.size(8.dp))
-            if (showHeader) {
-                MemberAvatar(accent = accent, name = msg.name, online = true, avatar = avatar, avatarSize = 34.dp, uid = msg.uid)
-            } else {
-                Spacer(Modifier.size(34.dp))
-            }
+        ChatBubbleRowSeccion2(mine, showHeader, accent, msg, manager)
+    }
+    }
+}
+
+@Composable
+private fun ChatBubbleRowSeccion4(
+    menuOpenState: androidx.compose.runtime.MutableState<Boolean>,
+    canReply: Boolean,
+    onReply: () -> Unit,
+    onCopy: () -> Unit,
+    manager: TogetherManager,
+    msg: TogetherManager.ChatMessage,
+) {
+    var menuOpen by menuOpenState
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        if (canReply) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tgc_reply)) },
+                onClick = { menuOpen = false; onReply() }
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.tgc_copy)) },
+            onClick = { menuOpen = false; onCopy() }
+        )
+        if (manager.canDeleteChat(msg)) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tgc_delete)) },
+                onClick = { menuOpen = false; manager.deleteChat(msg) }
+            )
+        }
+        if (manager.canModerateChat(msg)) {
+            val muted = manager.isChatMuted(msg.uid)
+            DropdownMenuItem(
+                text = { Text(stringResource(if (muted) R.string.tgc_unmute else R.string.tgc_mute)) },
+                onClick = { menuOpen = false; manager.setChatMuted(msg, !muted) }
+            )
         }
     }
+}
+
+@Composable
+private fun ChatBubbleRowSeccion3(
+    msg: TogetherManager.ChatMessage,
+    manager: TogetherManager,
+    mine: Boolean,
+    accent: State<Color>,
+    onJumpTo: (String) -> Unit,
+) {
+    val quotedMine = msg.replyUid == manager.currentUid
+    val cs = MaterialTheme.colorScheme
+    val textColor = if (mine) onAccent(accent.value) else cs.onSurface
+    val replyMsgId = msg.replyId
+    ReplyQuote(
+        name = if (quotedMine) stringResource(R.string.tgc_you) else (msg.replyName ?: ""),
+        text = msg.replyText ?: "",
+        barColor = if (mine) textColor.copy(alpha = 0.85f)
+        else NameColors[((msg.replyUid ?: "").hashCode() and 0x7fffffff) % NameColors.size],
+        textColor = textColor,
+        onClick = { replyMsgId?.let(onJumpTo) }
+    )
+}
+
+@Composable
+private fun ChatBubbleRowSeccion2(
+    mine: Boolean,
+    showHeader: Boolean,
+    accent: State<Color>,
+    msg: TogetherManager.ChatMessage,
+    manager: TogetherManager,
+) {
+    val avatar = manager.chatAvatars[msg.uid]
+    if (mine) {
+        Spacer(Modifier.size(8.dp))
+        if (showHeader) {
+            MemberAvatar(accent = accent, name = msg.name, online = true, avatar = avatar, avatarSize = 34.dp, uid = msg.uid)
+        } else {
+            Spacer(Modifier.size(34.dp))
+        }
+    }
+}
+
+@Composable
+private fun ChatBubbleRowSeccion1(
+    mine: Boolean,
+    showHeader: Boolean,
+    msg: TogetherManager.ChatMessage,
+) {
+    if (!mine && showHeader) {
+        Text(
+            msg.name,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = NameColors[(msg.uid.hashCode() and 0x7fffffff) % NameColors.size],
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

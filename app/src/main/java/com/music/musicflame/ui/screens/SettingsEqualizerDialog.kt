@@ -183,6 +183,21 @@ internal fun SettingsEqualizerDialog(
     virtualizer: MutableState<Float>,
     eqVolume: MutableState<Float>
 ) {
+    SettingsEqualizerDialogBloque1(showEqualizerDialog, eqPresetSelected, slidersValues, bassBoost, virtualizer, eqVolume, sharedPrefs, settingsRepo, context)
+}
+
+@Composable
+private fun SettingsEqualizerDialogBloque1(
+    showEqualizerDialog: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    slidersValues: List<MutableState<Float>>,
+    bassBoost: MutableState<Float>,
+    virtualizer: MutableState<Float>,
+    eqVolume: MutableState<Float>,
+    sharedPrefs: com.music.musicflame.data.SettingsStore,
+    settingsRepo: SettingsRepository,
+    context: Context,
+) {
     if (showEqualizerDialog.value) {
         val tempPreset = remember { mutableStateOf(eqPresetSelected.value) }
         val viewKHz = remember { mutableStateOf(false) }
@@ -285,7 +300,7 @@ internal fun SettingsEqualizerDialog(
                                         modifier = Modifier.clickable {
                                             tempPreset.value = preset
                                             if (presetConfigs.containsKey(preset)) {
-                                                val config = presetConfigs[preset]!!
+                                                val config = requireNotNull(presetConfigs[preset]) { "presetConfigs es null" }
                                                 for (i in 0 until 5) tempSliders[i].value = config[i]
                                                 if (preset == "Flat") { tempBass.value = 0f; tempVirtualizer.value = 0f; tempLoudness.value = 0f; tempReverb.value = 0 }
                                                 if (preset == "Refuerzo de graves") tempBass.value = 100f

@@ -110,7 +110,7 @@ internal class PlayerMoments(
         }
         val shuffled = candidates.shuffled()
         val clips = shuffled.associate { s ->
-            val m = all[s.path]!!.random()
+            val m = requireNotNull(all[s.path]) { "all es null" }.random()
             s.id to (m.startMs to m.endMs)
         }
         onSongListChange(shuffled)

@@ -95,7 +95,7 @@ object AnomalyScanner {
                             cached.artist == song.artist
 
                         results[index] = if (unchanged) {
-                            cached!!
+                            requireNotNull(cached) { "cached es null" }
                         } else {
                             AnomalyRecord(
                                 songId = song.id,

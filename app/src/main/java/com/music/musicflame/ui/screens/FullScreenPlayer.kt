@@ -286,13 +286,7 @@ fun FullScreenPlayer(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        PlayerHeader(
-                            adaptiveContentColor = adaptiveContentColor,
-                            onCollapse = onCollapse,
-                            showLyricsState = showLyricsState,
-                            showQueueScreenState = showQueueScreenState
-                        )
-
+                        FullScreenPlayerSeccion1(onCollapse, showLyricsState, showQueueScreenState)
                         Spacer(modifier = Modifier.height(24.dp))
 
                         PlayerCoverPager(
@@ -315,7 +309,6 @@ fun FullScreenPlayer(
                             displaySettings = displaySettings,
                             isDraggingState = isDraggingState
                         )
-
                         PlayerActionRow(
                             playerManager = playerManager,
                             highlightsActive = highlightsActive,
@@ -328,7 +321,6 @@ fun FullScreenPlayer(
                             onSongListChange = onSongListChange,
                             showEqChooserState = showEqChooserState
                         )
-
                         Spacer(modifier = Modifier.height(24.dp))
 
                         PlayerTransportRow(
@@ -399,11 +391,25 @@ fun FullScreenPlayer(
                 lyricsState = lyricsState,
                 showYoutubeVerifyState = showYoutubeVerifyState
             )
-
-
             // Mascota "mascot_relax" quitada de FullScreenPlayer a pedido: ya no se
             // dibuja acá (sigue existiendo el drawable/otros usos en otras pantallas,
             // como la card "Hogar de Shimuro" en SettingsScreen, esto no los toca).
         }
     }
+}
+
+@Composable
+private fun FullScreenPlayerSeccion1(
+    onCollapse: () -> Unit,
+    showLyricsState: androidx.compose.runtime.MutableState<Boolean>,
+    showQueueScreenState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    val adaptiveContentColor = LocalAppTextColor.current
+    PlayerHeader(
+        adaptiveContentColor = adaptiveContentColor,
+        onCollapse = onCollapse,
+        showLyricsState = showLyricsState,
+        showQueueScreenState = showQueueScreenState
+    )
+
 }

@@ -39,7 +39,7 @@ object Mp3Encoder {
             val durationUs =
                 if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
 
-            val decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+            val decoder = MediaCodec.createDecoderByType(requireNotNull(format.getString(MediaFormat.KEY_MIME)) { "format.getString es null" })
             codec = decoder
             decoder.configure(format, null, null, 0)
             decoder.start()
@@ -59,7 +59,7 @@ object Mp3Encoder {
                     if (!inputDone) {
                         val i = decoder.dequeueInputBuffer(TIMEOUT_US)
                         if (i >= 0) {
-                            val size = extractor.readSampleData(decoder.getInputBuffer(i)!!, 0)
+                            val size = extractor.readSampleData(requireNotNull(decoder.getInputBuffer(i)) { "decoder.getInputBuffer es null" }, 0)
                             if (size < 0) {
                                 decoder.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 inputDone = true
@@ -90,7 +90,7 @@ object Mp3Encoder {
                                 lame = nativeInit(rate, channels, kbps)
                                 check(lame != 0L) { "No se pudo iniciar el codificador MP3" }
                             }
-                            val bytes = decoder.getOutputBuffer(o)!!
+                            val bytes = requireNotNull(decoder.getOutputBuffer(o)) { "decoder.getOutputBuffer es null" }
                             bytes.position(info.offset)
                             bytes.limit(info.offset + info.size)
                             val shorts = bytes.order(ByteOrder.nativeOrder()).asShortBuffer()

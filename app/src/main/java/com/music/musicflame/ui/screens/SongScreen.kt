@@ -185,7 +185,8 @@ fun SongsScreen(
     // Listas INMUTABLES en un solo State: reemplazarlas es una sola escritura de snapshot (antes
     // clear()+addAll() sobre un SnapshotStateList con miles de canciones = miles de escrituras, una
     // invalidación intermedia con la lista vacía y parpadeo). LazyColumn lee una sola referencia.
-    var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
+    val songsState = remember { mutableStateOf<List<Song>>(emptyList()) }
+    var songs by songsState
     var displaySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
 
     val isRefreshing = remember { mutableStateOf(false) }
@@ -195,11 +196,16 @@ fun SongsScreen(
 
     // --- NUEVO: Filtros del buscador (Artista / Álbum / Año / Género) ---
     // Complementan la búsqueda por texto que ya existía; no la reemplazan.
-    var showFilterSheet by remember { mutableStateOf(false) }
-    var filterArtist by remember { mutableStateOf<String?>(null) }
-    var filterAlbum by remember { mutableStateOf<String?>(null) }
-    var filterYear by remember { mutableStateOf<Int?>(null) }
-    var filterGenre by remember { mutableStateOf<String?>(null) }
+    val showFilterSheetState = remember { mutableStateOf<Boolean>(false) }
+    var showFilterSheet by showFilterSheetState
+    val filterArtistState = remember { mutableStateOf<String?>(null) }
+    var filterArtist by filterArtistState
+    val filterAlbumState = remember { mutableStateOf<String?>(null) }
+    var filterAlbum by filterAlbumState
+    val filterYearState = remember { mutableStateOf<Int?>(null) }
+    var filterYear by filterYearState
+    val filterGenreState = remember { mutableStateOf<String?>(null) }
+    var filterGenre by filterGenreState
     val activeFilterCount = listOfNotNull(filterArtist, filterAlbum, filterYear, filterGenre).size
     val listState = rememberLazyListState()
 
@@ -387,27 +393,7 @@ fun SongsScreen(
                         hasBackgroundImage = hasBackgroundImage
                     )
                 } else if (displaySongs.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Filled.MusicNote,
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = normalTextColor.copy(alpha = 0.6f)
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = stringResource(R.string.sg_empty),
-                                color = normalTextColor,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 32.dp)
-                            )
-                        }
-                    }
+                    SongsScreenSeccion1()
                 }
                 LazyColumn(
                     state = listState,
@@ -536,13 +522,7 @@ fun SongsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    MFIconButton(
-                        icon = Icons.Filled.Checklist,
-                        contentDescription = stringResource(R.string.sg_select_songs),
-                        hasBackgroundImage = hasBackgroundImage,
-                        onClick = onToggleSelectionModeButton
-                    )
-
+                    SongsScreenSeccion3(hasBackgroundImage, onToggleSelectionModeButton)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         // --- NUEVO: botón de filtros, ARRIBA del de ordenar ---
                         Box {
@@ -573,17 +553,7 @@ fun SongsScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Box {
-                            MFIconButton(
-                                icon = Icons.Filled.Sort,
-                                contentDescription = stringResource(R.string.sg_sort),
-                                hasBackgroundImage = hasBackgroundImage,
-                                onClick = { showSortMenu.value = true }
-                            )
-                            DropdownMenu(expanded = showSortMenu.value, onDismissRequest = { showSortMenu.value = false }) {
-                                listOf(stringResource(R.string.sg_date_created) to SortType.DATE_CREATED, "A - Z" to SortType.A_Z, "Z - A" to SortType.Z_A).forEach { (label, type) -> DropdownMenuItem(text = { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = sortType.value == type, onClick = null); Spacer(Modifier.width(8.dp)); Text(label) } }, onClick = { sortType.value = type; showSortMenu.value = false }) }
-                            }
-                        }
+                        SongsScreenSeccion2(hasBackgroundImage, showSortMenu, sortType)
                     }
                 }
             }
@@ -595,63 +565,160 @@ fun SongsScreen(
                 val allYears = remember(songs, songsVersion.value) { songs.mapNotNull { it.year }.distinct().sortedDescending() }
                 val allGenres = remember(songs, songsVersion.value) { songs.mapNotNull { it.genre }.filter { it.isNotBlank() }.distinct().sorted() }
 
-                ModalBottomSheet(onDismissRequest = { showFilterSheet = false }) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 24.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(stringResource(R.string.sg_filters), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            if (activeFilterCount > 0) {
-                                TextButton(onClick = {
-                                    filterArtist = null; filterAlbum = null; filterYear = null; filterGenre = null
-                                }) { Text(stringResource(R.string.sg_clear)) }
-                            }
-                        }
+                SongsScreenSeccion5(showFilterSheetState, filterArtistState, filterAlbumState, filterYearState, filterGenreState, songsState, songsVersion)
+            }
+        }
+    }
+}
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        FilterCategorySection(
-                            title = stringResource(R.string.es_artist),
-                            options = allArtists,
-                            selected = filterArtist,
-                            onSelect = { filterArtist = if (filterArtist == it) null else it }
-                        )
-                        FilterCategorySection(
-                            title = stringResource(R.string.es_album),
-                            options = allAlbums,
-                            selected = filterAlbum,
-                            onSelect = { filterAlbum = if (filterAlbum == it) null else it }
-                        )
-                        FilterCategorySection(
-                            title = stringResource(R.string.sg_year),
-                            options = allYears.map { it.toString() },
-                            selected = filterYear?.toString(),
-                            onSelect = { picked -> filterYear = if (filterYear?.toString() == picked) null else picked.toIntOrNull() }
-                        )
-                        FilterCategorySection(
-                            title = stringResource(R.string.sg_genre),
-                            options = allGenres,
-                            selected = filterGenre,
-                            onSelect = { filterGenre = if (filterGenre == it) null else it }
-                        )
-
-                        if (allArtists.isEmpty() && allAlbums.isEmpty() && allYears.isEmpty() && allGenres.isEmpty()) {
-                            Text(
-                                stringResource(R.string.sg_no_filter_data),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SongsScreenSeccion5(
+    showFilterSheetState: androidx.compose.runtime.MutableState<Boolean>,
+    filterArtistState: androidx.compose.runtime.MutableState<String?>,
+    filterAlbumState: androidx.compose.runtime.MutableState<String?>,
+    filterYearState: androidx.compose.runtime.MutableState<Int?>,
+    filterGenreState: androidx.compose.runtime.MutableState<String?>,
+    songsState: androidx.compose.runtime.MutableState<List<Song>>,
+    songsVersion: androidx.compose.runtime.MutableState<Int>,
+) {
+    var showFilterSheet by showFilterSheetState
+    var filterArtist by filterArtistState
+    var filterAlbum by filterAlbumState
+    var filterYear by filterYearState
+    var filterGenre by filterGenreState
+    val activeFilterCount = listOfNotNull(filterArtist, filterAlbum, filterYear, filterGenre).size
+    var songs by songsState
+    val allArtists = remember(songs, songsVersion.value) { songs.map { it.artist }.filter { it.isNotBlank() }.distinct().sorted() }
+    val allAlbums = remember(songs, songsVersion.value) { songs.map { it.album }.filter { it.isNotBlank() }.distinct().sorted() }
+    val allYears = remember(songs, songsVersion.value) { songs.mapNotNull { it.year }.distinct().sortedDescending() }
+    val allGenres = remember(songs, songsVersion.value) { songs.mapNotNull { it.genre }.filter { it.isNotBlank() }.distinct().sorted() }
+    ModalBottomSheet(onDismissRequest = { showFilterSheet = false }) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.sg_filters), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (activeFilterCount > 0) {
+                    TextButton(onClick = {
+                        filterArtist = null; filterAlbum = null; filterYear = null; filterGenre = null
+                    }) { Text(stringResource(R.string.sg_clear)) }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            FilterCategorySection(
+                title = stringResource(R.string.es_artist),
+                options = allArtists,
+                selected = filterArtist,
+                onSelect = { filterArtist = if (filterArtist == it) null else it }
+            )
+            FilterCategorySection(
+                title = stringResource(R.string.es_album),
+                options = allAlbums,
+                selected = filterAlbum,
+                onSelect = { filterAlbum = if (filterAlbum == it) null else it }
+            )
+            FilterCategorySection(
+                title = stringResource(R.string.sg_year),
+                options = allYears.map { it.toString() },
+                selected = filterYear?.toString(),
+                onSelect = { picked -> filterYear = if (filterYear?.toString() == picked) null else picked.toIntOrNull() }
+            )
+            FilterCategorySection(
+                title = stringResource(R.string.sg_genre),
+                options = allGenres,
+                selected = filterGenre,
+                onSelect = { filterGenre = if (filterGenre == it) null else it }
+            )
+
+            SongsScreenSeccion4(songs, songsVersion)
+        }
+    }
+}
+
+@Composable
+private fun SongsScreenSeccion4(
+    songs: List<Song>,
+    songsVersion: androidx.compose.runtime.MutableState<Int>,
+) {
+    val allArtists = remember(songs, songsVersion.value) { songs.map { it.artist }.filter { it.isNotBlank() }.distinct().sorted() }
+    val allAlbums = remember(songs, songsVersion.value) { songs.map { it.album }.filter { it.isNotBlank() }.distinct().sorted() }
+    val allYears = remember(songs, songsVersion.value) { songs.mapNotNull { it.year }.distinct().sortedDescending() }
+    val allGenres = remember(songs, songsVersion.value) { songs.mapNotNull { it.genre }.filter { it.isNotBlank() }.distinct().sorted() }
+    if (allArtists.isEmpty() && allAlbums.isEmpty() && allYears.isEmpty() && allGenres.isEmpty()) {
+        Text(
+            stringResource(R.string.sg_no_filter_data),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 13.sp
+        )
+    }
+}
+
+@Composable
+private fun SongsScreenSeccion3(
+    hasBackgroundImage: Boolean,
+    onToggleSelectionModeButton: () -> Unit,
+) {
+    MFIconButton(
+        icon = Icons.Filled.Checklist,
+        contentDescription = stringResource(R.string.sg_select_songs),
+        hasBackgroundImage = hasBackgroundImage,
+        onClick = onToggleSelectionModeButton
+    )
+
+}
+
+@Composable
+private fun SongsScreenSeccion2(
+    hasBackgroundImage: Boolean,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    Box {
+        MFIconButton(
+            icon = Icons.Filled.Sort,
+            contentDescription = stringResource(R.string.sg_sort),
+            hasBackgroundImage = hasBackgroundImage,
+            onClick = { showSortMenu.value = true }
+        )
+        DropdownMenu(expanded = showSortMenu.value, onDismissRequest = { showSortMenu.value = false }) {
+            listOf(stringResource(R.string.sg_date_created) to SortType.DATE_CREATED, "A - Z" to SortType.A_Z, "Z - A" to SortType.Z_A).forEach { (label, type) -> DropdownMenuItem(text = { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = sortType.value == type, onClick = null); Spacer(Modifier.width(8.dp)); Text(label) } }, onClick = { sortType.value = type; showSortMenu.value = false }) }
+        }
+    }
+}
+
+@Composable
+private fun SongsScreenSeccion1(
+) {
+    val normalTextColor = LocalAppTextColor.current
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Filled.MusicNote,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = normalTextColor.copy(alpha = 0.6f)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.sg_empty),
+                color = normalTextColor,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
         }
     }
 }

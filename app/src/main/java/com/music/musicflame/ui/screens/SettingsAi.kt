@@ -53,6 +53,13 @@ import com.music.musicflame.voice.VoiceTts
  * (Adaptativo / Personalizado / Arcoíris lento) del chat. El chat se entera solo (ver AiChatScreen).
  */
 internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
+    settingsAiSectionParte1(style)
+    settingsAiSectionParte2(style)
+    settingsAiSectionParte3(style)
+    settingsAiSectionParte4(style)
+}
+
+private fun LazyListScope.settingsAiSectionParte1(style: SettingsStyle) {
 
     // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     item {
@@ -187,6 +194,11 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
         }
     }
 
+}
+
+private fun LazyListScope.settingsAiSectionParte2(style: SettingsStyle) {
+
+    // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     // ---------- Asistente de voz (Whisper + voz del sistema; se abre con botón power, tile o "Probar") ----------
     item {
         val context = LocalContext.current
@@ -197,7 +209,8 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
         var isAssistant by remember { mutableStateOf(false) }
         var voiceName by remember { mutableStateOf(voice.getCustomName().ifBlank { voice.defaultName() }) }
         var voiceMode by remember { mutableStateOf(voice.getMode()) }
-        var voicePrompt by remember { mutableStateOf(voice.getCustomPrompt()) }
+        val voicePromptState = remember { mutableStateOf<String>(voice.getCustomPrompt()) }
+        var voicePrompt by voicePromptState
         var ttsVoice by remember { mutableStateOf(voice.getTtsVoice()) }
         var ttsRate by remember { mutableStateOf(voice.getTtsRate()) }
         var ttsPitch by remember { mutableStateOf(voice.getTtsPitch()) }
@@ -283,13 +296,7 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
 
 
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = voicePrompt,
-                        onValueChange = { voicePrompt = it.take(VoiceSettings.MAX_PROMPT); voice.setCustomPrompt(voicePrompt) },
-                        modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
-                        label = { Text(stringResource(R.string.settings_voice_prompt_label)) },
-                        supportingText = { Text("${voicePrompt.length}/${VoiceSettings.MAX_PROMPT}") }
-                    )
+                    settingsAiSectionParte2Seccion3(voicePromptState, voice)
                     Text(stringResource(R.string.settings_voice_prompt_hint), fontSize = 12.sp, color = style.mediumEmphasis)
                     Spacer(Modifier.height(6.dp))
                     val examples = listOf(
@@ -384,31 +391,66 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
                         stringResource(if (isAssistant) R.string.settings_voice_power_status_on else R.string.settings_voice_power_status_off),
                         fontSize = 12.sp, color = if (isAssistant) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                     )
-                    OutlinedButton(onClick = {
-                        try {
-                            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
-                            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
-                        }
-                    }) { Text(stringResource(R.string.settings_voice_power_button)) }
-
+                    settingsAiSectionParte2Seccion1()
                     Spacer(Modifier.height(10.dp))
                     Text(stringResource(R.string.settings_voice_tile_title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = style.highEmphasis)
                     Text(stringResource(R.string.settings_voice_tile_body), fontSize = 12.sp, color = style.mediumEmphasis)
 
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = {
-                        if (!enabled) {
-                            Toast.makeText(context, context.getString(R.string.settings_voice_enable_first), Toast.LENGTH_SHORT).show()
-                        } else {
-                            context.startActivity(android.content.Intent(context, VoiceAssistantActivity::class.java))
-                        }
-                    }) { Text(stringResource(R.string.settings_voice_test), fontWeight = FontWeight.Bold) }
+                    settingsAiSectionParte2Seccion2(enabled)
                 }
             }
         }
     }
 
+}
+
+@Composable
+private fun settingsAiSectionParte2Seccion3(
+    voicePromptState: androidx.compose.runtime.MutableState<String>,
+    voice: VoiceSettings,
+) {
+    var voicePrompt by voicePromptState
+    OutlinedTextField(
+        value = voicePrompt,
+        onValueChange = { voicePrompt = it.take(VoiceSettings.MAX_PROMPT); voice.setCustomPrompt(voicePrompt) },
+        modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
+        label = { Text(stringResource(R.string.settings_voice_prompt_label)) },
+        supportingText = { Text("${voicePrompt.length}/${VoiceSettings.MAX_PROMPT}") }
+    )
+}
+
+@Composable
+private fun settingsAiSectionParte2Seccion2(
+    enabled: Boolean,
+) {
+    val context = LocalContext.current
+    Button(onClick = {
+        if (!enabled) {
+            Toast.makeText(context, context.getString(R.string.settings_voice_enable_first), Toast.LENGTH_SHORT).show()
+        } else {
+            context.startActivity(android.content.Intent(context, VoiceAssistantActivity::class.java))
+        }
+    }) { Text(stringResource(R.string.settings_voice_test), fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun settingsAiSectionParte2Seccion1(
+) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = {
+        try {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);
+            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
+        }
+    }) { Text(stringResource(R.string.settings_voice_power_button)) }
+
+}
+
+private fun LazyListScope.settingsAiSectionParte3(style: SettingsStyle) {
+
+    // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     // ---------- Escuchar siempre ("oye <nombre>") ----------
     settingsWakeSection(style)
 
@@ -505,6 +547,11 @@ internal fun LazyListScope.settingsAiSection(style: SettingsStyle) {
     }
 
     // ---------- Color de burbujas ----------
+}
+
+private fun LazyListScope.settingsAiSectionParte4(style: SettingsStyle) {
+
+    // ---------- ¿Qué IA usar? Offline (modelo descargado) u Online (Groq con la key del usuario) ----------
     item {
         val context = LocalContext.current
         val ai = remember { AiChatSettings(context) }

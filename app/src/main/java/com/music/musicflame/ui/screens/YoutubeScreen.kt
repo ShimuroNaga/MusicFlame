@@ -1,5 +1,10 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
 import com.music.musicflame.ui.icons.Icon
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -132,6 +137,23 @@ private fun cleanTitle(title: String): String =
     title.replace(Regex("\\s*[\\[(][^\\])]*(official|oficial|video|lyric|letra|audio|visualizer|hd|4k)[^\\])]*[\\])]", RegexOption.IGNORE_CASE), "")
         .trim()
 
+/** Estado de YoutubeScreen: sobrevive a cambios de configuración. */
+private class YoutubeViewModel : ViewModel() {
+    var trending by mutableStateOf<List<YtVideo>>(emptyList())
+    var results by mutableStateOf<List<YtVideo>>(emptyList())
+    var error by mutableStateOf<String?>(null)
+    var suggestions by mutableStateOf<List<String>>(emptyList())
+    var fieldFocused by mutableStateOf(false)
+    var pickedSuggestion by mutableStateOf<String?>(null)
+    var feedContinuation by mutableStateOf<String?>(null)
+    var feedFailed by mutableStateOf(false)
+    var showLogin by mutableStateOf(false)
+    var accountMenu by mutableStateOf(false)
+    var selected by mutableStateOf<YtVideo?>(null)
+    var downloadTarget by mutableStateOf<YtVideo?>(null)
+    var channel by mutableStateOf<Pair<String, String>?>(null)
+}
+
 /**
  * Pestaña YouTube (a la derecha de Álbumes): buscador propio con autocompletado, recomendaciones de la
  * cuenta real de YouTube del usuario (o tendencias si no hay sesión), ficha del video y descarga a MP3.
@@ -145,6 +167,7 @@ fun YoutubeScreen(
     /** Reproduce el MP3 ya descargado con el reproductor de la app: (título, artista, duración en ms, uri). */
     onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit = { _, _, _, _ -> }
 ) {
+    val vm = viewModel { YoutubeViewModel() }
     val context = LocalContext.current
     remember { YoutubeDownloads.init(context); true }
     val downloaded by YoutubeDownloads.map.collectAsState()
@@ -166,32 +189,36 @@ fun YoutubeScreen(
 
     var query by rememberSaveable { mutableStateOf("") }
     val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
-    var trending by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    var trending by vm::trending
     var trendingLoading by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+    var results by vm::results
     var searching by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by vm::error
 
-    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var fieldFocused by remember { mutableStateOf(false) }
-    var pickedSuggestion by remember { mutableStateOf<String?>(null) }
+    var suggestions by vm::suggestions
+    var fieldFocused by vm::fieldFocused
+    var pickedSuggestion by vm::pickedSuggestion
 
     // Cuenta de YouTube: la sesión vive en las cookies del WebView (ver YoutubeAccountFeed).
-    var loggedIn by remember { mutableStateOf(YoutubeAccountFeed.isLoggedIn()) }
+    val loggedInState = remember { mutableStateOf<Boolean>(YoutubeAccountFeed.isLoggedIn()) }
+    var loggedIn by loggedInState
     // Última primera página guardada: la pestaña abre al instante con esto y se refresca en segundo plano.
     val cachedFeed = remember { if (YoutubeAccountFeed.isLoggedIn()) YoutubeFeedCache.load(context) else null }
-    var feed by remember { mutableStateOf(cachedFeed?.videos?.map { it.toYt(untitled, unknown) }.orEmpty()) }
-    var feedStale by remember { mutableStateOf(cachedFeed != null) }
-    var feedContinuation by remember { mutableStateOf<String?>(null) }
+    val feedState = remember { mutableStateOf<List<YtVideo>>(cachedFeed?.videos?.map { it.toYt(untitled, unknown) }.orEmpty()) }
+    var feed by feedState
+    val feedStaleState = remember { mutableStateOf<Boolean>(cachedFeed != null) }
+    var feedStale by feedStaleState
+    var feedContinuation by vm::feedContinuation
     var feedLoading by remember { mutableStateOf(false) }
-    var feedFailed by remember { mutableStateOf(false) }
-    var showLogin by remember { mutableStateOf(false) }
-    var avatarUrl by remember { mutableStateOf(cachedFeed?.avatar) }
-    var accountMenu by remember { mutableStateOf(false) }
+    var feedFailed by vm::feedFailed
+    var showLogin by vm::showLogin
+    val avatarUrlState = remember { mutableStateOf<String?>(cachedFeed?.avatar) }
+    var avatarUrl by avatarUrlState
+    var accountMenu by vm::accountMenu
 
-    var selected by remember { mutableStateOf<YtVideo?>(null) }
-    var downloadTarget by remember { mutableStateOf<YtVideo?>(null) }
-    var channel by remember { mutableStateOf<Pair<String, String>?>(null) } // id, nombre
+    var selected by vm::selected
+    var downloadTarget by vm::downloadTarget
+    var channel by vm::channel // id, nombre
 
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
@@ -389,45 +416,7 @@ fun YoutubeScreen(
                     }
                 }
                 YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
-                Box {
-                    IconButton(
-                        onClick = { if (loggedIn) accountMenu = true else showLogin = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        if (loggedIn && avatarUrl != null) {
-                            AsyncImage(
-                                model = avatarUrl,
-                                contentDescription = stringResource(R.string.yt_account_logout),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(26.dp).clip(CircleShape)
-                            )
-                        } else {
-                            Icon(
-                                Icons.Filled.AccountCircle,
-                                stringResource(if (loggedIn) R.string.yt_account_logout else R.string.yt_account_login),
-                                modifier = Modifier.size(24.dp),
-                                tint = if (loggedIn) MaterialTheme.colorScheme.primary
-                                else if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    DropdownMenu(expanded = accountMenu, onDismissRequest = { accountMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.yt_account_logout)) },
-                            onClick = {
-                                accountMenu = false
-                                YoutubeAccountFeed.logout()
-                                YoutubeFeedCache.clear(context)
-                                loggedIn = false
-                                feedStale = false
-                                feed = emptyList()
-                                feedContinuation = null
-                                feedFailed = false
-                                avatarUrl = null
-                            }
-                        )
-                    }
-                }
+                cleanChannelSeccion1(loggedInState, vm, avatarUrlState, feedStaleState, feedState, hasBackgroundImage)
             }
 
             // --- Descargas en curso / recientes ---
@@ -483,7 +472,7 @@ fun YoutubeScreen(
 
                     showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
                     error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(error!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                        Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                     }
                     list.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
                         val minHeight = maxHeight
@@ -635,6 +624,65 @@ fun YoutubeScreen(
 
     downloadTarget?.let { video ->
         DownloadDialog(video = video, onDismiss = { downloadTarget = null })
+    }
+}
+
+@Composable
+private fun cleanChannelSeccion1(
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    vm: YoutubeViewModel,
+    avatarUrlState: androidx.compose.runtime.MutableState<String?>,
+    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    hasBackgroundImage: Boolean,
+) {
+    var loggedIn by loggedInState
+    var accountMenu by vm::accountMenu
+    var showLogin by vm::showLogin
+    var avatarUrl by avatarUrlState
+    val context = LocalContext.current
+    var feedStale by feedStaleState
+    var feed by feedState
+    var feedContinuation by vm::feedContinuation
+    var feedFailed by vm::feedFailed
+    Box {
+        IconButton(
+            onClick = { if (loggedIn) accountMenu = true else showLogin = true },
+            modifier = Modifier.size(32.dp)
+        ) {
+            if (loggedIn && avatarUrl != null) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = stringResource(R.string.yt_account_logout),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(26.dp).clip(CircleShape)
+                )
+            } else {
+                Icon(
+                    Icons.Filled.AccountCircle,
+                    stringResource(if (loggedIn) R.string.yt_account_logout else R.string.yt_account_login),
+                    modifier = Modifier.size(24.dp),
+                    tint = if (loggedIn) MaterialTheme.colorScheme.primary
+                    else if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        DropdownMenu(expanded = accountMenu, onDismissRequest = { accountMenu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.yt_account_logout)) },
+                onClick = {
+                    accountMenu = false
+                    YoutubeAccountFeed.logout()
+                    YoutubeFeedCache.clear(context)
+                    loggedIn = false
+                    feedStale = false
+                    feed = emptyList()
+                    feedContinuation = null
+                    feedFailed = false
+                    avatarUrl = null
+                }
+            )
+        }
     }
 }
 

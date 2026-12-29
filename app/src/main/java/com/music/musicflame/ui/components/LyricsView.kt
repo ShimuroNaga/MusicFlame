@@ -147,18 +147,7 @@ fun LyricsView(
     Box(modifier = modifier.fillMaxSize()) {
         when {
             isLoading -> {
-                Column(
-                    Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    LyricsSkeleton(color = textColor)
-                    Spacer(Modifier.height(20.dp))
-                    Text(
-                        stringResource(R.string.ly_searching),
-                        color = textColor.copy(alpha = 0.7f),
-                        fontSize = 13.sp
-                    )
-                }
+                LyricsViewSeccion3(textColor)
             }
             lyrics.lines.isEmpty() -> {
                 Column(
@@ -166,127 +155,22 @@ fun LyricsView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        if (searchFailed) stringResource(R.string.ly_not_found) else stringResource(R.string.ly_none),
-                        color = textColor.copy(alpha = 0.8f),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    if (searchFailed) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            stringResource(R.string.ly_fail_hint),
-                            color = textColor.copy(alpha = 0.6f),
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    LyricsViewSeccion5(searchFailed, textColor)
+                    LyricsViewSeccion4(searchFailed, textColor)
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (searchFailed) {
-                            Button(onClick = onSearchOnline) {
-                                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.height(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.ly_retry))
-                            }
-                        } else {
-                            Button(onClick = onSearchOnline) {
-                                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.height(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.main_search))
-                            }
-                        }
+                        LyricsViewSeccion2(searchFailed, onSearchOnline)
                         TextButton(onClick = { showInsertDialog = true }) {
                             Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.height(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.ly_insert))
                         }
                     }
-                    if (searchFailed) {
-                        Spacer(Modifier.height(4.dp))
-                        TextButton(onClick = onSearchYoutube) {
-                            Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.height(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.ly_verify_youtube))
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            stringResource(R.string.ly_youtube_hint),
-                            color = textColor.copy(alpha = 0.5f),
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    LyricsViewSeccion1(searchFailed, onSearchYoutube, textColor)
                 }
             }
             else -> {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 120.dp, horizontal = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    itemsIndexed(lyrics.lines, contentType = { _, _ -> "line" }) { index, line ->
-                        val isActive = index == activeIndex
-                        val targetAlpha = if (!lyrics.isSynced) 1f else if (isActive) 1f else 0.35f
-                        // "Rebote": la línea activa crece un poco más y con overshoot (spring).
-                        val targetScale = if (lyrics.isSynced && isActive && animationType == "Rebote") 1.14f else 1f
-                        // "Deslizar": la línea sube ligeramente al activarse; el resto descansa un poco más abajo.
-                        val targetOffset = if (lyrics.isSynced && animationType == "Deslizar") {
-                            if (isActive) 0.dp else 8.dp
-                        } else 0.dp
-                        val animDurationMs = (350 / speed.coerceIn(0.5f, 2f)).toInt().coerceIn(120, 700)
-
-                        val alpha by animateFloatAsState(
-                            targetValue = targetAlpha,
-                            animationSpec = tween(durationMillis = animDurationMs),
-                            label = "lyricAlpha"
-                        )
-                        val scale by animateFloatAsState(
-                            targetValue = targetScale,
-                            animationSpec = if (animationType == "Rebote") {
-                                spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy)
-                            } else {
-                                tween(durationMillis = animDurationMs)
-                            },
-                            label = "lyricScale"
-                        )
-                        val offsetY by animateDpAsState(
-                            targetValue = targetOffset,
-                            animationSpec = tween(durationMillis = animDurationMs),
-                            label = "lyricOffsetY"
-                        )
-
-                        val lineModifier = Modifier
-                            .fillMaxWidth()
-                            .offset(y = offsetY)
-                            .let { m ->
-                                if (animationType == "Rebote") m.scale(scale) else m
-                            }
-                        val lineWords = line.words
-                        if (isActive && lyrics.isSynced && lineWords != null) {
-                            // Letra palabra por palabra: la línea activa se va llenando palabra a palabra.
-                            WordSyncedLineText(
-                                words = lineWords,
-                                basePositionMs = positionMs,
-                                isPlaying = isPlaying,
-                                livePositionMs = livePositionMs,
-                                textColor = textColor,
-                                modifier = lineModifier
-                            )
-                        } else {
-                            Text(
-                                text = line.text,
-                                color = textColor.copy(alpha = alpha),
-                                fontSize = if (isActive) 22.sp else 19.sp,
-                                fontWeight = if (isActive) FontWeight.Black else FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                                modifier = lineModifier
-                            )
-                        }
-                    }
-                }
+                LyricsViewSeccion6(listState, lyrics, positionMs, animationType, speed, isPlaying, livePositionMs, textColor)
             }
         }
 
@@ -351,6 +235,177 @@ fun LyricsView(
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
             }
+        )
+    }
+}
+
+@Composable
+private fun LyricsViewSeccion6(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    lyrics: ParsedLyrics,
+    positionMs: Long,
+    animationType: String,
+    speed: Float,
+    isPlaying: Boolean,
+    livePositionMs: (() -> Long)?,
+    textColor: Color,
+) {
+    val activeIndex = lyrics.activeIndex(positionMs)
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 120.dp, horizontal = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        itemsIndexed(lyrics.lines, contentType = { _, _ -> "line" }) { index, line ->
+            val isActive = index == activeIndex
+            val targetAlpha = if (!lyrics.isSynced) 1f else if (isActive) 1f else 0.35f
+            // "Rebote": la línea activa crece un poco más y con overshoot (spring).
+            val targetScale = if (lyrics.isSynced && isActive && animationType == "Rebote") 1.14f else 1f
+            // "Deslizar": la línea sube ligeramente al activarse; el resto descansa un poco más abajo.
+            val targetOffset = if (lyrics.isSynced && animationType == "Deslizar") {
+                if (isActive) 0.dp else 8.dp
+            } else 0.dp
+            val animDurationMs = (350 / speed.coerceIn(0.5f, 2f)).toInt().coerceIn(120, 700)
+
+            val alpha by animateFloatAsState(
+                targetValue = targetAlpha,
+                animationSpec = tween(durationMillis = animDurationMs),
+                label = "lyricAlpha"
+            )
+            val scale by animateFloatAsState(
+                targetValue = targetScale,
+                animationSpec = if (animationType == "Rebote") {
+                    spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy)
+                } else {
+                    tween(durationMillis = animDurationMs)
+                },
+                label = "lyricScale"
+            )
+            val offsetY by animateDpAsState(
+                targetValue = targetOffset,
+                animationSpec = tween(durationMillis = animDurationMs),
+                label = "lyricOffsetY"
+            )
+
+            val lineModifier = Modifier
+                .fillMaxWidth()
+                .offset(y = offsetY)
+                .let { m ->
+                    if (animationType == "Rebote") m.scale(scale) else m
+                }
+            val lineWords = line.words
+            if (isActive && lyrics.isSynced && lineWords != null) {
+                // Letra palabra por palabra: la línea activa se va llenando palabra a palabra.
+                WordSyncedLineText(
+                    words = lineWords,
+                    basePositionMs = positionMs,
+                    isPlaying = isPlaying,
+                    livePositionMs = livePositionMs,
+                    textColor = textColor,
+                    modifier = lineModifier
+                )
+            } else {
+                Text(
+                    text = line.text,
+                    color = textColor.copy(alpha = alpha),
+                    fontSize = if (isActive) 22.sp else 19.sp,
+                    fontWeight = if (isActive) FontWeight.Black else FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = lineModifier
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LyricsViewSeccion5(
+    searchFailed: Boolean,
+    textColor: Color,
+) {
+    Text(
+        if (searchFailed) stringResource(R.string.ly_not_found) else stringResource(R.string.ly_none),
+        color = textColor.copy(alpha = 0.8f),
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun LyricsViewSeccion4(
+    searchFailed: Boolean,
+    textColor: Color,
+) {
+    if (searchFailed) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.ly_fail_hint),
+            color = textColor.copy(alpha = 0.6f),
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun LyricsViewSeccion3(
+    textColor: Color,
+) {
+    Column(
+        Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        LyricsSkeleton(color = textColor)
+        Spacer(Modifier.height(20.dp))
+        Text(
+            stringResource(R.string.ly_searching),
+            color = textColor.copy(alpha = 0.7f),
+            fontSize = 13.sp
+        )
+    }
+}
+
+@Composable
+private fun LyricsViewSeccion2(
+    searchFailed: Boolean,
+    onSearchOnline: () -> Unit,
+) {
+    if (searchFailed) {
+        Button(onClick = onSearchOnline) {
+            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.height(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.ly_retry))
+        }
+    } else {
+        Button(onClick = onSearchOnline) {
+            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.height(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.main_search))
+        }
+    }
+}
+
+@Composable
+private fun LyricsViewSeccion1(
+    searchFailed: Boolean,
+    onSearchYoutube: () -> Unit,
+    textColor: Color,
+) {
+    if (searchFailed) {
+        Spacer(Modifier.height(4.dp))
+        TextButton(onClick = onSearchYoutube) {
+            Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.height(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.ly_verify_youtube))
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            stringResource(R.string.ly_youtube_hint),
+            color = textColor.copy(alpha = 0.5f),
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -478,28 +533,9 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
         searchFailed = false
         repo.clearChecked(s.id) // fuerza el reintento aunque el escaneo automático ya la haya revisado
         scope.launch {
-            val result = repo.searchOnline(
-                title = s.title,
-                artist = s.artist,
-                durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
-            )
-            val raw = result?.bestLyricsText()
-            if (raw != null) {
-                repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
-                parsed = LyricsParser.parse(raw)
-                searchFailed = false
-            } else {
-                // Último recurso: letra local (p. ej. texto plano embebido en el archivo).
-                val local = withContext(Dispatchers.IO) { LocalLyricsSource.find(context, s) }
-                if (local != null) {
-                    repo.saveLyrics(s.id, local.raw, LyricsSource.LOCAL)
-                    parsed = local.parsed
-                    searchFailed = false
-                } else {
-                    repo.markChecked(s.id)
-                    searchFailed = true
-                }
-            }
+            val found = searchOnlineOrLocal(context, repo, s)
+            if (found != null) parsed = found
+            searchFailed = found == null
             isLoading = false
         }
     }
@@ -576,16 +612,9 @@ fun rememberLyricsState(song: Song?, repo: LyricsRepository): LyricsState {
                 if (repo.getLyrics(s.id)?.source == LyricsSource.MANUAL) {
                     message = R.string.ly_research_manual
                 } else {
-                    val result = repo.searchOnline(
-                        title = s.title,
-                        artist = s.artist,
-                        durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
-                    )
-                    val raw = result?.bestLyricsText()
-                    val found = raw?.let { LyricsParser.parse(it) }
-                    if (raw != null && found != null && found.quality() > currentQuality) {
-                        repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
-                        parsed = found
+                    val better = findBetterLyrics(repo, s, currentQuality)
+                    if (better != null) {
+                        parsed = better
                         message = R.string.ly_research_better
                     }
                 }
@@ -646,3 +675,42 @@ data class LyricsState(
     val isResearching: Boolean = false,
     val onResearch: () -> Unit = {}
 )
+
+
+/** Busca en línea y guarda la letra solo si es mejor que la actual. */
+private suspend fun findBetterLyrics(repo: LyricsRepository, s: Song, currentQuality: Int): ParsedLyrics? {
+    val result = repo.searchOnline(
+        title = s.title,
+        artist = s.artist,
+        durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
+    )
+    val raw = result?.bestLyricsText()
+    val found = raw?.let { LyricsParser.parse(it) }
+    if (raw != null && found != null && found.quality() > currentQuality) {
+        repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
+            return found
+    }
+    return null
+}
+
+
+/** Busca en línea; como último recurso usa la letra local. Devuelve null si no hay ninguna. */
+private suspend fun searchOnlineOrLocal(context: android.content.Context, repo: LyricsRepository, s: Song): ParsedLyrics? {
+    val result = repo.searchOnline(
+        title = s.title,
+        artist = s.artist,
+        durationSeconds = (s.duration / 1000).toInt().takeIf { it > 0 }
+    )
+    val raw = result?.bestLyricsText()
+    if (raw != null) {
+        repo.saveLyrics(s.id, raw, LyricsSource.ONLINE)
+        return LyricsParser.parse(raw)
+    }
+    val local = withContext(Dispatchers.IO) { LocalLyricsSource.find(context, s) }
+    if (local != null) {
+        repo.saveLyrics(s.id, local.raw, LyricsSource.LOCAL)
+        return local.parsed
+    }
+    repo.markChecked(s.id)
+    return null
+}

@@ -93,13 +93,16 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
     val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
     val trailingColor = MaterialTheme.colorScheme.primary
 
-    var selectedIcon by remember { mutableStateOf(settingsRepo.getSelectedAppIcon()) }
-    var selectedTheme by remember { mutableStateOf(settingsRepo.getAppTheme()) }
+    val selectedIconState = remember { mutableStateOf<String>(settingsRepo.getSelectedAppIcon()) }
+    var selectedIcon by selectedIconState
+    val selectedThemeState = remember { mutableStateOf<String>(settingsRepo.getAppTheme()) }
+    var selectedTheme by selectedThemeState
     var selectedShape by remember { mutableStateOf(settingsRepo.getAlbumArtShape()) }
     // Diseños propios (editor de carátulas): se muestran junto a las formas fijas.
     var coverDesigns by remember { mutableStateOf(settingsRepo.getCoverDesigns()) }
     var selectedDesignId by remember { mutableStateOf(settingsRepo.getActiveCoverDesignId()) }
-    var showCoverEditor by remember { mutableStateOf(false) }
+    val showCoverEditorState = remember { mutableStateOf<Boolean>(false) }
+    var showCoverEditor by showCoverEditorState
     // "Negro" y "Blanco" se fusionaron en una sola opción "Adaptativo": MusicFlameTheme
     // siempre auto-corrige el color de texto contra la luminancia real del fondo (ver
     // Theme.kt), así que mantenerlos como dos presets separados era engañoso — daba a
@@ -114,7 +117,8 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
             }
         )
     }
-    var customTextColorHex by remember { mutableStateOf(settingsRepo.getCustomTextColorHex()) }
+    val customTextColorHexState = remember { mutableStateOf<String>(settingsRepo.getCustomTextColorHex()) }
+    var customTextColorHex by customTextColorHexState
 
     if (showCoverEditor) {
         CoverDesignEditorDialog(
@@ -140,92 +144,17 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
     ) {
         item {
-            Text(
-                stringResource(R.string.ob_ap_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = highEmphasis
-            )
-            Text(
-                stringResource(R.string.ob_ap_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = mediumEmphasis,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            OnboardingAppearanceStepSeccion3()
         }
 
         item { onboardingSectionHeader(stringResource(R.string.ob_ap_icon)) }
         item {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(appIconOptions) { (key, rawLabel, previewRes) ->
-                    val label = iconLabel(key, rawLabel)
-                    val isSelected = selectedIcon == key
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            selectedIcon = key
-                            settingsRepo.saveSelectedAppIcon(key)
-                            AppIconManager.setIcon(context, key)
-                        }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    if (isSelected) trailingColor.copy(alpha = 0.15f)
-                                    else Color.Transparent
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AsyncImage(
-                                model = previewRes,
-                                contentDescription = label,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            label,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) trailingColor else mediumEmphasis
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(color = dividerColor, modifier = Modifier.padding(top = 12.dp))
+            OnboardingAppearanceStepSeccion4(selectedIconState, settingsRepo)
         }
 
         item { onboardingSectionHeader(stringResource(R.string.ob_ap_theme)) }
         item {
-            Column {
-                themeOptions.forEach { theme ->
-                    ListItem(
-                        headlineContent = { Text(themeLabel(theme)) },
-                        leadingContent = {
-                            RadioButton(
-                                selected = selectedTheme == theme,
-                                onClick = {
-                                    selectedTheme = theme
-                                    settingsRepo.saveAppTheme(theme)
-                                }
-                            )
-                        },
-                        colors = listItemColors,
-                        modifier = Modifier.clickable {
-                            selectedTheme = theme
-                            settingsRepo.saveAppTheme(theme)
-                        }
-                    )
-                }
-            }
-            HorizontalDivider(color = dividerColor)
+            OnboardingAppearanceStepSeccion6(selectedThemeState, settingsRepo)
         }
 
         item { onboardingSectionHeader(stringResource(R.string.ob_ap_text_color)) }
@@ -252,32 +181,7 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
                 }
 
                 if (selectedTextColor == "Personalizado") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        presetTextColors.forEach { hex ->
-                            val isSelected = customTextColorHex.equals(hex, ignoreCase = true)
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(parseCustomTextColor(hex))
-                                    .border(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) trailingColor else Color.Gray,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .clickable {
-                                        customTextColorHex = hex
-                                        settingsRepo.saveCustomTextColorHex(hex)
-                                    }
-                            )
-                        }
-                    }
+                    OnboardingAppearanceStepSeccion5(customTextColorHexState, settingsRepo)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = customTextColorHex,
@@ -293,25 +197,7 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
                 }
 
                 if (selectedTextColor == "Adaptativo") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = trailingColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.ob_ap_adaptive),
-                            color = mediumEmphasis,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+                    OnboardingAppearanceStepSeccion2()
                 }
             }
             HorizontalDivider(color = dividerColor)
@@ -396,27 +282,211 @@ fun OnboardingAppearanceStep(settingsRepo: SettingsRepository) {
 
                 // "+ Crear diseño": abre el editor
                 item {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { showCoverEditor = true }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(4.dp)
-                                .padding(8.dp)
-                                .size(44.dp)
-                                .border(1.5.dp, trailingColor, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = trailingColor)
-                        }
-                        Text(stringResource(R.string.ob_ap_create_design), fontSize = 12.sp, color = mediumEmphasis)
-                    }
+                    OnboardingAppearanceStepSeccion7(showCoverEditorState)
                 }
             }
             HorizontalDivider(color = dividerColor)
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion7(
+    showCoverEditorState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    var showCoverEditor by showCoverEditorState
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable { showCoverEditor = true }
+    ) {
+        OnboardingAppearanceStepSeccion1()
+        Text(stringResource(R.string.ob_ap_create_design), fontSize = 12.sp, color = mediumEmphasis)
+    }
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion6(
+    selectedThemeState: androidx.compose.runtime.MutableState<String>,
+    settingsRepo: SettingsRepository,
+) {
+    var selectedTheme by selectedThemeState
+    val listItemColors = onboardingListItemColors()
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    Column {
+        themeOptions.forEach { theme ->
+            ListItem(
+                headlineContent = { Text(themeLabel(theme)) },
+                leadingContent = {
+                    RadioButton(
+                        selected = selectedTheme == theme,
+                        onClick = {
+                            selectedTheme = theme
+                            settingsRepo.saveAppTheme(theme)
+                        }
+                    )
+                },
+                colors = listItemColors,
+                modifier = Modifier.clickable {
+                    selectedTheme = theme
+                    settingsRepo.saveAppTheme(theme)
+                }
+            )
+        }
+    }
+    HorizontalDivider(color = dividerColor)
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion5(
+    customTextColorHexState: androidx.compose.runtime.MutableState<String>,
+    settingsRepo: SettingsRepository,
+) {
+    var customTextColorHex by customTextColorHexState
+    val trailingColor = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        presetTextColors.forEach { hex ->
+            val isSelected = customTextColorHex.equals(hex, ignoreCase = true)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(parseCustomTextColor(hex))
+                    .border(
+                        width = if (isSelected) 3.dp else 1.dp,
+                        color = if (isSelected) trailingColor else Color.Gray,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .clickable {
+                        customTextColorHex = hex
+                        settingsRepo.saveCustomTextColorHex(hex)
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion4(
+    selectedIconState: androidx.compose.runtime.MutableState<String>,
+    settingsRepo: SettingsRepository,
+) {
+    var selectedIcon by selectedIconState
+    val context = LocalContext.current
+    val trailingColor = MaterialTheme.colorScheme.primary
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        items(appIconOptions) { (key, rawLabel, previewRes) ->
+            val label = iconLabel(key, rawLabel)
+            val isSelected = selectedIcon == key
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clickable {
+                    selectedIcon = key
+                    settingsRepo.saveSelectedAppIcon(key)
+                    AppIconManager.setIcon(context, key)
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isSelected) trailingColor.copy(alpha = 0.15f)
+                            else Color.Transparent
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = previewRes,
+                        contentDescription = label,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    label,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isSelected) trailingColor else mediumEmphasis
+                )
+            }
+        }
+    }
+    HorizontalDivider(color = dividerColor, modifier = Modifier.padding(top = 12.dp))
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion3(
+) {
+    val highEmphasis = LocalAppTextColor.current
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    Text(
+        stringResource(R.string.ob_ap_title),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        color = highEmphasis
+    )
+    Text(
+        stringResource(R.string.ob_ap_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = mediumEmphasis,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion2(
+) {
+    val trailingColor = MaterialTheme.colorScheme.primary
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Filled.Info,
+            contentDescription = null,
+            tint = trailingColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.ob_ap_adaptive),
+            color = mediumEmphasis,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+private fun OnboardingAppearanceStepSeccion1(
+) {
+    val trailingColor = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .padding(4.dp)
+            .padding(8.dp)
+            .size(44.dp)
+            .border(1.5.dp, trailingColor, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("+", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = trailingColor)
     }
 }

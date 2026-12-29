@@ -163,6 +163,29 @@ internal fun LazyListScope.settingsSongsSection(
     isIgnoringBatteryState: MutableState<Boolean>,
     realTagWritingEnabledState: MutableState<Boolean>
 ) {
+    settingsSongsSectionGrupo1(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+    settingsSongsSectionGrupo2(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+    settingsSongsSectionGrupo3(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo1(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
     var isIgnoringBattery by isIgnoringBatteryState
     var realTagWritingEnabled by realTagWritingEnabledState
 
@@ -275,6 +298,52 @@ internal fun LazyListScope.settingsSongsSection(
         }
     }
 
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo2(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
+    settingsSongsSectionGrupo2Parte1(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+    settingsSongsSectionGrupo2Parte2(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+    settingsSongsSectionGrupo2Parte3(style, playerManager, context, settingsRepo, showDurationFilterDialog, showAudioFormatsDialog, showSleepTimerDialog, showEqualizerDialog, showProEqualizerDialog, showAnomalyScanDialog, playInBackground, pauseOnDisconnect, volumeNormalizationEnabled, eqPresetSelected, isIgnoringBatteryState, realTagWritingEnabledState)
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
+    var isIgnoringBattery by isIgnoringBatteryState
+    var realTagWritingEnabled by realTagWritingEnabledState
+
     item { SettingsSectionHeader(style, stringResource(R.string.settings_reproduccion)) }
 
     item {
@@ -342,24 +411,34 @@ internal fun LazyListScope.settingsSongsSection(
 
     // CROSSFADE: mezcla el final de una canción con el inicio de la siguiente.
     // Apagado por defecto; la duración (1-12 s) solo aparece cuando está activado.
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo2Parte2(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
+    var isIgnoringBattery by isIgnoringBatteryState
+    var realTagWritingEnabled by realTagWritingEnabledState
+
     item {
         SettingsRow(style, SettingsRowPos.Middle) {
             val crossfadeOn = remember { mutableStateOf(settingsRepo.getCrossfadeEnabled()) }
             var crossfadeSeconds by remember { mutableStateOf(settingsRepo.getCrossfadeSeconds().toFloat()) }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_crossfade_title)) },
-                supportingContent = { Text(stringResource(R.string.settings_crossfade_desc)) },
-                trailingContent = {
-                    Switch(
-                        checked = crossfadeOn.value,
-                        onCheckedChange = { on ->
-                            crossfadeOn.value = on
-                            settingsRepo.saveCrossfadeEnabled(on)
-                        }
-                    )
-                },
-                colors = style.listItemColors
-            )
+            settingsSongsSectionGrupo2Parte2Seccion3(crossfadeOn, settingsRepo, style)
             AnimatedVisibility(visible = crossfadeOn.value) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(
@@ -380,31 +459,14 @@ internal fun LazyListScope.settingsSongsSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     // AUTOMIX: iguala tempo y beat al hacer el fundido (BeatWeave + velocidad de ExoPlayer).
-                    var automixOn by remember { mutableStateOf(settingsRepo.getAutomixEnabled()) }
-                    ListItem(
-                        headlineContent = { Text("AutoMix") },
-                        supportingContent = { Text("Sincroniza el tempo y el beat al hacer el fundido") },
-                        trailingContent = {
-                            Switch(
-                                checked = automixOn,
-                                onCheckedChange = { on ->
-                                    automixOn = on
-                                    settingsRepo.saveAutomixEnabled(on)
-                                    // Avisa al servicio (descarga el modelo y analiza la canción actual).
-                                    context.sendBroadcast(
-                                        android.content.Intent("com.music.musicflame.UPDATE_EQ")
-                                            .setPackage(context.packageName)
-                                            .putExtra("automix_changed", true)
-                                    )
-                                }
-                            )
-                        },
-                        colors = style.listItemColors
-                    )
+                    val automixOnState = remember { mutableStateOf<Boolean>(settingsRepo.getAutomixEnabled()) }
+                    var automixOn by automixOnState
+                    settingsSongsSectionGrupo2Parte2Seccion4(automixOnState, settingsRepo, context, style)
                     AnimatedVisibility(visible = automixOn) {
                         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                             val automixCache = remember { com.music.musicflame.data.AutomixCacheRepository(context) }
-                            var analyzedCount by remember { mutableIntStateOf(0) }
+                            val analyzedCountState = remember { mutableIntStateOf(0) }
+                            var analyzedCount by analyzedCountState
                             val libraryTotal = com.music.musicflame.data.SongLibraryHolder.songs.size
                             val libraryRunning by com.music.musicflame.audio.AutomixLibraryAnalysis.running.collectAsStateWithLifecycle()
                             val libraryProgress by com.music.musicflame.audio.AutomixLibraryAnalysis.progress.collectAsStateWithLifecycle()
@@ -450,21 +512,7 @@ internal fun LazyListScope.settingsSongsSection(
                                 steps = analysisSteps.size - 2
                             )
                             val half = analysisSeconds / 2
-                            Text(
-                                "Analiza $half s del inicio y $half s del final (si la canción dura menos, la analiza entera). " +
-                                    "Tiempo de análisis ≈ ${analysisSeconds * 100 / 240} % del máximo (estimado, depende del celular). " +
-                                    when {
-                                        analysisSeconds <= 60 ->
-                                            "Muy rápido: el tempo suele salir bien, pero un cambio de ritmo a mitad de canción o un final muy distinto pueden pasar desapercibidos."
-                                        analysisSeconds <= 120 ->
-                                            "Equilibrado (recomendado): mide el tempo al inicio y confirma el último beat en el final, que es donde se hace el fundido."
-                                        else ->
-                                            "Más lento: casi toda canción se analiza completa. Ayuda poco más al fundido; úsalo si tu música cambia mucho de tempo."
-                                    } +
-                                    " Aplica a canciones nuevas; para re-analizar las ya guardadas usa \"Borrar caché de BPM\".",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            settingsSongsSectionGrupo2Parte2Seccion2(analysisSeconds)
                             Spacer(Modifier.height(4.dp))
                             OutlinedButton(
                                 onClick = {
@@ -488,15 +536,7 @@ internal fun LazyListScope.settingsSongsSection(
                                     Text("Cancelar análisis", fontSize = 12.sp)
                                 }
                             }
-                            TextButton(
-                                onClick = {
-                                    automixCache.clearAll()
-                                    analyzedCount = 0
-                                }
-                            ) {
-                                Text("Borrar caché de BPM", fontSize = 12.sp)
-                            }
-
+                            settingsSongsSectionGrupo2Parte2Seccion5(context, analyzedCountState)
                             // Diagnóstico de AutoMix: solo en builds de depuración o para la cuenta dueña.
                             val showAutomixDiag = remember {
                                 com.music.musicflame.BuildConfig.DEBUG ||
@@ -586,13 +626,7 @@ internal fun LazyListScope.settingsSongsSection(
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        if (tailFxStatus.isNotEmpty()) {
-                            Text(
-                                tailFxStatus,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        settingsSongsSectionGrupo2Parte2Seccion1(tailFxStatus)
                         val diagPrefs = remember { com.music.musicflame.data.SettingsStore.get(context) }
                         var tailTrimDb by remember { mutableStateOf(diagPrefs.getFloat("crossfade_tail_gain_db", 0f)) }
                         Text(
@@ -617,6 +651,134 @@ internal fun LazyListScope.settingsSongsSection(
             SettingsDivider(style)
         }
     }
+
+}
+
+@Composable
+private fun settingsSongsSectionGrupo2Parte2Seccion5(
+    context: Context,
+    analyzedCountState: androidx.compose.runtime.MutableState<Int>,
+) {
+    val automixCache = remember { com.music.musicflame.data.AutomixCacheRepository(context) }
+    var analyzedCount by analyzedCountState
+    TextButton(
+        onClick = {
+            automixCache.clearAll()
+            analyzedCount = 0
+        }
+    ) {
+        Text("Borrar caché de BPM", fontSize = 12.sp)
+    }
+
+}
+
+@Composable
+private fun settingsSongsSectionGrupo2Parte2Seccion4(
+    automixOnState: androidx.compose.runtime.MutableState<Boolean>,
+    settingsRepo: SettingsRepository,
+    context: Context,
+    style: SettingsStyle,
+) {
+    var automixOn by automixOnState
+    ListItem(
+        headlineContent = { Text("AutoMix") },
+        supportingContent = { Text("Sincroniza el tempo y el beat al hacer el fundido") },
+        trailingContent = {
+            Switch(
+                checked = automixOn,
+                onCheckedChange = { on ->
+                    automixOn = on
+                    settingsRepo.saveAutomixEnabled(on)
+                    // Avisa al servicio (descarga el modelo y analiza la canción actual).
+                    context.sendBroadcast(
+                        android.content.Intent("com.music.musicflame.UPDATE_EQ")
+                            .setPackage(context.packageName)
+                            .putExtra("automix_changed", true)
+                    )
+                }
+            )
+        },
+        colors = style.listItemColors
+    )
+}
+
+@Composable
+private fun settingsSongsSectionGrupo2Parte2Seccion3(
+    crossfadeOn: androidx.compose.runtime.MutableState<Boolean>,
+    settingsRepo: SettingsRepository,
+    style: SettingsStyle,
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_crossfade_title)) },
+        supportingContent = { Text(stringResource(R.string.settings_crossfade_desc)) },
+        trailingContent = {
+            Switch(
+                checked = crossfadeOn.value,
+                onCheckedChange = { on ->
+                    crossfadeOn.value = on
+                    settingsRepo.saveCrossfadeEnabled(on)
+                }
+            )
+        },
+        colors = style.listItemColors
+    )
+}
+
+@Composable
+private fun settingsSongsSectionGrupo2Parte2Seccion2(
+    analysisSeconds: Int,
+) {
+    val half = analysisSeconds / 2
+    Text(
+        "Analiza $half s del inicio y $half s del final (si la canción dura menos, la analiza entera). " +
+            "Tiempo de análisis ≈ ${analysisSeconds * 100 / 240} % del máximo (estimado, depende del celular). " +
+            when {
+                analysisSeconds <= 60 ->
+                    "Muy rápido: el tempo suele salir bien, pero un cambio de ritmo a mitad de canción o un final muy distinto pueden pasar desapercibidos."
+                analysisSeconds <= 120 ->
+                    "Equilibrado (recomendado): mide el tempo al inicio y confirma el último beat en el final, que es donde se hace el fundido."
+                else ->
+                    "Más lento: casi toda canción se analiza completa. Ayuda poco más al fundido; úsalo si tu música cambia mucho de tempo."
+            } +
+            " Aplica a canciones nuevas; para re-analizar las ya guardadas usa \"Borrar caché de BPM\".",
+        fontSize = 11.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun settingsSongsSectionGrupo2Parte2Seccion1(
+    tailFxStatus: String,
+) {
+    if (tailFxStatus.isNotEmpty()) {
+        Text(
+            tailFxStatus,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo2Parte3(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
+    var isIgnoringBattery by isIgnoringBatteryState
+    var realTagWritingEnabled by realTagWritingEnabledState
 
     // AUDIO 8D + BALANCE: el switch lo activa al instante; tocar la fila abre sus ajustes.
     item {
@@ -712,6 +874,29 @@ internal fun LazyListScope.settingsSongsSection(
             )
         }
     }
+
+}
+
+private fun LazyListScope.settingsSongsSectionGrupo3(
+    style: SettingsStyle,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    showDurationFilterDialog: MutableState<Boolean>,
+    showAudioFormatsDialog: MutableState<Boolean>,
+    showSleepTimerDialog: MutableState<Boolean>,
+    showEqualizerDialog: MutableState<Boolean>,
+    showProEqualizerDialog: MutableState<Boolean>,
+    showAnomalyScanDialog: MutableState<Boolean>,
+    playInBackground: MutableState<Boolean>,
+    pauseOnDisconnect: MutableState<Boolean>,
+    volumeNormalizationEnabled: MutableState<Boolean>,
+    eqPresetSelected: MutableState<String>,
+    isIgnoringBatteryState: MutableState<Boolean>,
+    realTagWritingEnabledState: MutableState<Boolean>
+) {
+    var isIgnoringBattery by isIgnoringBatteryState
+    var realTagWritingEnabled by realTagWritingEnabledState
 
     item { SettingsSectionHeader(style, stringResource(R.string.settings_ecualizador)) }
 

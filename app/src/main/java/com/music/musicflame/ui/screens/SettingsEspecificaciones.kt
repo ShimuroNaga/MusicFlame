@@ -154,6 +154,18 @@ internal fun LazyListScope.settingsEspecificacionesSection(
     onOpenWrapped: () -> Unit = {},
     onRestartOnboarding: () -> Unit = {}
 ) {
+    settingsEspecificacionesSectionParte1(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
+    settingsEspecificacionesSectionParte2(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
+    settingsEspecificacionesSectionParte3(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
+}
+
+private fun LazyListScope.settingsEspecificacionesSectionParte1(
+    style: SettingsStyle,
+    onCheckForUpdates: () -> Unit,
+    context: Context,
+    onOpenWrapped: () -> Unit = {},
+    onRestartOnboarding: () -> Unit = {}
+) {
     item { SettingsSectionHeader(style, stringResource(R.string.settings_sobre)) }
     item {
         SettingsRow(style, SettingsRowPos.First) {
@@ -273,6 +285,15 @@ internal fun LazyListScope.settingsEspecificacionesSection(
 
     item { SettingsSectionHeader(style, stringResource(R.string.settings_comunidad)) }
 
+}
+
+private fun LazyListScope.settingsEspecificacionesSectionParte2(
+    style: SettingsStyle,
+    onCheckForUpdates: () -> Unit,
+    context: Context,
+    onOpenWrapped: () -> Unit = {},
+    onRestartOnboarding: () -> Unit = {}
+) {
     item {
         SettingsRow(style, SettingsRowPos.First) {
             ListItem(
@@ -370,6 +391,15 @@ internal fun LazyListScope.settingsEspecificacionesSection(
     }
 
     // --- Solo el dueño real (comparado por hash, ver LicenseRepository.isRealOwnerAccount) ---
+}
+
+private fun LazyListScope.settingsEspecificacionesSectionParte3(
+    style: SettingsStyle,
+    onCheckForUpdates: () -> Unit,
+    context: Context,
+    onOpenWrapped: () -> Unit = {},
+    onRestartOnboarding: () -> Unit = {}
+) {
     item {
         if (com.music.musicflame.data.LicenseRepository(context).isRealOwnerAccount()) {
             Column {

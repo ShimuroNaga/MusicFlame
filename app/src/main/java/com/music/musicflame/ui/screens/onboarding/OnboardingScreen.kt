@@ -98,46 +98,7 @@ fun OnboardingScreen(
             .background(Brush.verticalGradient(listOf(primary.copy(alpha = 0.14f), solidBg, solidBg)))
             .pointerInput(Unit) { detectTapGestures { } },
         topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.ob_sc_title), color = highEmphasis) },
-                    navigationIcon = {
-                        if (currentIndex > 0) {
-                            IconButton(onClick = { currentIndex-- }) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.main_back),
-                                    tint = highEmphasis
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        Text(
-                            stringResource(R.string.ob2_step_counter, currentIndex + 1, steps.size),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = highEmphasis.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(end = 16.dp)
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-                )
-                // Indicador segmentado: una cápsula por paso.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    steps.forEachIndexed { i, _ ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(if (i <= currentIndex) primary else MaterialTheme.colorScheme.surfaceVariant)
-                        )
-                    }
-                }
-            }
+            OnboardingTopBar(currentIndex, steps.size, highEmphasis, primary, onBack = { currentIndex-- })
         },
         bottomBar = {
             Row(
@@ -225,6 +186,51 @@ fun OnboardingScreen(
                         restoredCount = restoredCount
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OnboardingTopBar(currentIndex: Int, stepCount: Int, highEmphasis: Color, primary: Color, onBack: () -> Unit) {
+    Column {
+        TopAppBar(
+            title = { Text(stringResource(R.string.ob_sc_title), color = highEmphasis) },
+            navigationIcon = {
+                if (currentIndex > 0) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.main_back),
+                            tint = highEmphasis
+                        )
+                    }
+                }
+            },
+            actions = {
+                Text(
+                    stringResource(R.string.ob2_step_counter, currentIndex + 1, stepCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = highEmphasis.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(end = 16.dp)
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+        )
+        // Indicador segmentado: una cápsula por paso.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            repeat(stepCount) { i ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (i <= currentIndex) primary else MaterialTheme.colorScheme.surfaceVariant)
+                )
             }
         }
     }

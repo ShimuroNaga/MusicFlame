@@ -266,76 +266,95 @@ fun MiniPlayer(
                             // vez de quedar cortado con "...".
                             modifier = Modifier.basicMarquee()
                         )
-                        Text(
-                            text = currentSong?.artist ?: stringResource(R.string.mp_select_song),
-                            fontSize = 12.sp,
-                            // <-- APLICANDO COLOR GLOBAL SECUNDARIO
-                            color = LocalAppTextColor.current.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        MiniPlayerSeccion2(currentSong)
                     }
 
                     // Controles de audio (Los colores de los íconos se mantienen intactos)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Botón Cíclico
-                        IconButton(
-                            onClick = { playerManager.toggleCycleMode() },
-                            enabled = currentSong != null,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, playerManager.cycleIconRes)),
-                                contentDescription = stringResource(R.string.mp_play_mode),
-                                tint = if (playerManager.cycleMode.value != 0)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        // Botón Atrasar
-                        IconButton(
-                            onClick = onSkipPrevious,
-                            enabled = currentSong != null,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipPrevious,
-                                contentDescription = stringResource(R.string.fp_previous),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        // Botón Play/Pause
-                        IconButton(
-                            onClick = onPlayPause,
-                            enabled = currentSong != null,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-
-                        // Botón Adelantar
-                        IconButton(
-                            onClick = onSkipNext,
-                            enabled = currentSong != null,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SkipNext,
-                                contentDescription = stringResource(R.string.fp_next),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
+                    MiniPlayerSeccion1(playerManager, currentSong, onSkipPrevious, onPlayPause, isPlaying, onSkipNext)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerSeccion2(
+    currentSong: Song?,
+) {
+    Text(
+        text = currentSong?.artist ?: stringResource(R.string.mp_select_song),
+        fontSize = 12.sp,
+        // <-- APLICANDO COLOR GLOBAL SECUNDARIO
+        color = LocalAppTextColor.current.copy(alpha = 0.7f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun MiniPlayerSeccion1(
+    playerManager: MusicPlayerManager,
+    currentSong: Song?,
+    onSkipPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    isPlaying: Boolean,
+    onSkipNext: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // Botón Cíclico
+        IconButton(
+            onClick = { playerManager.toggleCycleMode() },
+            enabled = currentSong != null,
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = com.music.musicflame.ui.icons.styledRes(androidx.compose.ui.platform.LocalContext.current, playerManager.cycleIconRes)),
+                contentDescription = stringResource(R.string.mp_play_mode),
+                tint = if (playerManager.cycleMode.value != 0)
+                    MaterialTheme.colorScheme.primary
+                else
+                    MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Botón Atrasar
+        IconButton(
+            onClick = onSkipPrevious,
+            enabled = currentSong != null,
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.SkipPrevious,
+                contentDescription = stringResource(R.string.fp_previous),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        // Botón Play/Pause
+        IconButton(
+            onClick = onPlayPause,
+            enabled = currentSong != null,
+            modifier = Modifier.size(44.dp)
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = if (isPlaying) stringResource(R.string.fp_pause) else stringResource(R.string.fp_play),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+
+        // Botón Adelantar
+        IconButton(
+            onClick = onSkipNext,
+            enabled = currentSong != null,
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.SkipNext,
+                contentDescription = stringResource(R.string.fp_next),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

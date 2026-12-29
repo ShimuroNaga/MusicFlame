@@ -152,53 +152,11 @@ fun YoutubePlayerScreen(
     }
 
     if (showSeekBar) {
-        fun fmt(s: Float): String {
-            val t = s.toInt().coerceAtLeast(0)
-            return "%d:%02d".format(t / 60, t % 60)
-        }
-        val color = tint.takeOrElse { MaterialTheme.colorScheme.onSurface }
-        val total = maxOf(durationSec, 1f)
-        val pos = (if (seeking) sliderPos else currentSec).coerceIn(0f, total)
-        fun seek(s: Float) {
-            val t = s.coerceIn(0f, total)
-            youtubePlayerRef?.seekTo(t)
-            currentSec = t
-            seeking = false
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Canvas(
-                Modifier.fillMaxWidth().height(32.dp)
-                    .progressSemantics(pos, 0f..total)
-                    .semantics { setProgress { seek(it); true } }
-                    .pointerInput(total) { detectTapGestures { seek(it.x / size.width * total) } }
-                    .pointerInput(total) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { seeking = true; sliderPos = (it.x / size.width * total).coerceIn(0f, total) },
-                            onDragEnd = { seek(sliderPos) },
-                            onDragCancel = { seeking = false }
-                        ) { change, _ -> sliderPos = (change.position.x / size.width * total).coerceIn(0f, total) }
-                    }
-            ) {
-                val y = size.height / 2
-                val x = size.width * pos / total
-                val line = (if (seeking) 6.dp else 3.dp).toPx()
-                drawLine(color.copy(alpha = 0.22f), Offset(0f, y), Offset(size.width, y), line, StrokeCap.Round)
-                drawLine(color, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)
-                drawCircle(color, (if (seeking) 10.dp else 6.dp).toPx(), Offset(x, y))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(fmt(pos), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
-                Text(fmt(durationSec), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                IconButton(onClick = { seek(currentSec - 10f) }) { Icon(Icons.Filled.Replay10, "-10 s", tint = color) }
-                FilledIconButton(
-                    onClick = { if (isPlaying) youtubePlayerRef?.pause() else youtubePlayerRef?.play() },
-                    modifier = Modifier.size(64.dp)
-                ) { Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(36.dp)) }
-                IconButton(onClick = { seek(currentSec + 10f) }) { Icon(Icons.Filled.Forward10, "+10 s", tint = color) }
-            }
-        }
+        YoutubeSeekBar(
+            player = youtubePlayerRef, tint = tint, currentSec = currentSec, durationSec = durationSec,
+            sliderPos = sliderPos, seeking = seeking, isPlaying = isPlaying,
+            onCurrentSec = { currentSec = it }, onSliderPos = { sliderPos = it }, onSeeking = { seeking = it }
+        )
     }
     }
 
@@ -210,6 +168,62 @@ fun YoutubePlayerScreen(
             }
             playerViewRef = null
             youtubePlayerRef = null
+        }
+    }
+}
+
+@Composable
+private fun YoutubeSeekBar(
+    player: YouTubePlayer?, tint: Color, currentSec: Float, durationSec: Float,
+    sliderPos: Float, seeking: Boolean, isPlaying: Boolean,
+    onCurrentSec: (Float) -> Unit, onSliderPos: (Float) -> Unit, onSeeking: (Boolean) -> Unit
+) {
+    val latestSliderPos by androidx.compose.runtime.rememberUpdatedState(sliderPos)
+    fun fmt(s: Float): String {
+        val t = s.toInt().coerceAtLeast(0)
+        return "%d:%02d".format(t / 60, t % 60)
+    }
+    val color = tint.takeOrElse { MaterialTheme.colorScheme.onSurface }
+    val total = maxOf(durationSec, 1f)
+    val pos = (if (seeking) sliderPos else currentSec).coerceIn(0f, total)
+    fun seek(s: Float) {
+        val t = s.coerceIn(0f, total)
+        player?.seekTo(t)
+        onCurrentSec(t)
+        onSeeking(false)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(32.dp)
+                .progressSemantics(pos, 0f..total)
+                .semantics { setProgress { seek(it); true } }
+                .pointerInput(total) { detectTapGestures { seek(it.x / size.width * total) } }
+                .pointerInput(total) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { onSeeking(true); onSliderPos((it.x / size.width * total).coerceIn(0f, total)) },
+                        onDragEnd = { seek(latestSliderPos) },
+                        onDragCancel = { onSeeking(false) }
+                    ) { change, _ -> onSliderPos((change.position.x / size.width * total).coerceIn(0f, total)) }
+                }
+        ) {
+            val y = size.height / 2
+            val x = size.width * pos / total
+            val line = (if (seeking) 6.dp else 3.dp).toPx()
+            drawLine(color.copy(alpha = 0.22f), Offset(0f, y), Offset(size.width, y), line, StrokeCap.Round)
+            drawLine(color, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)
+            drawCircle(color, (if (seeking) 10.dp else 6.dp).toPx(), Offset(x, y))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(fmt(pos), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
+            Text(fmt(durationSec), fontSize = 12.sp, color = color.copy(alpha = 0.7f))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            IconButton(onClick = { seek(currentSec - 10f) }) { Icon(Icons.Filled.Replay10, "-10 s", tint = color) }
+            FilledIconButton(
+                onClick = { if (isPlaying) player?.pause() else player?.play() },
+                modifier = Modifier.size(64.dp)
+            ) { Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(36.dp)) }
+            IconButton(onClick = { seek(currentSec + 10f) }) { Icon(Icons.Filled.Forward10, "+10 s", tint = color) }
         }
     }
 }

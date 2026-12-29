@@ -190,7 +190,7 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
 
                     Screen.Playlists -> if (selectedPlaylist != null) {
                         PlaylistDetailScreen(
-                            playlist = selectedPlaylist!!,
+                            playlist = requireNotNull(selectedPlaylist) { "selectedPlaylist es null" },
                             kind = selectedPlaylistKind,
                             onBack = { selectedPlaylist = null },
                             onSongClick = { song, list -> songList = list; playerManager.playSong(song, list, selectedPlaylist?.id, selectedPlaylistKind) },

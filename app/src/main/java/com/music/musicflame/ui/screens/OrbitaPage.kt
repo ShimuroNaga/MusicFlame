@@ -137,8 +137,10 @@ fun OrbitaPage(
 
     var ownId by remember { mutableStateOf<Long?>(null) }
     var metas by remember { mutableStateOf<List<OrbitaMetaWithCount>?>(null) }
-    var selectedId by remember { mutableStateOf<Long?>(null) }
-    var refresh by remember { mutableIntStateOf(0) }
+    val selectedIdState = remember { mutableStateOf<Long?>(null) }
+    var selectedId by selectedIdState
+    val refreshState = remember { mutableIntStateOf(0) }
+    var refresh by refreshState
 
     LaunchedEffect(refresh) {
         ownId = repo.ensureOwn(ownName)
@@ -147,9 +149,12 @@ fun OrbitaPage(
 
     // --- Importación pendiente (archivo .orbita abierto con MusicFlame) ---
     val pendingUri = OrbitaInbox.pendingUri
-    var preview by remember { mutableStateOf<OrbitaImportPreview?>(null) }
-    var existingForPreview by remember { mutableStateOf<Long?>(null) }
-    var askReplace by remember { mutableStateOf(false) }
+    val previewState = remember { mutableStateOf<OrbitaImportPreview?>(null) }
+    var preview by previewState
+    val existingForPreviewState = remember { mutableStateOf<Long?>(null) }
+    var existingForPreview by existingForPreviewState
+    val askReplaceState = remember { mutableStateOf<Boolean>(false) }
+    var askReplace by askReplaceState
     // Mensajes con el motivo exacto de rechazo (CORRECCIÓN: antes siempre se mostraba
     // el mismo texto genérico sin importar si el archivo era muy grande, tenía una versión
     // incompatible o no contenía canciones válidas).
@@ -240,6 +245,26 @@ fun OrbitaPage(
             }
         )
     }
+    orbitaAccentSeccion1(previewState, askReplaceState, existingForPreviewState, scope, repo, selectedIdState, refreshState)
+}
+
+@Composable
+private fun orbitaAccentSeccion1(
+    previewState: androidx.compose.runtime.MutableState<OrbitaImportPreview?>,
+    askReplaceState: androidx.compose.runtime.MutableState<Boolean>,
+    existingForPreviewState: androidx.compose.runtime.MutableState<Long?>,
+    scope: kotlinx.coroutines.CoroutineScope,
+    repo: OrbitaRepository,
+    selectedIdState: androidx.compose.runtime.MutableState<Long?>,
+    refreshState: androidx.compose.runtime.MutableState<Int>,
+) {
+    var preview by previewState
+    val pv = preview
+    var askReplace by askReplaceState
+    var existingForPreview by existingForPreviewState
+    val context = LocalContext.current
+    var selectedId by selectedIdState
+    var refresh by refreshState
     if (pv != null && askReplace) {
         AlertDialog(
             onDismissRequest = { askReplace = false; preview = null },
@@ -477,7 +502,8 @@ private fun OrbitaSpace(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var songs by remember(orbitaId) { mutableStateOf<List<OrbitaSongEntity>>(emptyList()) }
+    val songsState = remember(orbitaId) { mutableStateOf<List<OrbitaSongEntity>>(emptyList()) }
+    var songs by songsState
     val live = remember(orbitaId) { mutableStateMapOf<Long, Offset>() }
     var reload by remember(orbitaId) { mutableIntStateOf(0) }
 
@@ -496,11 +522,15 @@ private fun OrbitaSpace(
         label = "orbitaFloatT"
     )
     var tapFraction by remember { mutableStateOf<Offset?>(null) }   // posición tocada (fracciones 0..1)
-    var showAsk by remember { mutableStateOf(false) }
-    var showPicker by remember { mutableStateOf(false) }
+    val showAskState = remember { mutableStateOf<Boolean>(false) }
+    var showAsk by showAskState
+    val showPickerState = remember { mutableStateOf<Boolean>(false) }
+    var showPicker by showPickerState
     var selectedNodeId by remember { mutableStateOf<Long?>(null) }
-    var exportFile by remember { mutableStateOf<File?>(null) }
-    var exporting by remember { mutableStateOf(false) }
+    val exportFileState = remember { mutableStateOf<File?>(null) }
+    var exportFile by exportFileState
+    val exportingState = remember { mutableStateOf<Boolean>(false) }
+    var exporting by exportingState
 
     val fullMsg = stringResource(R.string.orbita_limit_reached, OrbitaRepository.MAX_SONGS)
     val dupMsg = stringResource(R.string.orbita_duplicate)
@@ -551,48 +581,15 @@ private fun OrbitaSpace(
                     }
                 } else Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "✦ " + title.uppercase(Locale.getDefault()),
-                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                        letterSpacing = 3.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = androidx.compose.ui.text.TextStyle(
-                            shadow = androidx.compose.ui.graphics.Shadow(color = accent.copy(alpha = 0.9f), blurRadius = 22f)
-                        )
-                    )
-                    Box(
-                        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50))
-                            .background(accent.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            if (editable) "${songs.size}/${OrbitaRepository.MAX_SONGS}" else stringResource(R.string.orbita_readonly),
-                            color = accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    OrbitaSpaceSeccion2(title, accent)
+                    OrbitaSpaceSeccion1(accent, editable, songs)
                 }
                 if (editable) {
                     IconButton(onClick = onImport) {
                         Icon(Icons.Filled.FileDownload, stringResource(R.string.orbita_import_file), tint = Color.White)
                     }
                 }
-                if (editable && songs.isNotEmpty()) {
-                    IconButton(
-                        enabled = !exporting,
-                        onClick = {
-                            scope.launch {
-                                exporting = true
-                                try {
-                                    exportFile = repo.exportToCacheFile(orbitaId, OrbitaRepository.currentAuthorName(context))
-                                } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                                    Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
-                                }
-                                exporting = false
-                            }
-                        }
-                    ) {
-                        if (exporting) CircularProgressIndicator(Modifier.size(20.dp), color = accent, strokeWidth = 2.dp)
-                        else Icon(Icons.Filled.Share, stringResource(R.string.orbita_export), tint = Color.White)
-                    }
-                }
+                OrbitaSpaceSeccion4(editable, songsState, exportingState, scope, exportFileState, repo, orbitaId, failMsg, accent)
             }
 
             // --- Área de nodos, con margen fijo de 15dp en los 4 lados ---
@@ -732,20 +729,7 @@ private fun OrbitaSpace(
     }
 
     // --- "¿Añadir canción aquí?" ---
-    if (showAsk) {
-        ModalBottomSheet(onDismissRequest = { showAsk = false }, containerColor = OrbitaPanel) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-                Text(stringResource(R.string.orbita_add_here), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { showAsk = false; showPicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF03130A))
-                ) { Text(stringResource(R.string.orbita_pick_library)) }
-            }
-        }
-    }
-
+    OrbitaSpaceSeccion5(showAskState, showPickerState, accent)
     if (showPicker) {
         OrbitaSongPickerDialog(
             takenSongIds = songs.mapNotNull { it.songId }.toSet(),
@@ -791,27 +775,131 @@ private fun OrbitaSpace(
                     Text(stringResource(R.string.orbita_export_save))
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        try {
-                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/octet-stream"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(send, null))
-                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                            Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.orbita_export_share))
-                }
+                OrbitaSpaceSeccion3(exportFile, failMsg)
             }
         }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun OrbitaSpaceSeccion5(
+    showAskState: androidx.compose.runtime.MutableState<Boolean>,
+    showPickerState: androidx.compose.runtime.MutableState<Boolean>,
+    accent: Color,
+) {
+    var showAsk by showAskState
+    var showPicker by showPickerState
+    if (showAsk) {
+        ModalBottomSheet(onDismissRequest = { showAsk = false }, containerColor = OrbitaPanel) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+                Text(stringResource(R.string.orbita_add_here), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = { showAsk = false; showPicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF03130A))
+                ) { Text(stringResource(R.string.orbita_pick_library)) }
+            }
+        }
+    }
+
+}
+
+@Composable
+private fun OrbitaSpaceSeccion4(
+    editable: Boolean,
+    songsState: androidx.compose.runtime.MutableState<List<OrbitaSongEntity>>,
+    exportingState: androidx.compose.runtime.MutableState<Boolean>,
+    scope: kotlinx.coroutines.CoroutineScope,
+    exportFileState: androidx.compose.runtime.MutableState<File?>,
+    repo: OrbitaRepository,
+    orbitaId: Long,
+    failMsg: String,
+    accent: Color,
+) {
+    var songs by songsState
+    var exporting by exportingState
+    var exportFile by exportFileState
+    val context = LocalContext.current
+    if (editable && songs.isNotEmpty()) {
+        IconButton(
+            enabled = !exporting,
+            onClick = {
+                scope.launch {
+                    exporting = true
+                    try {
+                        exportFile = repo.exportToCacheFile(orbitaId, OrbitaRepository.currentAuthorName(context))
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+                        Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
+                    }
+                    exporting = false
+                }
+            }
+        ) {
+            if (exporting) CircularProgressIndicator(Modifier.size(20.dp), color = accent, strokeWidth = 2.dp)
+            else Icon(Icons.Filled.Share, stringResource(R.string.orbita_export), tint = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun OrbitaSpaceSeccion3(
+    exportFile: File?,
+    failMsg: String,
+) {
+    val context = LocalContext.current
+    val file = exportFile ?: return
+    OutlinedButton(
+        onClick = {
+            try {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/octet-stream"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, null))
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+                Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.orbita_export_share))
+    }
+}
+
+@Composable
+private fun OrbitaSpaceSeccion2(
+    title: String,
+    accent: Color,
+) {
+    Text(
+        "✦ " + title.uppercase(Locale.getDefault()),
+        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+        letterSpacing = 3.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = androidx.compose.ui.text.TextStyle(
+            shadow = androidx.compose.ui.graphics.Shadow(color = accent.copy(alpha = 0.9f), blurRadius = 22f)
+        )
+    )
+}
+
+@Composable
+private fun OrbitaSpaceSeccion1(
+    accent: Color,
+    editable: Boolean,
+    songs: List<OrbitaSongEntity>,
+) {
+    Box(
+        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50))
+            .background(accent.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 1.dp)
+    ) {
+        Text(
+            if (editable) "${songs.size}/${OrbitaRepository.MAX_SONGS}" else stringResource(R.string.orbita_readonly),
+            color = accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+        )
     }
 }
 

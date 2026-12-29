@@ -1,5 +1,7 @@
 package com.music.musicflame.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.music.musicflame.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -97,42 +99,7 @@ fun GenreDetailScreen(
                 .padding(padding)
         ) {
             // --- Ícono + info del género ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Filled.Category,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        com.music.musicflame.data.genreDisplayName(genre.name),
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = LocalAppTextColor.current
-                    )
-                    Text(
-                        stringResource(R.string.q_songs, genre.songCount),
-                        color = LocalAppTextColor.current.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
+            GenreDetailScreenSeccion1(genre)
             // --- Fila de acciones: Reproducir / Mezclar / Ordenar / Seleccionar ---
             Row(
                 modifier = Modifier
@@ -171,60 +138,7 @@ fun GenreDetailScreen(
                     radius = buttonRadius
                 )
 
-                Box {
-                    AnimatedActionButton(
-                        icon = Icons.Filled.Sort,
-                        enabled = displaySongs.isNotEmpty(),
-                        onClick = { showSortMenu.value = true },
-                        hasBackgroundImage = hasBackgroundImage,
-                        radius = buttonRadius
-                    )
-                    DropdownMenu(
-                        expanded = showSortMenu.value,
-                        onDismissRequest = { showSortMenu.value = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.A_Z,
-                                        onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("A - Z")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.Z_A,
-                                        onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Z - A")
-                                }
-                            },
-                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = sortType.value == SortType.DATE_CREATED,
-                                        onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.d_recently_added))
-                                }
-                            },
-                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
-                        )
-                    }
-                }
-
+                GenreDetailScreenSeccion2(displaySongs, showSortMenu, hasBackgroundImage, buttonRadius, sortType)
                 AnimatedActionButton(
                     icon = Icons.Filled.Checklist,
                     enabled = displaySongs.isNotEmpty(),
@@ -258,4 +172,110 @@ fun GenreDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun GenreDetailScreenSeccion2(
+    displaySongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    showSortMenu: androidx.compose.runtime.MutableState<Boolean>,
+    hasBackgroundImage: Boolean,
+    buttonRadius: androidx.compose.ui.unit.Dp,
+    sortType: androidx.compose.runtime.MutableState<SortType>,
+) {
+    Box {
+        AnimatedActionButton(
+            icon = Icons.Filled.Sort,
+            enabled = displaySongs.isNotEmpty(),
+            onClick = { showSortMenu.value = true },
+            hasBackgroundImage = hasBackgroundImage,
+            radius = buttonRadius
+        )
+        DropdownMenu(
+            expanded = showSortMenu.value,
+            onDismissRequest = { showSortMenu.value = false }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.A_Z,
+                            onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("A - Z")
+                    }
+                },
+                onClick = { sortType.value = SortType.A_Z; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.Z_A,
+                            onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Z - A")
+                    }
+                },
+                onClick = { sortType.value = SortType.Z_A; showSortMenu.value = false }
+            )
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = sortType.value == SortType.DATE_CREATED,
+                            onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.d_recently_added))
+                    }
+                },
+                onClick = { sortType.value = SortType.DATE_CREATED; showSortMenu.value = false }
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun GenreDetailScreenSeccion1(
+    genre: Genre,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.Category,
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(
+                com.music.musicflame.data.genreDisplayName(genre.name),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                color = LocalAppTextColor.current
+            )
+            Text(
+                stringResource(R.string.q_songs, genre.songCount),
+                color = LocalAppTextColor.current.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+
 }

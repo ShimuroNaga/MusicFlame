@@ -104,8 +104,10 @@ fun EditSongDialog(
     val existingCustomization = remember(song?.id) { song?.let { customizationRepo.getCustomization(it.id) } }
 
     var titleText by remember(song?.id) { mutableStateOf(song?.title ?: "") }
-    var pickedCoverUri by remember { mutableStateOf<String?>(null) }
-    var resetCover by remember { mutableStateOf(false) }
+    val pickedCoverUriState = remember { mutableStateOf<String?>(null) }
+    var pickedCoverUri by pickedCoverUriState
+    val resetCoverState = remember { mutableStateOf<Boolean>(false) }
+    var resetCover by resetCoverState
     var resetTitle by remember { mutableStateOf(false) }
     // --- NUEVO: editor de etiquetas/metadata (artista y álbum) ---
     var artistText by remember(song?.id) { mutableStateOf(song?.artist ?: "") }
@@ -188,17 +190,7 @@ fun EditSongDialog(
                 }
 
                 val hadCustomCover = existingCustomization?.coverUri != null
-                if (hadCustomCover || pickedCoverUri != null) {
-                    TextButton(onClick = {
-                        pickedCoverUri = null
-                        resetCover = true
-                    }) {
-                        Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (isSingle) stringResource(R.string.es_reset_cover) else stringResource(R.string.es_remove_custom_cover_all))
-                    }
-                }
-
+                EditSongDialogSeccion2(selectedSongs, customizationRepo, pickedCoverUriState, resetCoverState)
                 Spacer(Modifier.height(8.dp))
 
                 if (isSingle) {
@@ -212,7 +204,7 @@ fun EditSongDialog(
                     if (existingCustomization?.title != null) {
                         TextButton(onClick = {
                             resetTitle = true
-                            val originalId = song!!.id
+                            val originalId = requireNotNull(song) { "song es null" }.id
                             scope.launch { titleText = withContext(Dispatchers.IO) { getOriginalSongTitle(context, originalId) } }
                         }) {
                             Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
@@ -243,7 +235,7 @@ fun EditSongDialog(
                     if (existingCustomization?.artist != null) {
                         TextButton(onClick = {
                             resetArtist = true
-                            val originalId = song!!.id
+                            val originalId = requireNotNull(song) { "song es null" }.id
                             scope.launch { artistText = withContext(Dispatchers.IO) { getOriginalSongArtist(context, originalId) } }
                         }) {
                             Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
@@ -265,7 +257,7 @@ fun EditSongDialog(
                     if (existingCustomization?.album != null) {
                         TextButton(onClick = {
                             resetAlbum = true
-                            val originalId = song!!.id
+                            val originalId = requireNotNull(song) { "song es null" }.id
                             scope.launch { albumText = withContext(Dispatchers.IO) { getOriginalSongAlbum(context, originalId) } }
                         }) {
                             Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
@@ -274,13 +266,7 @@ fun EditSongDialog(
                         }
                     }
                 } else {
-                    Text(
-                        text = stringResource(R.string.es_single_only),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-
+                    EditSongDialogSeccion1()
                     Spacer(Modifier.height(8.dp))
 
                     // Álbum en lote: para juntar varias canciones (p. ej. varios
@@ -460,4 +446,42 @@ fun EditSongDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
+}
+
+@Composable
+private fun EditSongDialogSeccion2(
+    selectedSongs: List<Song>,
+    customizationRepo: SongCustomizationRepository,
+    pickedCoverUriState: androidx.compose.runtime.MutableState<String?>,
+    resetCoverState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    val song = selectedSongs.firstOrNull()
+    val existingCustomization = remember(song?.id) { song?.let { customizationRepo.getCustomization(it.id) } }
+    val hadCustomCover = existingCustomization?.coverUri != null
+    var pickedCoverUri by pickedCoverUriState
+    var resetCover by resetCoverState
+    val isSingle = selectedSongs.size == 1
+    if (hadCustomCover || pickedCoverUri != null) {
+        TextButton(onClick = {
+            pickedCoverUri = null
+            resetCover = true
+        }) {
+            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(if (isSingle) stringResource(R.string.es_reset_cover) else stringResource(R.string.es_remove_custom_cover_all))
+        }
+    }
+
+}
+
+@Composable
+private fun EditSongDialogSeccion1(
+) {
+    Text(
+        text = stringResource(R.string.es_single_only),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+
 }

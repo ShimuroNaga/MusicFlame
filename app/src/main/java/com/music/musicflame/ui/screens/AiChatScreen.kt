@@ -157,11 +157,13 @@ fun AiChatScreen(
     var name by remember { mutableStateOf(settings.getName()) }
     var bubbleMode by remember { mutableStateOf(settings.getBubbleMode()) }
     var bubbleHex by remember { mutableStateOf(settings.getBubbleHex()) }
-    var termsAccepted by remember { mutableStateOf(settings.isTermsAccepted()) }
+    val termsAcceptedState = remember { mutableStateOf(settings.isTermsAccepted()) }
+    var termsAccepted by termsAcceptedState
     // IA online (Groq): el modo y el aviso de privacidad también se leen en vivo desde Ajustes > IA.
     var onlineMode by remember { mutableStateOf(settings.isOnlineMode()) }
     var onlineModel by remember { mutableStateOf(settings.getOnlineModel()) }
-    var onlineTermsAccepted by remember { mutableStateOf(settings.isOnlineTermsAccepted()) }
+    val onlineTermsAcceptedState = remember { mutableStateOf(settings.isOnlineTermsAccepted()) }
+    var onlineTermsAccepted by onlineTermsAcceptedState
     // Cada modo exige SU aviso: el offline (modelo local) o el online (los mensajes salen hacia Groq).
     val activeTermsAccepted = if (onlineMode) onlineTermsAccepted else termsAccepted
     var termsDismissed by vm::termsDismissed   // "Ahora no": no insistir hasta reabrir la app
@@ -181,7 +183,8 @@ fun AiChatScreen(
 
     val messages = remember { mutableStateListOf<AiMessage>().apply { addAll(settings.loadHistory()) } }
     var input by vm::input
-    var isThinking by remember { mutableStateOf(false) }
+    val isThinkingState = remember { mutableStateOf(false) }
+    val isThinking by isThinkingState
     val listState = rememberLazyListState()
     // --- Comandos "/": menú, selector de canciones y acciones que esperan una respuesta del usuario ---
     var slashOpen by vm::slashOpen
@@ -194,51 +197,13 @@ fun AiChatScreen(
     // (adjustUnspecified) Android ADEMÁS desplaza (pan) toda la ventana hacia arriba: el desplazamiento y el
     // imePadding se SUMAN y la caja de texto quedaba muy arriba. Mientras esta pestaña está activa se fuerza
     // adjustResize (sin pan, solo insets) y al salir se restaura el modo anterior para no afectar otras pantallas.
-    DisposableEffect(isActive) {
-        val window = context.findActivity()?.window
-        val previous = window?.attributes?.softInputMode
-        if (isActive && window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        onDispose { if (previous != null) window?.setSoftInputMode(previous) }
-    }
-
-    // --- Estadísticas de escuchas para las tarjetas (se leen en IO, nunca en el hilo principal) ---
-    var stats by vm::stats
-    // --- Modelo: se carga al entrar a la pestaña y se LIBERA tras 90 s fuera de ella ---
-    // (el modelo ocupa >1.6 GB de RAM; dejarlo cargado mientras suena música ralentizaba toda la app).
-    LaunchedEffect(isActive, onlineMode) {
-        if (isActive) {
-            stats = withContext(Dispatchers.IO) { StatsRepository(context).getAllStats() }
-            // En modo online el modelo local no hace falta: se libera su RAM y solo se vuelve a cargar si se usa de respaldo.
-            if (onlineMode) LocalLlm.unloadWhenIdle() else LocalLlm.preload(context)
-        } else {
-            delay(90_000L)
-            LocalLlm.unloadWhenIdle()
-        }
-    }
     val librarySongs = SongLibraryHolder.songs
     val songsById = remember(librarySongs) { librarySongs.associateBy { it.id } }
     val persistLock = remember { Mutex() }
-    fun persist() {
-        val snapshot = messages.toList()
-        scope.launch(Dispatchers.IO) { persistLock.withLock { settings.saveHistory(snapshot) } }   // nunca escribir a disco en el hilo principal
-    }
 
     // Puntos animados solo mientras no haya llegado ningún trozo de la respuesta
     val showTyping = isThinking && messages.lastOrNull()?.fromUser != false
-    LaunchedEffect(messages.size, showTyping) {
-        val last = messages.size + (if (showTyping) 1 else 0) - 1
-        if (last >= 0) listState.animateScrollToItem(last)
-    }
-    // Al aparecer la confirmación de playlist o las opciones del quiz, dejarlas a la vista
-    LaunchedEffect(pendingPlaylist, pendingQuiz) {
-        val extra = (if (pendingPlaylist != null) 1 else 0) + (if (pendingQuiz != null) 1 else 0)
-        if (extra > 0) listState.animateScrollToItem(messages.size + extra - 1)
-    }
-    // Mientras la respuesta va llegando, mantener la vista abajo
-    val streamLen = messages.lastOrNull()?.text?.length ?: 0
-    LaunchedEffect(streamLen) {
-        if (isThinking && messages.isNotEmpty()) listState.scrollToItem(messages.size - 1)
-    }
+    AiChatEffects(vm, messages, listState, isActive, onlineMode, isThinking, showTyping)
 
     // --- Estilo de burbujas ---
     val rainbowPhase = if (bubbleMode == AiChatSettings.MODE_RAINBOW && isActive)
@@ -246,322 +211,9 @@ fun AiChatScreen(
     val scheme = MaterialTheme.colorScheme
     val customColor = remember(bubbleHex) { parseCustomTextColor(bubbleHex) }
 
-    // ---------- Comandos "/" (solo IA online) ----------
-    fun upsertReply(replyId: Long, text: String, error: Boolean = false, songIds: List<Long>? = null) {
-        val i = messages.indexOfFirst { it.id == replyId }
-        if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
-        else messages[i] = messages[i].copy(text = text, isError = error, songIds = songIds ?: messages[i].songIds)
-    }
+    val session = AiChatSession(context, scope, vm, messages, settings, persistLock, isThinkingState, name, onlineMode, activeTermsAccepted, nowPlayingLabel, nowPlayingSongId, onPlaylistsChanged)
 
-    fun runCommand(text: String, preselected: List<Song>?) {
-        pendingPlaylist = null; pendingQuiz = null
-        messages.add(AiMessage(System.nanoTime(), true, text))
-        persist()
-        val replyId = System.nanoTime()
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
-        val parsed = AiCommands.parse(text)
-        if (parsed == null) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_unknown, AiCommands.labels(lang)))
-            persist(); return
-        }
-        if (!onlineMode) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_online_only))
-            persist(); return
-        }
-        val library = SongLibraryHolder.songs
-        val statsSnapshot = stats
-        val nowId = nowPlayingSongId
-        val aiName = name
-        val args = parsed.args
-        val needsLibrary = parsed.cmd in setOf(AiCommand.ANALYZE, AiCommand.OPINION, AiCommand.PLAYLIST, AiCommand.WRAPPED, AiCommand.ROAST, AiCommand.QUIZ)
-        if (library.isEmpty() && needsLibrary) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_no_library))
-            persist(); return
-        }
-        isThinking = true
-        val lastUi = AtomicLong(0L)
-        fun streamTo(partial: String) {
-            val now = SystemClock.uptimeMillis()
-            if (now - lastUi.get() >= 45L) {
-                lastUi.set(now)
-                scope.launch(Dispatchers.Main.immediate) { upsertReply(replyId, partial) }
-            }
-        }
-        scope.launch {
-            try {
-                when (parsed.cmd) {
-                    AiCommand.ANALYZE, AiCommand.OPINION -> {
-                        val res = if (preselected != null) AiCommands.Resolved(preselected.take(AiCommands.MAX_SONGS), emptyList(), false)
-                        else withContext(Dispatchers.Default) { AiCommands.resolveSongs(args, library) }
-                        if (res.songs.isEmpty()) {
-                            val extra = if (res.notFound.isNotEmpty()) "\n" + context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", ")) else ""
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_need_songs) + extra, error = true)
-                            return@launch
-                        }
-                        val req = if (parsed.cmd == AiCommand.ANALYZE) AiCommands.analyze(aiName, lang, res.songs, statsSnapshot)
-                        else AiCommands.opinion(aiName, lang, res.songs, statsSnapshot)
-                        val answer = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo)
-                        val notes = ArrayList<String>(2)
-                        if (res.notFound.isNotEmpty()) notes += context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", "))
-                        if (res.truncated) notes += context.getString(R.string.ai_cmd_too_many, AiCommands.MAX_SONGS)
-                        upsertReply(replyId, (listOf(answer) + notes).joinToString("\n\n"))
-                    }
-                    AiCommand.TELL -> {
-                        val subject = AiCommands.tellSubject(args, library, statsSnapshot, nowId, lang)
-                        subject.song?.let { upsertReply(replyId, "", songIds = listOf(it.id)) }
-                        val req = AiCommands.tell(aiName, lang, subject)
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.WRAPPED, AiCommand.ROAST -> {
-                        val data = withContext(Dispatchers.Default) { AiCommands.wrappedData(library, statsSnapshot, lang) }
-                        if (parsed.cmd == AiCommand.WRAPPED && !data.hasPlays) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_wrapped_empty))
-                            return@launch
-                        }
-                        val req = if (parsed.cmd == AiCommand.WRAPPED) {
-                            upsertReply(replyId, "", songIds = data.topSongs.map { it.id })
-                            AiCommands.wrapped(aiName, lang, data)
-                        } else {
-                            val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(library, statsSnapshot, lang) }
-                            AiCommands.roast(aiName, lang, summary, data)
-                        }
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.DUEL -> {
-                        val pair = AiCommands.splitDuel(args)
-                        if (pair == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_duel_need), error = true)
-                            return@launch
-                        }
-                        val sides = withContext(Dispatchers.Default) {
-                            AiCommands.duelSide(pair.first, library, statsSnapshot, lang) to AiCommands.duelSide(pair.second, library, statsSnapshot, lang)
-                        }
-                        val ids = (sides.first.songs + sides.second.songs).map { it.id }
-                        if (ids.isNotEmpty()) upsertReply(replyId, "", songIds = ids)
-                        val req = AiCommands.duel(aiName, lang, sides.first, sides.second)
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.PLAYLIST -> {
-                        val cands = withContext(Dispatchers.Default) { AiCommands.playlistCandidates(args, library, statsSnapshot) }
-                        val req = AiCommands.playlist(aiName, lang, args, cands)
-                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
-                        val result = AiCommands.parsePlaylist(raw, cands)
-                        if (result == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
-                            return@launch
-                        }
-                        upsertReply(
-                            replyId,
-                            context.getString(R.string.ai_cmd_playlist_ready, result.name, result.songs.size, result.why).trim(),
-                            songIds = result.songs.map { it.id }
-                        )
-                        pendingPlaylist = PendingPlaylist(result.name, result.songs)   // se pregunta antes de guardar nada
-                    }
-                    AiCommand.QUIZ -> {
-                        val req = AiCommands.quiz(aiName, lang, library, statsSnapshot)
-                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
-                        val quiz = AiCommands.parseQuiz(raw)
-                        if (quiz == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
-                            return@launch
-                        }
-                        upsertReply(replyId, quiz.question)
-                        pendingQuiz = PendingQuiz(quiz.options, quiz.correct, quiz.why)
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                val why = if (e is OnlineAiException) onlineErrorText(context, e)
-                else context.getString(R.string.ai_error_message, e.message?.take(140) ?: e.javaClass.simpleName)
-                val existing = messages.firstOrNull { it.id == replyId }
-                if (existing == null || existing.text.isBlank()) upsertReply(replyId, why, error = true)
-                else upsertReply(replyId, existing.text + "\n\n" + why)   // se conserva lo que ya había llegado
-            } finally {
-                isThinking = false
-                persist()
-            }
-        }
-    }
-
-    fun answerQuiz(i: Int) {
-        val q = pendingQuiz ?: return
-        pendingQuiz = null
-        val now = System.nanoTime()
-        messages.add(AiMessage(now, true, "${'A' + i}) ${q.options[i]}"))
-        val head = if (i == q.correct) context.getString(R.string.ai_cmd_quiz_correct)
-        else context.getString(R.string.ai_cmd_quiz_wrong, "${'A' + q.correct}) ${q.options[q.correct]}")
-        val body = listOfNotNull(head, q.why.takeIf { it.isNotBlank() }, context.getString(R.string.ai_cmd_quiz_again)).joinToString("\n\n")
-        messages.add(AiMessage(now + 1, false, body))
-        persist()
-    }
-
-    fun savePendingPlaylist() {
-        val p = pendingPlaylist ?: return
-        pendingPlaylist = null
-        scope.launch {
-            val created = withContext(Dispatchers.IO) { PlaylistRepository(context).createPlaylistWithSongs(p.name, p.songs.map { it.id }) }
-            messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_saved, created.name, created.songIds.size)))
-            persist()
-            onPlaylistsChanged()
-        }
-    }
-
-    fun discardPendingPlaylist() {
-        pendingPlaylist = null
-        messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_discarded)))
-        persist()
-    }
-
-    /** Toca un comando del menú: abre el selector, lo ejecuta o lo deja escrito para completar el argumento. */
-    fun pickCommand(cmd: AiCommand, send: (String) -> Unit) {
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
-        slashOpen = false
-        if (!onlineMode) {
-            input = ""
-            Toast.makeText(context, context.getString(R.string.ai_cmd_online_only), Toast.LENGTH_LONG).show()
-            return
-        }
-        when {
-            cmd.usesPicker -> { input = ""; pickerFor = cmd }
-            cmd.runsAlone -> { input = ""; send("/" + cmd.label(lang)) }
-            else -> input = "/" + cmd.label(lang) + " "
-        }
-    }
-
-    fun send(override: String? = null) {
-        val text = AiCommands.normalizeSlash((override ?: input).trim())
-        if (text.isEmpty() || isThinking) return
-        if (!activeTermsAccepted) return
-        if (text.startsWith("/")) {
-            val parsedCmd = AiCommands.parse(text)
-            input = ""; slashOpen = false
-            // /analiza y /opinion sin canciones: se abre el selector en vez de mandar un mensaje vacío.
-            if (parsedCmd != null && parsedCmd.cmd.usesPicker && parsedCmd.args.isBlank() && onlineMode) pickerFor = parsedCmd.cmd
-            else runCommand(text, null)
-            return
-        }
-        pendingPlaylist = null; pendingQuiz = null
-        if (override == null) input = ""
-        messages.add(AiMessage(System.nanoTime(), true, text))
-        persist()
-        isThinking = true
-        val replyId = System.nanoTime()
-        fun upsert(text: String, error: Boolean = false, songIds: List<Long>? = null) {
-            val i = messages.indexOfFirst { it.id == replyId }
-            if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
-            else messages[i] = messages[i].copy(text = text, isError = error)
-        }
-        val lastUiUpdate = AtomicLong(0L)
-        val librarySnapshot = SongLibraryHolder.songs
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)   // idioma de la app
-        val statsSnapshot = stats
-        scope.launch {
-            var fallbackText: String? = null
-            try {
-                // 1) Búsqueda en la biblioteca REAL (sin IA, instantánea): las tarjetas aparecen YA,
-                //    sin esperar al modelo, y la IA solo comenta datos verdaderos en vez de adivinar.
-                val lib = withContext(Dispatchers.Default) {
-                    AiLibraryContext.build(text, librarySnapshot, statsSnapshot, nowPlayingSongId)
-                }
-                // Resumen fijo (cuántas canciones, artistas y géneros top): la IA siempre conoce la biblioteca.
-                val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(librarySnapshot, statsSnapshot, lang) }
-                fallbackText = lib.fallbackText
-                if (lib.picks.isNotEmpty()) upsert("", songIds = lib.picks.map { it.id })
-
-                if (!onlineMode && !LocalLlm.isReady(context)) {
-                    val hint = context.getString(R.string.ai_no_model_message)
-                    if (lib.picks.isNotEmpty()) upsert(listOfNotNull(lib.fallbackText, hint).joinToString("\n\n"))
-                    else upsert(hint, error = true)
-                    return@launch
-                }
-
-                // 2) El modelo redacta el comentario con esos datos (online o local según el modo elegido).
-                val history = messages.toList()
-                var prefix = ""   // aviso que se antepone si la IA online falla y responde la offline de respaldo
-                fun onPartial(partial: String) {
-                    // callback desde hilo de fondo: se limita a ~22 fps y se pasa al hilo principal
-                    val now = SystemClock.uptimeMillis()
-                    if (now - lastUiUpdate.get() >= 45L) {
-                        lastUiUpdate.set(now)
-                        val shown = prefix + partial
-                        scope.launch(Dispatchers.Main.immediate) { upsert(shown) }
-                    }
-                }
-                val answer = if (onlineMode) {
-                    try {
-                        OnlineLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                    } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
-                        // Sin internet, cuota agotada o Groq caído: si hay modelo offline descargado, responde ese.
-                        val canFallBack = e.kind in setOf(OnlineErrorKind.RATE_LIMIT, OnlineErrorKind.NETWORK, OnlineErrorKind.SERVER) &&
-                            LocalLlm.isReady(context)
-                        if (!canFallBack) throw e
-                        prefix = context.getString(R.string.ai_online_fallback_notice) + "\n\n"
-                        upsert(prefix.trim())
-                        LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                    }
-                } else {
-                    LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                }
-                upsert(prefix + answer)   // texto final completo, siempre
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
-                val existing = messages.firstOrNull { it.id == replyId }
-                if (e is OnlineAiException) {
-                    // Error de la IA online: se explica con un texto claro (y se conservan las tarjetas si las hay).
-                    if (existing == null || existing.text.isBlank()) {
-                        val why = onlineErrorText(context, e)
-                        val fb = fallbackText
-                        if (existing != null && fb != null) upsert(listOf(fb, why).joinToString("\n\n"))
-                        else upsert(why, error = true)
-                    }
-                } else if (existing == null || existing.text.isBlank()) {
-                    val fb = fallbackText
-                    if (existing != null && fb != null) upsert(fb)   // hay tarjetas: se conservan con un texto simple
-                    else {
-                        val reason = e.message?.take(140) ?: e.javaClass.simpleName
-                        upsert(context.getString(R.string.ai_error_message, reason), error = true)
-                    }
-                }
-            } finally {
-                isThinking = false
-                persist()
-            }
-        }
-    }
-
-    if (isActive && !activeTermsAccepted && !termsDismissed) {
-        if (onlineMode) AiOnlineTermsDialog(
-            onAccept = { settings.saveOnlineTermsAccepted(true); onlineTermsAccepted = true },
-            onDismiss = { termsDismissed = true }
-        ) else AiTermsDialog(
-            onAccept = { settings.saveTermsAccepted(true); termsAccepted = true },
-            onDismiss = { termsDismissed = true }
-        )
-    }
-    if (showTermsAgain) {
-        if (onlineMode) AiOnlineTermsDialog(
-            onAccept = { settings.saveOnlineTermsAccepted(true); onlineTermsAccepted = true; showTermsAgain = false },
-            onDismiss = { showTermsAgain = false }
-        ) else AiTermsDialog(
-            onAccept = { settings.saveTermsAccepted(true); termsAccepted = true; showTermsAgain = false },
-            onDismiss = { showTermsAgain = false }
-        )
-    }
-
-    pickerFor?.let { cmd ->
-        SongPickerDialog(
-            songs = librarySongs, max = AiCommands.MAX_SONGS,
-            onConfirm = { picked ->
-                pickerFor = null
-                val pickLang = com.music.musicflame.data.JarvisLang.chatLang(context)
-                // Los títulos escritos en el mensaje son solo para que el historial se lea bien: las canciones ya vienen elegidas.
-                runCommand("/" + cmd.label(pickLang) + " " + picked.joinToString("; ") { it.title }, picked)
-            },
-            onDismiss = { pickerFor = null }
-        )
-    }
+    AiChatDialogs(vm, settings, isActive, onlineMode, activeTermsAccepted, termsAcceptedState, onlineTermsAcceptedState, session)
 
     // Colores de superficie: mismo diseño "cristal" con o sin imagen de fondo.
     // Mismo diseño "cristal" con o sin imagen: superficies translúcidas + borde fino. Con imagen son un poco más
@@ -585,174 +237,7 @@ fun AiChatScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(if (hasBackgroundImage) Color.Transparent else scheme.background)) {
-        // Ambiente detrás del chat. Con imagen de fondo: velo degradado del color del tema (más marcado arriba, donde
-        // está la tarjeta, y abajo, donde está la caja de texto) para que se lea sobre cualquier foto.
-        // Sin imagen: un resplandor suave del color principal para que no se vea plano.
-        Box(
-            Modifier.matchParentSize().drawBehind {
-                if (hasBackgroundImage) {
-                    drawRect(Brush.verticalGradient(listOf(scheme.background.copy(alpha = 0.55f), scheme.background.copy(alpha = 0.30f), scheme.background.copy(alpha = 0.62f))))
-                } else {
-                    drawRect(Brush.radialGradient(listOf(scheme.primary.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width / 2f, 0f), radius = size.width * 1.2f))
-                    drawRect(Brush.radialGradient(listOf(scheme.tertiary.copy(alpha = 0.08f), Color.Transparent), center = Offset(size.width, size.height), radius = size.width))
-                }
-            }
-        )
-        // imePadding UNA sola vez; la altura útil real se mide justo debajo (ya sin el teclado).
-        Box(Modifier.fillMaxSize().imePadding()) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                // La tarjeta de la IA NO se compacta al abrir el teclado; solo en alturas absurdamente chicas (p. ej. horizontal).
-                val compact = maxHeight < 260.dp
-                val isEmpty = messages.isEmpty() && !isThinking
-
-                // Al abrir/cerrar el teclado, dejar el último mensaje a la vista
-                LaunchedEffect(maxHeight) { if (messages.isNotEmpty()) listState.scrollToItem(messages.size - 1) }
-
-                Column(Modifier.fillMaxSize()) {
-                    // ---------- Tarjeta superior: orbe + nombre + frase ----------
-                    AiHeader(
-                        name = name, phrase = phrase, thinking = isThinking, compact = compact,
-                        panelColor = panelColor, onPanel = onPanel,
-                        statusText = if (onlineMode) stringResource(R.string.ai_status_online, onlineModel.displayName) else stringResource(R.string.ai_status_local),
-                        statusOnline = onlineMode,
-                        onClear = { messages.clear(); settings.clearHistory(); pendingPlaylist = null; pendingQuiz = null }
-                    )
-                    // Barra fina de tokens de hoy, solo en modo online (se actualiza sola con cada respuesta).
-                    if (onlineMode && activeTermsAccepted) AiUsageBar(
-                        model = onlineModel, compact = true,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp)
-                    )
-
-                    // ---------- Mensajes ----------
-                    if (isEmpty) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        // Solo una línea discreta (los atajos ahora son los comandos "/"), y solo con la IA online.
-                        if (activeTermsAccepted && onlineMode && !compact) EmptyCommandHint(color = pillColor)
-                    } else LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(messages, key = { it.id }) { msg ->
-                            val picks = if (msg.songIds.isEmpty()) emptyList() else msg.songIds.mapNotNull { songsById[it] }
-                            ChatBubble(
-                                msg = msg, typing = false, mode = bubbleMode, customColor = customColor, rainbowPhase = rainbowPhase,
-                                glass = hasBackgroundImage, songs = picks, stats = stats, waiting = isThinking && msg.id == messages.lastOrNull()?.id && !msg.fromUser,
-                                onPlaySong = { song -> onPlaySong(song, picks) },
-                                onCopy = {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.setPrimaryClip(ClipData.newPlainText("chat", msg.text))
-                                    Toast.makeText(context, context.getString(R.string.ai_copied), Toast.LENGTH_SHORT).show()
-                                }
-                            )
-                        }
-                        pendingPlaylist?.let { _ ->
-                            item(key = "pending_playlist") {
-                                PlaylistConfirmCard(color = pillColor, onSave = { savePendingPlaylist() }, onDiscard = { discardPendingPlaylist() })
-                            }
-                        }
-                        pendingQuiz?.let { quiz ->
-                            item(key = "pending_quiz") {
-                                QuizOptionsCard(options = quiz.options, color = pillColor, onPick = { answerQuiz(it) })
-                            }
-                        }
-                        if (showTyping) {
-                            item(key = "typing") {
-                                ChatBubble(
-                                    msg = AiMessage(-1L, false, "", timeMs = 0L), typing = true, mode = bubbleMode,
-                                    customColor = customColor, rainbowPhase = rainbowPhase, onCopy = null
-                                )
-                            }
-                        }
-                    }
-
-                    // ---------- Caja de texto en píldora + botón enviar circular (sin franja de fondo) ----------
-                    if (!activeTermsAccepted) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp), color = pillColor,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.ai_terms_required), fontSize = 13.sp, modifier = Modifier.weight(1f), color = scheme.onSurfaceVariant)
-                                Button(onClick = { showTermsAgain = true }) { Text(stringResource(R.string.ai_terms_view)) }
-                            }
-                        }
-                    } else {
-                        var focused by remember { mutableStateOf(false) }
-                        val canSend = input.isNotBlank() && !isThinking
-                        val sendColor by animateColorAsState(
-                            if (canSend || isThinking) scheme.primary else scheme.surfaceContainerHighest.copy(alpha = 0.92f),
-                            label = "sendColor"
-                        )
-                        AnimatedVisibility(
-                            visible = showPanel && panelCommands.isNotEmpty(),
-                            enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()
-                        ) {
-                            CommandPanel(
-                                commands = panelCommands, lang = lang, online = onlineMode, color = pillColor,
-                                onPick = { pickCommand(it) { t -> send(t) } }
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            // Botón "/": abre/cierra el menú de comandos (visible también sin IA online; ahí avisa que la requiere).
-                            AiChatScreenSeccion1(onlineMode, onlineTermsAccepted, termsAccepted, vm, hasBackgroundImage)
-                            Spacer(Modifier.width(8.dp))
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(26.dp),
-                                color = pillColor,
-                                shadowElevation = 3.dp,
-                                border = BorderStroke(
-                                    if (focused) 1.5.dp else 1.dp,
-                                    if (focused) scheme.primary else scheme.outline.copy(alpha = 0.45f)
-                                )
-                            ) {
-                                Box(
-                                    Modifier.heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 14.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    if (input.isEmpty()) Text(
-                                        stringResource(R.string.ai_input_hint), fontSize = 16.sp, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant.copy(alpha = 0.8f)
-                                    )
-                                    BasicTextField(
-                                        value = input, onValueChange = { input = AiCommands.normalizeSlash(it) },
-                                        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-                                        textStyle = TextStyle(color = scheme.onSurface, fontSize = 16.sp, lineHeight = 22.sp),
-                                        cursorBrush = SolidColor(scheme.primary),
-                                        maxLines = 4,
-                                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-                                        keyboardActions = KeyboardActions(onSend = { send() })
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Box(
-                                modifier = Modifier.size(52.dp).clip(CircleShape).background(
-                                        if (canSend || isThinking) Brush.linearGradient(listOf(scheme.primary, lerp(scheme.primary, scheme.tertiary, 0.55f)))
-                                        else SolidColor(sendColor)
-                                    )
-                                    .clickable(enabled = canSend) { send() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isThinking) CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = scheme.onPrimary
-                                ) else Icon(
-                                    Icons.AutoMirrored.Filled.Send, stringResource(R.string.ai_send),
-                                    tint = if (canSend) scheme.onPrimary else scheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    AiChatBody(vm, messages, listState, settings, songsById, name, phrase, isThinking, onlineMode, onlineModel, activeTermsAccepted, onlineTermsAccepted, termsAccepted, showPanel, panelCommands, bubbleMode, customColor, rainbowPhase, showTyping, hasBackgroundImage, onPlaySong, session, modifier)
 }
 
 @Composable
@@ -1071,4 +556,665 @@ private fun onlineErrorText(context: Context, e: OnlineAiException): String = wh
     OnlineErrorKind.NETWORK -> context.getString(R.string.ai_online_err_network)
     OnlineErrorKind.SERVER -> context.getString(R.string.ai_online_err_server)
     OnlineErrorKind.OTHER -> context.getString(R.string.ai_online_err_other, e.message?.take(140) ?: "")
+}
+
+/** Comandos "/", quiz, playlists pendientes y envío de mensajes del chat de IA. Se crea en cada recomposición. */
+private class AiChatSession(
+    private val context: Context,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val vm: AiChatViewModel,
+    private val messages: androidx.compose.runtime.snapshots.SnapshotStateList<AiMessage>,
+    private val settings: AiChatSettings,
+    private val persistLock: Mutex,
+    isThinkingState: androidx.compose.runtime.MutableState<Boolean>,
+    private val name: String,
+    private val onlineMode: Boolean,
+    private val activeTermsAccepted: Boolean,
+    private val nowPlayingLabel: String?,
+    private val nowPlayingSongId: Long?,
+    private val onPlaylistsChanged: () -> Unit,
+) {
+    private var isThinking by isThinkingState
+    private var input by vm::input
+    private var slashOpen by vm::slashOpen
+    private var pickerFor by vm::pickerFor
+    private var pendingPlaylist by vm::pendingPlaylist
+    private var pendingQuiz by vm::pendingQuiz
+    private val stats by vm::stats
+
+    private fun persist() {
+        val snapshot = messages.toList()
+        scope.launch(Dispatchers.IO) { persistLock.withLock { settings.saveHistory(snapshot) } }   // nunca escribir a disco en el hilo principal
+    }
+
+    fun upsertReply(replyId: Long, text: String, error: Boolean = false, songIds: List<Long>? = null) {
+        val i = messages.indexOfFirst { it.id == replyId }
+        if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
+        else messages[i] = messages[i].copy(text = text, isError = error, songIds = songIds ?: messages[i].songIds)
+    }
+
+    fun runCommand(text: String, preselected: List<Song>?) {
+        pendingPlaylist = null; pendingQuiz = null
+        messages.add(AiMessage(System.nanoTime(), true, text))
+        persist()
+        val replyId = System.nanoTime()
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
+        val parsed = AiCommands.parse(text)
+        if (parsed == null) {
+            upsertReply(replyId, context.getString(R.string.ai_cmd_unknown, AiCommands.labels(lang)))
+            persist(); return
+        }
+        if (!onlineMode) {
+            upsertReply(replyId, context.getString(R.string.ai_cmd_online_only))
+            persist(); return
+        }
+        val library = SongLibraryHolder.songs
+        val statsSnapshot = stats
+        val nowId = nowPlayingSongId
+        val aiName = name
+        val args = parsed.args
+        val needsLibrary = parsed.cmd in setOf(AiCommand.ANALYZE, AiCommand.OPINION, AiCommand.PLAYLIST, AiCommand.WRAPPED, AiCommand.ROAST, AiCommand.QUIZ)
+        if (library.isEmpty() && needsLibrary) {
+            upsertReply(replyId, context.getString(R.string.ai_cmd_no_library))
+            persist(); return
+        }
+        isThinking = true
+        val lastUi = AtomicLong(0L)
+        fun streamTo(partial: String) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastUi.get() >= 45L) {
+                lastUi.set(now)
+                scope.launch(Dispatchers.Main.immediate) { upsertReply(replyId, partial) }
+            }
+        }
+        scope.launch {
+            try {
+                when (parsed.cmd) {
+                    AiCommand.ANALYZE, AiCommand.OPINION -> {
+                        val res = if (preselected != null) AiCommands.Resolved(preselected.take(AiCommands.MAX_SONGS), emptyList(), false)
+                        else withContext(Dispatchers.Default) { AiCommands.resolveSongs(args, library) }
+                        if (res.songs.isEmpty()) {
+                            val extra = if (res.notFound.isNotEmpty()) "\n" + context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", ")) else ""
+                            upsertReply(replyId, context.getString(R.string.ai_cmd_need_songs) + extra, error = true)
+                            return@launch
+                        }
+                        val req = if (parsed.cmd == AiCommand.ANALYZE) AiCommands.analyze(aiName, lang, res.songs, statsSnapshot)
+                        else AiCommands.opinion(aiName, lang, res.songs, statsSnapshot)
+                        val answer = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo)
+                        val notes = ArrayList<String>(2)
+                        if (res.notFound.isNotEmpty()) notes += context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", "))
+                        if (res.truncated) notes += context.getString(R.string.ai_cmd_too_many, AiCommands.MAX_SONGS)
+                        upsertReply(replyId, (listOf(answer) + notes).joinToString("\n\n"))
+                    }
+                    AiCommand.TELL -> {
+                        val subject = AiCommands.tellSubject(args, library, statsSnapshot, nowId, lang)
+                        subject.song?.let { upsertReply(replyId, "", songIds = listOf(it.id)) }
+                        val req = AiCommands.tell(aiName, lang, subject)
+                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                    }
+                    AiCommand.WRAPPED, AiCommand.ROAST -> {
+                        val data = withContext(Dispatchers.Default) { AiCommands.wrappedData(library, statsSnapshot, lang) }
+                        if (parsed.cmd == AiCommand.WRAPPED && !data.hasPlays) {
+                            upsertReply(replyId, context.getString(R.string.ai_cmd_wrapped_empty))
+                            return@launch
+                        }
+                        val req = if (parsed.cmd == AiCommand.WRAPPED) {
+                            upsertReply(replyId, "", songIds = data.topSongs.map { it.id })
+                            AiCommands.wrapped(aiName, lang, data)
+                        } else {
+                            val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(library, statsSnapshot, lang) }
+                            AiCommands.roast(aiName, lang, summary, data)
+                        }
+                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                    }
+                    AiCommand.DUEL -> {
+                        val pair = AiCommands.splitDuel(args)
+                        if (pair == null) {
+                            upsertReply(replyId, context.getString(R.string.ai_cmd_duel_need), error = true)
+                            return@launch
+                        }
+                        val sides = withContext(Dispatchers.Default) {
+                            AiCommands.duelSide(pair.first, library, statsSnapshot, lang) to AiCommands.duelSide(pair.second, library, statsSnapshot, lang)
+                        }
+                        val ids = (sides.first.songs + sides.second.songs).map { it.id }
+                        if (ids.isNotEmpty()) upsertReply(replyId, "", songIds = ids)
+                        val req = AiCommands.duel(aiName, lang, sides.first, sides.second)
+                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                    }
+                    AiCommand.PLAYLIST -> {
+                        val cands = withContext(Dispatchers.Default) { AiCommands.playlistCandidates(args, library, statsSnapshot) }
+                        val req = AiCommands.playlist(aiName, lang, args, cands)
+                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
+                        val result = AiCommands.parsePlaylist(raw, cands)
+                        if (result == null) {
+                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
+                            return@launch
+                        }
+                        upsertReply(
+                            replyId,
+                            context.getString(R.string.ai_cmd_playlist_ready, result.name, result.songs.size, result.why).trim(),
+                            songIds = result.songs.map { it.id }
+                        )
+                        pendingPlaylist = PendingPlaylist(result.name, result.songs)   // se pregunta antes de guardar nada
+                    }
+                    AiCommand.QUIZ -> {
+                        val req = AiCommands.quiz(aiName, lang, library, statsSnapshot)
+                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
+                        val quiz = AiCommands.parseQuiz(raw)
+                        if (quiz == null) {
+                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
+                            return@launch
+                        }
+                        upsertReply(replyId, quiz.question)
+                        pendingQuiz = PendingQuiz(quiz.options, quiz.correct, quiz.why)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
+                val why = if (e is OnlineAiException) onlineErrorText(context, e)
+                else context.getString(R.string.ai_error_message, e.message?.take(140) ?: e.javaClass.simpleName)
+                val existing = messages.firstOrNull { it.id == replyId }
+                if (existing == null || existing.text.isBlank()) upsertReply(replyId, why, error = true)
+                else upsertReply(replyId, existing.text + "\n\n" + why)   // se conserva lo que ya había llegado
+            } finally {
+                isThinking = false
+                persist()
+            }
+        }
+    }
+
+    fun answerQuiz(i: Int) {
+        val q = pendingQuiz ?: return
+        pendingQuiz = null
+        val now = System.nanoTime()
+        messages.add(AiMessage(now, true, "${'A' + i}) ${q.options[i]}"))
+        val head = if (i == q.correct) context.getString(R.string.ai_cmd_quiz_correct)
+        else context.getString(R.string.ai_cmd_quiz_wrong, "${'A' + q.correct}) ${q.options[q.correct]}")
+        val body = listOfNotNull(head, q.why.takeIf { it.isNotBlank() }, context.getString(R.string.ai_cmd_quiz_again)).joinToString("\n\n")
+        messages.add(AiMessage(now + 1, false, body))
+        persist()
+    }
+
+    fun savePendingPlaylist() {
+        val p = pendingPlaylist ?: return
+        pendingPlaylist = null
+        scope.launch {
+            val created = withContext(Dispatchers.IO) { PlaylistRepository(context).createPlaylistWithSongs(p.name, p.songs.map { it.id }) }
+            messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_saved, created.name, created.songIds.size)))
+            persist()
+            onPlaylistsChanged()
+        }
+    }
+
+    fun discardPendingPlaylist() {
+        pendingPlaylist = null
+        messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_discarded)))
+        persist()
+    }
+
+    /** Toca un comando del menú: abre el selector, lo ejecuta o lo deja escrito para completar el argumento. */
+    fun pickCommand(cmd: AiCommand, send: (String) -> Unit) {
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
+        slashOpen = false
+        if (!onlineMode) {
+            input = ""
+            Toast.makeText(context, context.getString(R.string.ai_cmd_online_only), Toast.LENGTH_LONG).show()
+            return
+        }
+        when {
+            cmd.usesPicker -> { input = ""; pickerFor = cmd }
+            cmd.runsAlone -> { input = ""; send("/" + cmd.label(lang)) }
+            else -> input = "/" + cmd.label(lang) + " "
+        }
+    }
+
+    fun send(override: String? = null) {
+        val text = AiCommands.normalizeSlash((override ?: input).trim())
+        if (text.isEmpty() || isThinking) return
+        if (!activeTermsAccepted) return
+        if (text.startsWith("/")) {
+            val parsedCmd = AiCommands.parse(text)
+            input = ""; slashOpen = false
+            // /analiza y /opinion sin canciones: se abre el selector en vez de mandar un mensaje vacío.
+            if (parsedCmd != null && parsedCmd.cmd.usesPicker && parsedCmd.args.isBlank() && onlineMode) pickerFor = parsedCmd.cmd
+            else runCommand(text, null)
+            return
+        }
+        pendingPlaylist = null; pendingQuiz = null
+        if (override == null) input = ""
+        messages.add(AiMessage(System.nanoTime(), true, text))
+        persist()
+        isThinking = true
+        val replyId = System.nanoTime()
+        fun upsert(text: String, error: Boolean = false, songIds: List<Long>? = null) {
+            val i = messages.indexOfFirst { it.id == replyId }
+            if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
+            else messages[i] = messages[i].copy(text = text, isError = error)
+        }
+        val lastUiUpdate = AtomicLong(0L)
+        val librarySnapshot = SongLibraryHolder.songs
+        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)   // idioma de la app
+        val statsSnapshot = stats
+        scope.launch {
+            var fallbackText: String? = null
+            try {
+                // 1) Búsqueda en la biblioteca REAL (sin IA, instantánea): las tarjetas aparecen YA,
+                //    sin esperar al modelo, y la IA solo comenta datos verdaderos en vez de adivinar.
+                val lib = withContext(Dispatchers.Default) {
+                    AiLibraryContext.build(text, librarySnapshot, statsSnapshot, nowPlayingSongId)
+                }
+                // Resumen fijo (cuántas canciones, artistas y géneros top): la IA siempre conoce la biblioteca.
+                val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(librarySnapshot, statsSnapshot, lang) }
+                fallbackText = lib.fallbackText
+                if (lib.picks.isNotEmpty()) upsert("", songIds = lib.picks.map { it.id })
+
+                if (!onlineMode && !LocalLlm.isReady(context)) {
+                    val hint = context.getString(R.string.ai_no_model_message)
+                    if (lib.picks.isNotEmpty()) upsert(listOfNotNull(lib.fallbackText, hint).joinToString("\n\n"))
+                    else upsert(hint, error = true)
+                    return@launch
+                }
+
+                // 2) El modelo redacta el comentario con esos datos (online o local según el modo elegido).
+                val history = messages.toList()
+                var prefix = ""   // aviso que se antepone si la IA online falla y responde la offline de respaldo
+                fun onPartial(partial: String) {
+                    // callback desde hilo de fondo: se limita a ~22 fps y se pasa al hilo principal
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastUiUpdate.get() >= 45L) {
+                        lastUiUpdate.set(now)
+                        val shown = prefix + partial
+                        scope.launch(Dispatchers.Main.immediate) { upsert(shown) }
+                    }
+                }
+                val answer = if (onlineMode) {
+                    try {
+                        OnlineLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                    } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
+                        // Sin internet, cuota agotada o Groq caído: si hay modelo offline descargado, responde ese.
+                        val canFallBack = e.kind in setOf(OnlineErrorKind.RATE_LIMIT, OnlineErrorKind.NETWORK, OnlineErrorKind.SERVER) &&
+                            LocalLlm.isReady(context)
+                        if (!canFallBack) throw e
+                        prefix = context.getString(R.string.ai_online_fallback_notice) + "\n\n"
+                        upsert(prefix.trim())
+                        LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                    }
+                } else {
+                    LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                }
+                upsert(prefix + answer)   // texto final completo, siempre
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
+                val existing = messages.firstOrNull { it.id == replyId }
+                if (e is OnlineAiException) {
+                    // Error de la IA online: se explica con un texto claro (y se conservan las tarjetas si las hay).
+                    if (existing == null || existing.text.isBlank()) {
+                        val why = onlineErrorText(context, e)
+                        val fb = fallbackText
+                        if (existing != null && fb != null) upsert(listOf(fb, why).joinToString("\n\n"))
+                        else upsert(why, error = true)
+                    }
+                } else if (existing == null || existing.text.isBlank()) {
+                    val fb = fallbackText
+                    if (existing != null && fb != null) upsert(fb)   // hay tarjetas: se conservan con un texto simple
+                    else {
+                        val reason = e.message?.take(140) ?: e.javaClass.simpleName
+                        upsert(context.getString(R.string.ai_error_message, reason), error = true)
+                    }
+                }
+            } finally {
+                isThinking = false
+                persist()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiChatEffects(
+    vm: AiChatViewModel,
+    messages: androidx.compose.runtime.snapshots.SnapshotStateList<AiMessage>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    isActive: Boolean,
+    onlineMode: Boolean,
+    isThinking: Boolean,
+    showTyping: Boolean,
+) {
+    val context = LocalContext.current
+    var stats by vm::stats
+    val pendingPlaylist by vm::pendingPlaylist
+    val pendingQuiz by vm::pendingQuiz
+    DisposableEffect(isActive) {
+        val window = context.findActivity()?.window
+        val previous = window?.attributes?.softInputMode
+        if (isActive && window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { if (previous != null) window?.setSoftInputMode(previous) }
+    }
+    // --- Estadísticas de escuchas para las tarjetas (se leen en IO, nunca en el hilo principal) --
+    // --- Modelo: se carga al entrar a la pestaña y se LIBERA tras 90 s fuera de ella ---
+    // (el modelo ocupa >1.6 GB de RAM; dejarlo cargado mientras suena música ralentizaba toda la app).
+    LaunchedEffect(isActive, onlineMode) {
+        if (isActive) {
+            stats = withContext(Dispatchers.IO) { StatsRepository(context).getAllStats() }
+            // En modo online el modelo local no hace falta: se libera su RAM y solo se vuelve a cargar si se usa de respaldo.
+            if (onlineMode) LocalLlm.unloadWhenIdle() else LocalLlm.preload(context)
+        } else {
+            delay(90_000L)
+            LocalLlm.unloadWhenIdle()
+        }
+    }
+    LaunchedEffect(messages.size, showTyping) {
+        val last = messages.size + (if (showTyping) 1 else 0) - 1
+        if (last >= 0) listState.animateScrollToItem(last)
+    }
+    // Al aparecer la confirmación de playlist o las opciones del quiz, dejarlas a la vista
+    LaunchedEffect(pendingPlaylist, pendingQuiz) {
+        val extra = (if (pendingPlaylist != null) 1 else 0) + (if (pendingQuiz != null) 1 else 0)
+        if (extra > 0) listState.animateScrollToItem(messages.size + extra - 1)
+    }
+    // Mientras la respuesta va llegando, mantener la vista abajo
+    val streamLen = messages.lastOrNull()?.text?.length ?: 0
+    LaunchedEffect(streamLen) {
+        if (isThinking && messages.isNotEmpty()) listState.scrollToItem(messages.size - 1)
+    }
+}
+
+@Composable
+private fun AiChatDialogs(
+    vm: AiChatViewModel,
+    settings: AiChatSettings,
+    isActive: Boolean,
+    onlineMode: Boolean,
+    activeTermsAccepted: Boolean,
+    termsState: androidx.compose.runtime.MutableState<Boolean>,
+    onlineTermsState: androidx.compose.runtime.MutableState<Boolean>,
+    session: AiChatSession,
+) {
+    val context = LocalContext.current
+    var termsAccepted by termsState
+    var onlineTermsAccepted by onlineTermsState
+    var termsDismissed by vm::termsDismissed
+    var showTermsAgain by vm::showTermsAgain
+    var pickerFor by vm::pickerFor
+    val librarySongs = SongLibraryHolder.songs
+    if (isActive && !activeTermsAccepted && !termsDismissed) {
+        if (onlineMode) AiOnlineTermsDialog(
+            onAccept = { settings.saveOnlineTermsAccepted(true); onlineTermsAccepted = true },
+            onDismiss = { termsDismissed = true }
+        ) else AiTermsDialog(
+            onAccept = { settings.saveTermsAccepted(true); termsAccepted = true },
+            onDismiss = { termsDismissed = true }
+        )
+    }
+    if (showTermsAgain) {
+        if (onlineMode) AiOnlineTermsDialog(
+            onAccept = { settings.saveOnlineTermsAccepted(true); onlineTermsAccepted = true; showTermsAgain = false },
+            onDismiss = { showTermsAgain = false }
+        ) else AiTermsDialog(
+            onAccept = { settings.saveTermsAccepted(true); termsAccepted = true; showTermsAgain = false },
+            onDismiss = { showTermsAgain = false }
+        )
+    }
+
+    pickerFor?.let { cmd ->
+        SongPickerDialog(
+            songs = librarySongs, max = AiCommands.MAX_SONGS,
+            onConfirm = { picked ->
+                pickerFor = null
+                val pickLang = com.music.musicflame.data.JarvisLang.chatLang(context)
+                // Los títulos escritos en el mensaje son solo para que el historial se lea bien: las canciones ya vienen elegidas.
+                session.runCommand("/" + cmd.label(pickLang) + " " + picked.joinToString("; ") { it.title }, picked)
+            },
+            onDismiss = { pickerFor = null }
+        )
+    }
+}
+
+@Composable
+private fun AiChatBody(
+    vm: AiChatViewModel,
+    messages: androidx.compose.runtime.snapshots.SnapshotStateList<AiMessage>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    settings: AiChatSettings,
+    songsById: Map<Long, Song>,
+    name: String,
+    phrase: String,
+    isThinking: Boolean,
+    onlineMode: Boolean,
+    onlineModel: com.music.musicflame.data.OnlineModel,
+    activeTermsAccepted: Boolean,
+    onlineTermsAccepted: Boolean,
+    termsAccepted: Boolean,
+    showPanel: Boolean,
+    panelCommands: List<AiCommand>,
+    bubbleMode: String,
+    customColor: Color,
+    rainbowPhase: androidx.compose.runtime.State<Float>?,
+    showTyping: Boolean,
+    hasBackgroundImage: Boolean,
+    onPlaySong: (Song, List<Song>) -> Unit,
+    session: AiChatSession,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val panelColor = scheme.surfaceContainer.copy(alpha = if (hasBackgroundImage) 0.78f else 0.92f)
+    val onPanel = scheme.onSurface
+    val pillColor = scheme.surfaceContainerHigh.copy(alpha = if (hasBackgroundImage) 0.90f else 0.97f)
+    var pendingPlaylist by vm::pendingPlaylist
+    var pendingQuiz by vm::pendingQuiz
+    Box(modifier = modifier.fillMaxSize().background(if (hasBackgroundImage) Color.Transparent else scheme.background)) {
+        // Ambiente detrás del chat. Con imagen de fondo: velo degradado del color del tema (más marcado arriba, donde
+        // está la tarjeta, y abajo, donde está la caja de texto) para que se lea sobre cualquier foto.
+        // Sin imagen: un resplandor suave del color principal para que no se vea plano.
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                if (hasBackgroundImage) {
+                    drawRect(Brush.verticalGradient(listOf(scheme.background.copy(alpha = 0.55f), scheme.background.copy(alpha = 0.30f), scheme.background.copy(alpha = 0.62f))))
+                } else {
+                    drawRect(Brush.radialGradient(listOf(scheme.primary.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width / 2f, 0f), radius = size.width * 1.2f))
+                    drawRect(Brush.radialGradient(listOf(scheme.tertiary.copy(alpha = 0.08f), Color.Transparent), center = Offset(size.width, size.height), radius = size.width))
+                }
+            }
+        )
+        // imePadding UNA sola vez; la altura útil real se mide justo debajo (ya sin el teclado).
+        Box(Modifier.fillMaxSize().imePadding()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // La tarjeta de la IA NO se compacta al abrir el teclado; solo en alturas absurdamente chicas (p. ej. horizontal).
+                val compact = maxHeight < 260.dp
+                val isEmpty = messages.isEmpty() && !isThinking
+
+                // Al abrir/cerrar el teclado, dejar el último mensaje a la vista
+                LaunchedEffect(maxHeight) { if (messages.isNotEmpty()) listState.scrollToItem(messages.size - 1) }
+
+                Column(Modifier.fillMaxSize()) {
+                    // ---------- Tarjeta superior: orbe + nombre + frase ----------
+                    AiHeader(
+                        name = name, phrase = phrase, thinking = isThinking, compact = compact,
+                        panelColor = panelColor, onPanel = onPanel,
+                        statusText = if (onlineMode) stringResource(R.string.ai_status_online, onlineModel.displayName) else stringResource(R.string.ai_status_local),
+                        statusOnline = onlineMode,
+                        onClear = { messages.clear(); settings.clearHistory(); pendingPlaylist = null; pendingQuiz = null }
+                    )
+                    // Barra fina de tokens de hoy, solo en modo online (se actualiza sola con cada respuesta).
+                    if (onlineMode && activeTermsAccepted) AiUsageBar(
+                        model = onlineModel, compact = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp)
+                    )
+
+                    // ---------- Mensajes ----------
+                    if (isEmpty) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        // Solo una línea discreta (los atajos ahora son los comandos "/"), y solo con la IA online.
+                        if (activeTermsAccepted && onlineMode && !compact) EmptyCommandHint(color = pillColor)
+                    } else AiChatMessages(vm, messages, listState, songsById, bubbleMode, customColor, rainbowPhase, hasBackgroundImage, isThinking, showTyping, pillColor, onPlaySong, session, Modifier.weight(1f).fillMaxWidth())
+
+                    // ---------- Caja de texto en píldora + botón enviar circular (sin franja de fondo) ----------
+                    AiChatInputBar(vm, activeTermsAccepted, onlineMode, onlineTermsAccepted, termsAccepted, hasBackgroundImage, isThinking, showPanel, panelCommands, pillColor, session)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiChatMessages(
+    vm: AiChatViewModel,
+    messages: androidx.compose.runtime.snapshots.SnapshotStateList<AiMessage>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    songsById: Map<Long, Song>,
+    bubbleMode: String,
+    customColor: Color,
+    rainbowPhase: androidx.compose.runtime.State<Float>?,
+    hasBackgroundImage: Boolean,
+    isThinking: Boolean,
+    showTyping: Boolean,
+    pillColor: Color,
+    onPlaySong: (Song, List<Song>) -> Unit,
+    session: AiChatSession,
+    modifier: Modifier,
+) {
+    val context = LocalContext.current
+    val stats by vm::stats
+    val pendingPlaylist by vm::pendingPlaylist
+    val pendingQuiz by vm::pendingQuiz
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(messages, key = { it.id }) { msg ->
+            val picks = if (msg.songIds.isEmpty()) emptyList() else msg.songIds.mapNotNull { songsById[it] }
+            ChatBubble(
+                msg = msg, typing = false, mode = bubbleMode, customColor = customColor, rainbowPhase = rainbowPhase,
+                glass = hasBackgroundImage, songs = picks, stats = stats, waiting = isThinking && msg.id == messages.lastOrNull()?.id && !msg.fromUser,
+                onPlaySong = { song -> onPlaySong(song, picks) },
+                onCopy = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("chat", msg.text))
+                    Toast.makeText(context, context.getString(R.string.ai_copied), Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+        pendingPlaylist?.let { _ ->
+            item(key = "pending_playlist") {
+                PlaylistConfirmCard(color = pillColor, onSave = { session.savePendingPlaylist() }, onDiscard = { session.discardPendingPlaylist() })
+            }
+        }
+        pendingQuiz?.let { quiz ->
+            item(key = "pending_quiz") {
+                QuizOptionsCard(options = quiz.options, color = pillColor, onPick = { session.answerQuiz(it) })
+            }
+        }
+        if (showTyping) {
+            item(key = "typing") {
+                ChatBubble(
+                    msg = AiMessage(-1L, false, "", timeMs = 0L), typing = true, mode = bubbleMode,
+                    customColor = customColor, rainbowPhase = rainbowPhase, onCopy = null
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.AiChatInputBar(
+    vm: AiChatViewModel,
+    activeTermsAccepted: Boolean,
+    onlineMode: Boolean,
+    onlineTermsAccepted: Boolean,
+    termsAccepted: Boolean,
+    hasBackgroundImage: Boolean,
+    isThinking: Boolean,
+    showPanel: Boolean,
+    panelCommands: List<AiCommand>,
+    pillColor: Color,
+    session: AiChatSession,
+) {
+    var input by vm::input
+    var showTermsAgain by vm::showTermsAgain
+    val scheme = MaterialTheme.colorScheme
+    val lang = com.music.musicflame.data.JarvisLang.chatLang(LocalContext.current)
+    if (!activeTermsAccepted) {
+        Surface(
+            shape = RoundedCornerShape(24.dp), color = pillColor,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ai_terms_required), fontSize = 13.sp, modifier = Modifier.weight(1f), color = scheme.onSurfaceVariant)
+                Button(onClick = { showTermsAgain = true }) { Text(stringResource(R.string.ai_terms_view)) }
+            }
+        }
+    } else {
+        var focused by remember { mutableStateOf(false) }
+        val canSend = input.isNotBlank() && !isThinking
+        val sendColor by animateColorAsState(
+            if (canSend || isThinking) scheme.primary else scheme.surfaceContainerHighest.copy(alpha = 0.92f),
+            label = "sendColor"
+        )
+        AnimatedVisibility(
+            visible = showPanel && panelCommands.isNotEmpty(),
+            enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()
+        ) {
+            CommandPanel(
+                commands = panelCommands, lang = lang, online = onlineMode, color = pillColor,
+                onPick = { session.pickCommand(it) { t -> session.send(t) } }
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            // Botón "/": abre/cierra el menú de comandos (visible también sin IA online; ahí avisa que la requiere).
+            AiChatScreenSeccion1(onlineMode, onlineTermsAccepted, termsAccepted, vm, hasBackgroundImage)
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(26.dp),
+                color = pillColor,
+                shadowElevation = 3.dp,
+                border = BorderStroke(
+                    if (focused) 1.5.dp else 1.dp,
+                    if (focused) scheme.primary else scheme.outline.copy(alpha = 0.45f)
+                )
+            ) {
+                Box(
+                    Modifier.heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (input.isEmpty()) Text(
+                        stringResource(R.string.ai_input_hint), fontSize = 16.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                    BasicTextField(
+                        value = input, onValueChange = { input = AiCommands.normalizeSlash(it) },
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                        textStyle = TextStyle(color = scheme.onSurface, fontSize = 16.sp, lineHeight = 22.sp),
+                        cursorBrush = SolidColor(scheme.primary),
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { session.send() })
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier.size(52.dp).clip(CircleShape).background(
+                        if (canSend || isThinking) Brush.linearGradient(listOf(scheme.primary, lerp(scheme.primary, scheme.tertiary, 0.55f)))
+                        else SolidColor(sendColor)
+                    )
+                    .clickable(enabled = canSend) { session.send() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isThinking) CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = scheme.onPrimary
+                ) else Icon(
+                    Icons.AutoMirrored.Filled.Send, stringResource(R.string.ai_send),
+                    tint = if (canSend) scheme.onPrimary else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
 }

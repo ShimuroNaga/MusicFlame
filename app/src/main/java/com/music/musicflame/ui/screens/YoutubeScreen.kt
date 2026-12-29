@@ -187,12 +187,15 @@ fun YoutubeScreen(
     val textColor = LocalAppTextColor.current
     val cardRadius = if (LocalUseRoundCorners.current) 16.dp else 0.dp
 
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberSaveable { mutableStateOf("") }
+    val query by queryState
     val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
     var trending by vm::trending
-    var trendingLoading by remember { mutableStateOf(false) }
+    val trendingLoadingState = remember { mutableStateOf(false) }
+    val trendingLoading by trendingLoadingState
     var results by vm::results
-    var searching by remember { mutableStateOf(false) }
+    val searchingState = remember { mutableStateOf(false) }
+    val searching by searchingState
     var error by vm::error
 
     var suggestions by vm::suggestions
@@ -209,7 +212,8 @@ fun YoutubeScreen(
     val feedStaleState = remember { mutableStateOf<Boolean>(cachedFeed != null) }
     var feedStale by feedStaleState
     var feedContinuation by vm::feedContinuation
-    var feedLoading by remember { mutableStateOf(false) }
+    val feedLoadingState = remember { mutableStateOf(false) }
+    var feedLoading by feedLoadingState
     var feedFailed by vm::feedFailed
     var showLogin by vm::showLogin
     val avatarUrlState = remember { mutableStateOf<String?>(cachedFeed?.avatar) }
@@ -225,131 +229,7 @@ fun YoutubeScreen(
     val pullState = rememberPullToRefreshState()
     val listState = remember(query.isBlank()) { LazyListState() }
 
-    /** Pide la primera página del feed. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
-    suspend fun loadFeed(): Boolean {
-        // Ya hay una carga en curso (p. ej. la de al entrar a la pestaña): se espera su resultado en vez de
-        // devolver false, que mostraba el aviso de "revisa tu conexión" aunque todo estuviera bien.
-        if (feedLoading) {
-            while (feedLoading) delay(100)
-            return feed.isNotEmpty()
-        }
-        feedLoading = true
-        val hadFeed = feed.isNotEmpty()
-        if (!hadFeed) feedFailed = false
-        try {
-            val page = YoutubeAccountFeed.fetch()
-            if (page.videos.isEmpty()) {
-                if (!hadFeed) feedFailed = true
-                return false
-            }
-            feed = page.videos.map { it.toYt(untitled, unknown) }
-            feedContinuation = page.continuation
-            avatarUrl = page.avatar ?: avatarUrl
-            feedFailed = false
-            feedStale = false
-            YoutubeFeedCache.save(context, page.videos, avatarUrl)
-            return true
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
-            if (e is YoutubeAccountFeed.NotLoggedInException) {
-                loggedIn = false
-                feed = emptyList()
-                feedContinuation = null
-                YoutubeFeedCache.clear(context)
-            } else if (!hadFeed) {
-                feedFailed = true
-            }
-            return false
-        } finally {
-            feedLoading = false
-        }
-    }
-
-    /** Pide las tendencias. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
-    suspend fun loadTrending(): Boolean {
-        if (trendingLoading) {
-            while (trendingLoading) delay(100)
-            return trending.isNotEmpty()
-        }
-        trendingLoading = true
-        try {
-            val response = RetrofitClient.instance.getPopularMusicVideos()
-            val fresh = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
-            if (fresh.isEmpty()) return false
-            trending = fresh
-            return true
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_API", com.music.musicflame.data.LogText.of("e_yt_trending"), e)
-            return false
-        } finally {
-            trendingLoading = false
-        }
-    }
-
-    /** Vuelve a lanzar la búsqueda actual sin pasar por el esqueleto ni el debounce. */
-    suspend fun refreshSearch(): Boolean {
-        val q = query
-        return try {
-            val response = YouTubeRepository.search(q)
-            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
-            if (q == query) {
-                results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
-                error = null
-            }
-            true
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_refresh_search"), e)
-            false
-        }
-    }
-
-    // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña. Si se abrió con la caché, se
-    // refrescan en segundo plano (la lista vieja se queda visible hasta que llega la nueva).
-    LaunchedEffect(isActive, loggedIn) {
-        if (!isActive) return@LaunchedEffect
-        loggedIn = YoutubeAccountFeed.isLoggedIn()
-        if (loggedIn && (feed.isEmpty() || feedStale)) loadFeed()
-    }
-
-    // Tendencias: se cargan al ENTRAR a la pestaña (el pager mantiene las pantallas compuestas).
-    LaunchedEffect(isActive) {
-        if (isActive && trending.isEmpty()) loadTrending()
-    }
-
-    // Búsqueda con debounce (no satura la cuota de la API).
-    LaunchedEffect(query) {
-        if (query.isBlank() || link != null) {
-            searching = false; error = null; results = emptyList()
-            return@LaunchedEffect
-        }
-        searching = true
-        delay(500)
-        try {
-            error = null
-            val response = YouTubeRepository.search(query)
-            // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
-            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
-            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
-        }
-        searching = false
-    }
-
-    // Autocompletar: debounce de 300 ms; no se muestra justo después de elegir una sugerencia.
-    LaunchedEffect(query) {
-        if (query.isBlank() || link != null || query == pickedSuggestion) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        delay(300)
-        suggestions = YouTubeSuggestRepository.suggest(query)
-    }
+    YoutubeFeedEffects(vm, query, link != null, isActive, loggedInState, feedState, feedStaleState, searchingState, untitled, unknown, { loadYoutubeFeed(context, vm, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown) }, { loadYoutubeTrending(vm, trendingLoadingState, untitled, unknown) })
 
     BackHandler(enabled = isActive && selected != null) { selected = null }
     BackHandler(enabled = isActive && channel != null && selected == null) { channel = null }
@@ -363,72 +243,7 @@ fun YoutubeScreen(
         Column(modifier = Modifier.fillMaxSize()) {
 
             // --- Buscador propio ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(if (cardRadius > 0.dp) 24.dp else 0.dp))
-                    .background(if (hasBackgroundImage) Color.Black.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp),
-                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
-                )
-                Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
-                        Text(stringResource(R.string.yt_search_hint), fontSize = 14.sp, color = textColor.copy(alpha = 0.5f))
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(fontSize = 15.sp, color = textColor),
-                        cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
-                    )
-                    DropdownMenu(
-                        expanded = fieldFocused && suggestions.isNotEmpty(),
-                        onDismissRequest = { suggestions = emptyList() },
-                        properties = PopupProperties(focusable = false) // no le quita el foco/teclado al campo
-                    ) {
-                        suggestions.forEach { suggestion ->
-                            DropdownMenuItem(
-                                text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                onClick = {
-                                    pickedSuggestion = suggestion
-                                    query = suggestion
-                                    suggestions = emptyList()
-                                }
-                            )
-                        }
-                    }
-                }
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
-                        Icon(
-                            Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp),
-                            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
-                cleanChannelSeccion1(loggedInState, vm, avatarUrlState, feedStaleState, feedState, hasBackgroundImage)
-            }
-
-            // --- Descargas en curso / recientes ---
-            if (jobs.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    jobs.takeLast(3).forEach { job -> DownloadJobCard(job, cardRadius, hasBackgroundImage) }
-                }
-                Spacer(Modifier.height(6.dp))
-            }
+            YoutubeSearchBar(vm, queryState, loggedInState, avatarUrlState, feedStaleState, feedState, jobs, cardRadius, hasBackgroundImage)
 
             // --- Contenido (tirar hacia abajo para refrescar) ---
             PullToRefreshBox(
@@ -438,9 +253,9 @@ fun YoutubeScreen(
                         refreshing = true
                         try {
                             val ok = when {
-                                query.isNotBlank() -> refreshSearch()
-                                loggedIn -> loadFeed()
-                                else -> loadTrending()
+                                query.isNotBlank() -> refreshYoutubeSearch(vm, queryState, untitled, unknown)
+                                loggedIn -> loadYoutubeFeed(context, vm, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown)
+                                else -> loadYoutubeTrending(vm, trendingLoadingState, untitled, unknown)
                             }
                             if (ok) {
                                 // Solo si la lista está en pantalla: animar sobre un LazyColumn sin componer se quedaría esperando.
@@ -467,159 +282,12 @@ fun YoutubeScreen(
                     )
                 }
             ) {
-                when {
-                    link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
-
-                    showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
-                    error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-                    }
-                    list.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val minHeight = maxHeight
-                        // Desplazable (aunque no haya nada que mover) para que el gesto de refrescar también funcione aquí.
-                        Box(
-                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Filled.OndemandVideo, contentDescription = null, modifier = Modifier.size(64.dp),
-                                tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                if (query.isBlank()) stringResource(R.string.yt_empty) else stringResource(R.string.yt_no_results),
-                                color = textColor, fontWeight = FontWeight.Medium
-                            )
-                            if (query.isBlank() && (!loggedIn || feedFailed)) {
-                                Spacer(Modifier.height(16.dp))
-                                FilledTonalButton(onClick = { showLogin = true }) {
-                                    Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
-                                        fontSize = 13.sp, textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                        }
-                    }
-                    else -> LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (query.isBlank() && !showingFeed) {
-                            item {
-                                FilledTonalButton(
-                                    onClick = { showLogin = true },
-                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                                ) {
-                                    Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
-                                        fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                        item {
-                            Text(
-                                when {
-                                    query.isNotBlank() -> stringResource(R.string.yt_results)
-                                    showingFeed -> stringResource(R.string.yt_for_you)
-                                    else -> stringResource(R.string.yt_trending)
-                                },
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-                            )
-                        }
-                        items(list, key = { it.videoId }) { video ->
-                            VideoRow(
-                                video = video,
-                                cardRadius = cardRadius,
-                                hasBackgroundImage = hasBackgroundImage,
-                                downloading = jobs.any { it.videoId == video.videoId && it.active },
-                                downloaded = downloaded.containsKey(video.videoId),
-                                onClick = { selected = video },
-                                onDownload = { downloadTarget = video },
-                                onPlay = { playDownloaded(video) }
-                            )
-                        }
-                        if (showingFeed && feedContinuation != null) {
-                            item(key = "feed_more") {
-                                LaunchedEffect(feedContinuation) {
-                                    val token = feedContinuation ?: return@LaunchedEffect
-                                    if (feedLoading) return@LaunchedEffect
-                                    feedLoading = true
-                                    try {
-                                        val page = YoutubeAccountFeed.fetch(token)
-                                        val known = feed.map { it.videoId }.toHashSet()
-                                        feed = feed + page.videos
-                                            .filter { it.videoId !in known }
-                                            .map { it.toYt(untitled, unknown) }
-                                        feedContinuation = page.continuation
-                                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-                                        if (e is kotlinx.coroutines.CancellationException) throw e
-                                        if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_more"), e)
-                                        feedContinuation = null
-                                    } finally {
-                                        feedLoading = false
-                                    }
-                                }
-                                Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                                }
-                            }
-                        }
-                        item { Spacer(Modifier.height(80.dp)) }
-                    }
-                }
+                YoutubeContent(vm, query, link, showSkeleton, showingFeed, list, listState, loggedInState, feedState, feedLoadingState, jobs, downloaded, playDownloaded, untitled, unknown, cardRadius, hasBackgroundImage)
             }
         }
 
         // --- Ficha del video ---
-        if (showLogin) {
-            YoutubeLoginWebView(
-                onLoggedIn = {
-                    showLogin = false
-                    feed = emptyList()
-                    feedContinuation = null
-                    feedStale = false
-                    YoutubeFeedCache.clear(context)
-                    loggedIn = true
-                },
-                onClose = { showLogin = false }
-            )
-        }
-
-        channel?.let { (channelId, name) ->
-            if (selected == null) YoutubeChannelScreen(
-                channelId = channelId,
-                name = name,
-                hasBackgroundImage = hasBackgroundImage,
-                onClose = { channel = null },
-                onOpen = { id, title, thumb -> selected = YtVideo(id, title, name, channelId, thumb) },
-                onDownload = { id, title, thumb -> downloadTarget = YtVideo(id, title, name, channelId, thumb) }
-            )
-        }
-
-        selected?.let { video ->
-            VideoDetail(
-                onChannel = {
-                    video.channelId?.let { channel = it to video.channel; selected = null }
-                },
-                video = video,
-                hasBackgroundImage = hasBackgroundImage,
-                jobs = jobs,
-                downloaded = downloaded.containsKey(video.videoId),
-                onClose = { selected = null },
-                onDownload = { downloadTarget = video },
-                onPlay = { playDownloaded(video) }
-            )
-        }
+        YoutubeOverlays(vm, loggedInState, feedState, feedStaleState, jobs, downloaded, playDownloaded, hasBackgroundImage)
     }
 
     downloadTarget?.let { video ->
@@ -923,4 +591,476 @@ private fun DownloadDialog(video: YtVideo, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.yt_cancel)) } }
     )
+}
+
+@Composable
+private fun YoutubeFeedEffects(
+    vm: YoutubeViewModel,
+    query: String,
+    hasLink: Boolean,
+    isActive: Boolean,
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+    searchingState: androidx.compose.runtime.MutableState<Boolean>,
+    untitled: String,
+    unknown: String,
+    loadFeed: suspend () -> Unit,
+    loadTrending: suspend () -> Unit,
+) {
+    val context = LocalContext.current
+    var loggedIn by loggedInState
+    val feed by feedState
+    val feedStale by feedStaleState
+    var searching by searchingState
+    val trending by vm::trending
+    var results by vm::results
+    var error by vm::error
+    var suggestions by vm::suggestions
+    val pickedSuggestion by vm::pickedSuggestion
+    // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña. Si se abrió con la caché, se
+    // refrescan en segundo plano (la lista vieja se queda visible hasta que llega la nueva).
+    LaunchedEffect(isActive, loggedIn) {
+        if (!isActive) return@LaunchedEffect
+        loggedIn = YoutubeAccountFeed.isLoggedIn()
+        if (loggedIn && (feed.isEmpty() || feedStale)) loadFeed()
+    }
+
+    // Tendencias: se cargan al ENTRAR a la pestaña (el pager mantiene las pantallas compuestas).
+    LaunchedEffect(isActive) {
+        if (isActive && trending.isEmpty()) loadTrending()
+    }
+
+    // Búsqueda con debounce (no satura la cuota de la API).
+    LaunchedEffect(query) {
+        if (query.isBlank() || hasLink) {
+            searching = false; error = null; results = emptyList()
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(500)
+        try {
+            error = null
+            val response = YouTubeRepository.search(query)
+            // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
+            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
+            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            error = context.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
+        }
+        searching = false
+    }
+
+    // Autocompletar: debounce de 300 ms; no se muestra justo después de elegir una sugerencia.
+    LaunchedEffect(query) {
+        if (query.isBlank() || hasLink || query == pickedSuggestion) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(300)
+        suggestions = YouTubeSuggestRepository.suggest(query)
+    }
+}
+
+@Composable
+private fun YoutubeSearchBar(
+    vm: YoutubeViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    avatarUrlState: androidx.compose.runtime.MutableState<String?>,
+    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    jobs: List<YoutubeDownloader.Job>,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+) {
+    var query by queryState
+    var suggestions by vm::suggestions
+    var fieldFocused by vm::fieldFocused
+    var pickedSuggestion by vm::pickedSuggestion
+    val textColor = LocalAppTextColor.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(46.dp)
+            .clip(RoundedCornerShape(if (cardRadius > 0.dp) 24.dp else 0.dp))
+            .background(if (hasBackgroundImage) Color.Black.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp),
+            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
+        )
+        Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) {
+                Text(stringResource(R.string.yt_search_hint), fontSize = 14.sp, color = textColor.copy(alpha = 0.5f))
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 15.sp, color = textColor),
+                cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
+            )
+            DropdownMenu(
+                expanded = fieldFocused && suggestions.isNotEmpty(),
+                onDismissRequest = { suggestions = emptyList() },
+                properties = PopupProperties(focusable = false) // no le quita el foco/teclado al campo
+            ) {
+                suggestions.forEach { suggestion ->
+                    DropdownMenuItem(
+                        text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        onClick = {
+                            pickedSuggestion = suggestion
+                            query = suggestion
+                            suggestions = emptyList()
+                        }
+                    )
+                }
+            }
+        }
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp),
+                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
+        cleanChannelSeccion1(loggedInState, vm, avatarUrlState, feedStaleState, feedState, hasBackgroundImage)
+    }
+
+    // --- Descargas en curso / recientes ---
+    if (jobs.isNotEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            jobs.takeLast(3).forEach { job -> DownloadJobCard(job, cardRadius, hasBackgroundImage) }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun YoutubeContent(
+    vm: YoutubeViewModel,
+    query: String,
+    link: com.music.musicflame.data.YoutubeLink.Parsed?,
+    showSkeleton: Boolean,
+    showingFeed: Boolean,
+    list: List<YtVideo>,
+    listState: LazyListState,
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    feedLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+    jobs: List<YoutubeDownloader.Job>,
+    downloaded: Map<String, String>,
+    playDownloaded: (YtVideo) -> Unit,
+    untitled: String,
+    unknown: String,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+) {
+    val loggedIn by loggedInState
+    var feed by feedState
+    var feedLoading by feedLoadingState
+    val error by vm::error
+    var feedContinuation by vm::feedContinuation
+    val feedFailed by vm::feedFailed
+    var showLogin by vm::showLogin
+    var selected by vm::selected
+    var downloadTarget by vm::downloadTarget
+    val textColor = LocalAppTextColor.current
+    when {
+        link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
+
+        showSkeleton -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
+        error != null && query.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        }
+        list.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
+            val minHeight = maxHeight
+            // Desplazable (aunque no haya nada que mover) para que el gesto de refrescar también funcione aquí.
+            Box(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
+                contentAlignment = Alignment.Center
+            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Filled.OndemandVideo, contentDescription = null, modifier = Modifier.size(64.dp),
+                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    if (query.isBlank()) stringResource(R.string.yt_empty) else stringResource(R.string.yt_no_results),
+                    color = textColor, fontWeight = FontWeight.Medium
+                )
+                if (query.isBlank() && (!loggedIn || feedFailed)) {
+                    Spacer(Modifier.height(16.dp))
+                    FilledTonalButton(onClick = { showLogin = true }) {
+                        Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
+                            fontSize = 13.sp, textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+            }
+        }
+        else -> LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (query.isBlank() && !showingFeed) {
+                item {
+                    FilledTonalButton(
+                        onClick = { showLogin = true },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    ) {
+                        Icon(Icons.Filled.AccountCircle, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(if (loggedIn && feedFailed) R.string.yt_feed_error else R.string.yt_login_hint),
+                            fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            item {
+                Text(
+                    when {
+                        query.isNotBlank() -> stringResource(R.string.yt_results)
+                        showingFeed -> stringResource(R.string.yt_for_you)
+                        else -> stringResource(R.string.yt_trending)
+                    },
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
+            items(list, key = { it.videoId }) { video ->
+                VideoRow(
+                    video = video,
+                    cardRadius = cardRadius,
+                    hasBackgroundImage = hasBackgroundImage,
+                    downloading = jobs.any { it.videoId == video.videoId && it.active },
+                    downloaded = downloaded.containsKey(video.videoId),
+                    onClick = { selected = video },
+                    onDownload = { downloadTarget = video },
+                    onPlay = { playDownloaded(video) }
+                )
+            }
+            if (showingFeed && feedContinuation != null) {
+                item(key = "feed_more") {
+                    LaunchedEffect(feedContinuation) {
+                        val token = feedContinuation ?: return@LaunchedEffect
+                        if (feedLoading) return@LaunchedEffect
+                        feedLoading = true
+                        try {
+                            val page = YoutubeAccountFeed.fetch(token)
+                            val known = feed.map { it.videoId }.toHashSet()
+                            feed = feed + page.videos
+                                .filter { it.videoId !in known }
+                                .map { it.toYt(untitled, unknown) }
+                            feedContinuation = page.continuation
+                        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_more"), e)
+                            feedContinuation = null
+                        } finally {
+                            feedLoading = false
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun YoutubeOverlays(
+    vm: YoutubeViewModel,
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+    jobs: List<YoutubeDownloader.Job>,
+    downloaded: Map<String, String>,
+    playDownloaded: (YtVideo) -> Unit,
+    hasBackgroundImage: Boolean,
+) {
+    val context = LocalContext.current
+    var loggedIn by loggedInState
+    var feed by feedState
+    var feedStale by feedStaleState
+    var feedContinuation by vm::feedContinuation
+    var showLogin by vm::showLogin
+    var channel by vm::channel
+    var selected by vm::selected
+    var downloadTarget by vm::downloadTarget
+    if (showLogin) {
+        YoutubeLoginWebView(
+            onLoggedIn = {
+                showLogin = false
+                feed = emptyList()
+                feedContinuation = null
+                feedStale = false
+                YoutubeFeedCache.clear(context)
+                loggedIn = true
+            },
+            onClose = { showLogin = false }
+        )
+    }
+
+    channel?.let { (channelId, name) ->
+        if (selected == null) YoutubeChannelScreen(
+            channelId = channelId,
+            name = name,
+            hasBackgroundImage = hasBackgroundImage,
+            onClose = { channel = null },
+            onOpen = { id, title, thumb -> selected = YtVideo(id, title, name, channelId, thumb) },
+            onDownload = { id, title, thumb -> downloadTarget = YtVideo(id, title, name, channelId, thumb) }
+        )
+    }
+
+    selected?.let { video ->
+        VideoDetail(
+            onChannel = {
+                video.channelId?.let { channel = it to video.channel; selected = null }
+            },
+            video = video,
+            hasBackgroundImage = hasBackgroundImage,
+            jobs = jobs,
+            downloaded = downloaded.containsKey(video.videoId),
+            onClose = { selected = null },
+            onDownload = { downloadTarget = video },
+            onPlay = { playDownloaded(video) }
+        )
+    }
+}
+
+/** Pide la primera página del feed. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
+private suspend fun loadYoutubeFeed(
+    context: android.content.Context,
+    vm: YoutubeViewModel,
+    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+    feedLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+    avatarUrlState: androidx.compose.runtime.MutableState<String?>,
+    untitled: String,
+    unknown: String,
+): Boolean {
+    var loggedIn by loggedInState
+    var feed by feedState
+    var feedStale by feedStaleState
+    var feedLoading by feedLoadingState
+    var avatarUrl by avatarUrlState
+    var feedContinuation by vm::feedContinuation
+    var feedFailed by vm::feedFailed
+    // Ya hay una carga en curso (p. ej. la de al entrar a la pestaña): se espera su resultado en vez de
+    // devolver false, que mostraba el aviso de "revisa tu conexión" aunque todo estuviera bien.
+    if (feedLoading) {
+        while (feedLoading) delay(100)
+        return feed.isNotEmpty()
+    }
+    feedLoading = true
+    val hadFeed = feed.isNotEmpty()
+    if (!hadFeed) feedFailed = false
+    try {
+        val page = YoutubeAccountFeed.fetch()
+        if (page.videos.isEmpty()) {
+            if (!hadFeed) feedFailed = true
+            return false
+        }
+        feed = page.videos.map { it.toYt(untitled, unknown) }
+        feedContinuation = page.continuation
+        avatarUrl = page.avatar ?: avatarUrl
+        feedFailed = false
+        feedStale = false
+        YoutubeFeedCache.save(context, page.videos, avatarUrl)
+        return true
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
+        if (e is YoutubeAccountFeed.NotLoggedInException) {
+            loggedIn = false
+            feed = emptyList()
+            feedContinuation = null
+            YoutubeFeedCache.clear(context)
+        } else if (!hadFeed) {
+            feedFailed = true
+        }
+        return false
+    } finally {
+        feedLoading = false
+    }
+}
+
+/** Pide las tendencias. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
+private suspend fun loadYoutubeTrending(
+    vm: YoutubeViewModel,
+    trendingLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+    untitled: String,
+    unknown: String,
+): Boolean {
+    var trendingLoading by trendingLoadingState
+    var trending by vm::trending
+    if (trendingLoading) {
+        while (trendingLoading) delay(100)
+        return trending.isNotEmpty()
+    }
+    trendingLoading = true
+    try {
+        val response = RetrofitClient.instance.getPopularMusicVideos()
+        val fresh = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+        if (fresh.isEmpty()) return false
+        trending = fresh
+        return true
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        com.music.musicflame.data.AppLog.e("YOUTUBE_API", com.music.musicflame.data.LogText.of("e_yt_trending"), e)
+        return false
+    } finally {
+        trendingLoading = false
+    }
+}
+
+/** Vuelve a lanzar la búsqueda actual sin pasar por el esqueleto ni el debounce. */
+private suspend fun refreshYoutubeSearch(
+    vm: YoutubeViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    untitled: String,
+    unknown: String,
+): Boolean {
+    val query by queryState
+    var results by vm::results
+    var error by vm::error
+    val q = query
+    return try {
+        val response = YouTubeRepository.search(q)
+        val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
+        if (q == query) {
+            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
+            error = null
+        }
+        true
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_refresh_search"), e)
+        false
+    }
 }

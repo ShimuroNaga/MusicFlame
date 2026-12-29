@@ -107,7 +107,7 @@ private fun TogetherScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var joinInput by remember { mutableStateOf("") }
+    val joinInputState = remember { mutableStateOf("") }
     var showInfo by remember { mutableStateOf(false) }
     // Chat de la sala: pantalla completa dentro de esta misma pantalla (estado en el manager para que MainActivity oculte sus barras).
     DisposableEffect(Unit) { onDispose { manager.chatScreenOpen = false } }
@@ -124,36 +124,7 @@ private fun TogetherScreenContent(
         hex = remember { settingsRepo.getTogetherCustomColorHex() }
     )
 
-    // Enlace musicflame://sala/CODIGO: NO entra solo; pide confirmación. El código se consume del manager
-    // de inmediato (pendingDeepLinkCode = null) y el diálogo lo guarda rememberSaveable, así sobrevive
-    // a una rotación pero nunca se reutiliza una vez confirmado o cancelado.
-    var deepLinkCode by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(manager.pendingDeepLinkCode) {
-        manager.pendingDeepLinkCode?.let {
-            manager.pendingDeepLinkCode = null
-            if (TogetherManager.isValidCode(it) && it != manager.roomCode) deepLinkCode = it
-        }
-    }
-    deepLinkCode?.let { code ->
-        AlertDialog(
-            onDismissRequest = { deepLinkCode = null },
-            title = { Text(stringResource(R.string.tg_deeplink_title, code)) },
-            text = {
-                Text(
-                    stringResource(R.string.tg_deeplink_body) +
-                            if (manager.roomCode != null) "\n\n" + stringResource(R.string.tg_deeplink_leave) else ""
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { deepLinkCode = null; manager.joinRoom(code) }) {
-                    Text(stringResource(R.string.tg_deeplink_join))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { deepLinkCode = null }) { Text(stringResource(R.string.tg_deeplink_cancel)) }
-            }
-        )
-    }
+    TogetherDeepLinkPrompt(manager)
 
     // Si llegaste desde la notificación del chat, abre el chat directo (solo si ya hay conexión).
     LaunchedEffect(manager.openChatRequested, connected, manager.status) {
@@ -194,41 +165,7 @@ private fun TogetherScreenContent(
 
         // ---- Nombre ----
         item {
-            val guestName = stringResource(R.string.tgm_guest)
-            val appCtx = androidx.compose.ui.platform.LocalContext.current
-            // Foto propia (si la puso en Ajustes); si no, el previo muestra su blobatar.
-            val ownAvatar = remember { TogetherAvatar.load(appCtx) }
-            // Pequeña espera al escribir para no recalcular la forma en cada tecla.
-            var previewName by remember { mutableStateOf(manager.userName) }
-            LaunchedEffect(manager.userName) {
-                kotlinx.coroutines.delay(250)
-                previewName = manager.userName
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Previo: así te verán los demás; cambia según el nombre que escribas.
-                MemberAvatar(
-                    accent = accent,
-                    name = previewName.trim().ifBlank { guestName },
-                    online = true,
-                    avatar = ownAvatar,
-                    avatarSize = 56.dp,
-                    look = com.music.musicflame.data.ProfileLook.observe(appCtx).value.encode()
-                )
-                OutlinedTextField(
-                    value = manager.userName,
-                    onValueChange = { manager.changeUserName(it) },
-                    label = { Text(stringResource(R.string.tg_your_name)) },
-                    leadingIcon = { Icon(Icons.Filled.Person, null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accent.value,
-                        focusedLabelColor = accent.value,
-                        cursorColor = accent.value
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            TogetherNameRow(manager, accent)
         }
 
         if (!inRoom) {
@@ -254,208 +191,28 @@ private fun TogetherScreenContent(
             }
             // ---- Unirse ----
             item {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), contentColor = LocalContentColor.current),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = joinInput,
-                            onValueChange = { joinInput = it },
-                            label = { Text(stringResource(R.string.tg_paste_hint)) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                            trailingIcon = {
-                                IconButton(onClick = {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    val text = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                                    if (text.isNotBlank()) joinInput = text
-                                }) {
-                                    Icon(Icons.Filled.ContentPaste, stringResource(R.string.tg_paste_clipboard), tint = accent.value)
-                                }
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accent.value,
-                                focusedLabelColor = accent.value,
-                                cursorColor = accent.value
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        AccentButton(
-                            accent = accent,
-                            onClick = { manager.joinRoom(joinInput) },
-                            enabled = !busy && joinInput.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
-                        ) {
-                            Icon(Icons.Filled.Link, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.tg_join), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+                TogetherJoinCard(manager, accent, busy, joinInputState)
             }
         } else {
             // ---- Sala actual: código en casillas + acciones rápidas ----
             item {
-                val shape = RoundedCornerShape(28.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .drawBehind {
-                            val c = accent.value
-                            drawRect(Brush.verticalGradient(listOf(c.copy(alpha = 0.30f), c.copy(alpha = 0.07f))))
-                        }
-                        .border(1.dp, accent.value.copy(alpha = 0.35f), shape)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        if (manager.isHost) stringResource(R.string.tg_your_room_host) else stringResource(R.string.tg_room),
-                        fontSize = 12.sp,
-                        color = LocalContentColor.current.copy(alpha = 0.7f)
-                    )
-                    RoomCodeChips(accent = accent, code = manager.roomCode ?: "")
-                    var showQr by remember { mutableStateOf(false) }
-                    if (showQr) {
-                        RoomQrDialog(link = manager.roomLink.orEmpty(), code = manager.roomCode.orEmpty()) { showQr = false }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickAction(accent, Icons.Filled.ContentCopy, stringResource(R.string.tg_code), Modifier.weight(1f)) {
-                            copy(context, context.getString(R.string.tg_code), manager.roomCode.orEmpty())
-                        }
-                        QuickAction(accent, Icons.Filled.Link, stringResource(R.string.tg_link), Modifier.weight(1f)) {
-                            copy(context, context.getString(R.string.tg_link), manager.roomLink.orEmpty())
-                        }
-                        QuickAction(accent, Icons.Filled.QrCode2, stringResource(R.string.tg_qr), Modifier.weight(1f)) {
-                            showQr = true
-                        }
-                        QuickAction(accent, Icons.Filled.Share, stringResource(R.string.tg_invite), Modifier.weight(1f)) {
-                            share(context, manager)
-                        }
-                    }
-                }
+                TogetherRoomCodeCard(manager, accent)
             }
 
             // ---- Estado ----
             item {
-                val (label, fixedColor) = when (manager.status) {
-                    TogetherManager.Status.CONNECTED -> stringResource(R.string.tg_connected) to null
-                    TogetherManager.Status.CONNECTING -> stringResource(R.string.tg_connecting) to Color(0xFFF9A825)
-                    TogetherManager.Status.DISCONNECTED -> stringResource(R.string.tg_disconnected) to Color(0xFFC62828)
-                    else -> stringResource(R.string.tg_no_room) to Color.Gray
-                }
-                val colorProvider: () -> Color = { fixedColor ?: accent.value }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusPill(label = label, color = colorProvider, pulsing = connected || manager.status == TogetherManager.Status.CONNECTING)
-                    if (manager.statusDetail.isNotBlank()) {
-                        Text(manager.statusDetail, fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
-                    }
-                    if (connected && manager.onlineCount < 2) {
-                        Text(stringResource(R.string.tg_waiting_more), fontSize = 12.sp,
-                            color = LocalContentColor.current.copy(alpha = 0.7f))
-                    }
-                    manager.missingSongText?.let {
-                        if (connected && !manager.isController) {
-                            Text(
-                                if (manager.transferText != null) stringResource(R.string.tg_missing_song, it)
-                                else stringResource(R.string.tg_missing_song_notified, it),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                    manager.transferText?.let {
-                        val progress = manager.transferProgress
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(it, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                TogetherScreenContentSeccion3(manager)
-                            }
-                            if (progress != null) {
-                                LinearProgressIndicator(
-                                    progress = { progress },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = accent.value
-                                )
-                            } else {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = accent.value)
-                            }
-                        }
-                    }
-                }
+                TogetherRoomStatus(manager, accent, connected)
             }
 
             // ---- Ahora suena (carátula con "añadida por", ecualizador y saltar/votar) ----
             if (connected) {
                 item {
-                    val playingText = manager.nowPlayingText
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), contentColor = LocalContentColor.current),
-                        modifier = Modifier.fillMaxWidth().animateContentSize()
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                CoverWithAddedBy(
-                                    song = manager.nowPlayingSong(),
-                                    addedBy = if (playingText != null) manager.nowAddedByName else null,
-                                    size = 72.dp,
-                                    labelSize = 10.sp
-                                )
-                                Column(Modifier.weight(1f)) {
-                                    TogetherScreenContentSeccion2(manager)
-                                }
-                                EqualizerBars(color = { accent.value }, active = playingText != null)
-                            }
-                            // Saltar: el controlador salta solo; los demás propietarios votan.
-                            if (manager.isOwner && playingText != null) {
-                                if (manager.isController) {
-                                    AccentOutlinedButton(accent, onClick = { manager.skipCurrent() }, modifier = Modifier.fillMaxWidth()) {
-                                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tgq_skip_song))
-                                    }
-                                } else if (manager.iVotedSkip) {
-                                    AccentButton(accent, onClick = { manager.toggleSkipVote() }, modifier = Modifier.fillMaxWidth()) {
-                                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(stringResource(R.string.tgq_vote_skip_done, manager.skipVotes, manager.skipNeeded))
-                                    }
-                                } else {
-                                    AccentOutlinedButton(accent, onClick = { manager.toggleSkipVote() }, modifier = Modifier.fillMaxWidth()) {
-                                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(stringResource(R.string.tgq_vote_skip, manager.skipVotes, manager.skipNeeded))
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    TogetherNowPlayingCard(manager, accent)
                 }
 
                 // ---- Lista de espera ----
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.tgq_queue_title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = accent.value)
-                        Box(
-                            Modifier
-                                .clip(CircleShape)
-                                .drawBehind { drawRect(accent.value.copy(alpha = 0.2f)) }
-                                .padding(horizontal = 10.dp, vertical = 2.dp)
-                        ) {
-                            Text("${manager.queue.size}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accent.value)
-                        }
-                    }
+                    TogetherQueueHeader(manager, accent)
                 }
                 if (manager.queue.isEmpty()) {
                     item {
@@ -475,23 +232,7 @@ private fun TogetherScreenContent(
 
             // ---- Botones de conexión ----
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    if (connected) {
-                        AccentOutlinedButton(accent, onClick = { manager.disconnect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.LinkOff, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_disconnect))
-                        }
-                    } else {
-                        AccentButton(accent, onClick = { manager.connect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Link, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_connect))
-                        }
-                    }
-                    AccentOutlinedButton(accent, onClick = { manager.reconnect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_reconnect))
-                    }
-                }
+                TogetherConnectionButtons(manager, accent, connected, busy)
             }
             item {
                 TextButton(onClick = { manager.leave() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
@@ -501,17 +242,7 @@ private fun TogetherScreenContent(
 
             // ---- Miembros ----
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.tg_in_room), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = accent.value)
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .drawBehind { drawRect(accent.value.copy(alpha = 0.2f)) }
-                            .padding(horizontal = 10.dp, vertical = 2.dp)
-                    ) {
-                        Text(stringResource(R.string.tg_n_connected, manager.onlineCount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accent.value)
-                    }
-                }
+                TogetherMembersHeader(manager, accent)
             }
             // Mientras se crea / se une / se reconecta a la sala y aún no llegó ningún miembro,
             // se muestran tarjetas de miembro en carga en vez de un hueco vacío.
@@ -526,88 +257,7 @@ private fun TogetherScreenContent(
                 }
             }
             items(manager.members, key = { it.uid }) { m ->
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), contentColor = LocalContentColor.current),
-                    modifier = Modifier.fillMaxWidth().animateContentSize()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        MemberAvatar(accent = accent, name = m.name, online = m.online, avatar = m.avatar, uid = m.uid, look = m.look)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                m.name + (if (m.isHost) "  👑" else "") + (if (!m.isHost && manager.owners.any { it.uid == m.uid }) "  🎧" else ""),
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                when {
-                                    !m.online -> stringResource(R.string.tg_member_offline)
-                                    m.isHost -> stringResource(R.string.tg_member_host_online)
-                                    manager.owners.any { it.uid == m.uid } -> stringResource(R.string.tgq_member_owner_online)
-                                    else -> stringResource(R.string.tg_member_online)
-                                },
-                                fontSize = 12.sp,
-                                color = if (m.online) accent.value else LocalContentColor.current.copy(alpha = 0.7f)
-                            )
-                        }
-                        // Solo el anfitrión administra propietarios (no sobre sí mismo).
-                        if (manager.isHost && m.uid != manager.currentUid) {
-                            var menuOpen by remember { mutableStateOf(false) }
-                            val isOwnerMember = manager.owners.any { it.uid == m.uid }
-                            var confirmKick by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(Icons.Filled.MoreVert, stringResource(R.string.tgq_member_menu), tint = accent.value)
-                                }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    if (isOwnerMember) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.tgq_remove_owner)) },
-                                            leadingIcon = { Icon(Icons.Filled.PersonRemove, null) },
-                                            onClick = { menuOpen = false; manager.removeOwner(m.uid) }
-                                        )
-                                    } else {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.tgq_make_owner)) },
-                                            leadingIcon = { Icon(Icons.Filled.PersonAdd, null) },
-                                            onClick = { menuOpen = false; manager.addOwner(m.uid) }
-                                        )
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.tgq_make_host)) },
-                                        leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
-                                        onClick = { menuOpen = false; manager.transferHost(m.uid) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.tgq_kick_member), color = MaterialTheme.colorScheme.error) },
-                                        leadingIcon = { Icon(Icons.Filled.Block, null, tint = MaterialTheme.colorScheme.error) },
-                                        onClick = { menuOpen = false; confirmKick = true }
-                                    )
-                                }
-                                if (confirmKick) {
-                                    AlertDialog(
-                                        onDismissRequest = { confirmKick = false },
-                                        title = { Text(stringResource(R.string.tgq_kick_title, m.name)) },
-                                        text = { Text(stringResource(R.string.tgq_kick_text)) },
-                                        confirmButton = {
-                                            TextButton(onClick = { confirmKick = false; manager.kickMember(m.uid) }) {
-                                                Text(stringResource(R.string.tgq_kick_confirm))
-                                            }
-                                        },
-                                        dismissButton = {
-                                            TextButton(onClick = { confirmKick = false }) { Text(stringResource(R.string.action_cancel)) }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                TogetherMemberCard(manager, accent, m)
             }
         }
     }
@@ -1220,4 +870,442 @@ private fun share(context: Context, manager: TogetherManager) {
     val msg = context.getString(R.string.tg_share_message, manager.roomCode.orEmpty(), manager.roomLink.orEmpty())
     val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, msg) }
     context.startActivity(Intent.createChooser(send, context.getString(R.string.tg_invite_to_room)))
+}
+
+@Composable
+private fun TogetherDeepLinkPrompt(
+    manager: TogetherManager,
+) {
+    // Enlace musicflame://sala/CODIGO: NO entra solo; pide confirmación. El código se consume del manager
+    // de inmediato (pendingDeepLinkCode = null) y el diálogo lo guarda rememberSaveable, así sobrevive
+    // a una rotación pero nunca se reutiliza una vez confirmado o cancelado.
+    var deepLinkCode by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(manager.pendingDeepLinkCode) {
+        manager.pendingDeepLinkCode?.let {
+            manager.pendingDeepLinkCode = null
+            if (TogetherManager.isValidCode(it) && it != manager.roomCode) deepLinkCode = it
+        }
+    }
+    deepLinkCode?.let { code ->
+        AlertDialog(
+            onDismissRequest = { deepLinkCode = null },
+            title = { Text(stringResource(R.string.tg_deeplink_title, code)) },
+            text = {
+                Text(
+                    stringResource(R.string.tg_deeplink_body) +
+                            if (manager.roomCode != null) "\n\n" + stringResource(R.string.tg_deeplink_leave) else ""
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { deepLinkCode = null; manager.joinRoom(code) }) {
+                    Text(stringResource(R.string.tg_deeplink_join))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deepLinkCode = null }) { Text(stringResource(R.string.tg_deeplink_cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun TogetherNameRow(
+    manager: TogetherManager,
+    accent: State<Color>,
+) {
+    val guestName = stringResource(R.string.tgm_guest)
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    // Foto propia (si la puso en Ajustes); si no, el previo muestra su blobatar.
+    val ownAvatar = remember { TogetherAvatar.load(appCtx) }
+    // Pequeña espera al escribir para no recalcular la forma en cada tecla.
+    var previewName by remember { mutableStateOf(manager.userName) }
+    LaunchedEffect(manager.userName) {
+        kotlinx.coroutines.delay(250)
+        previewName = manager.userName
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Previo: así te verán los demás; cambia según el nombre que escribas.
+        MemberAvatar(
+            accent = accent,
+            name = previewName.trim().ifBlank { guestName },
+            online = true,
+            avatar = ownAvatar,
+            avatarSize = 56.dp,
+            look = com.music.musicflame.data.ProfileLook.observe(appCtx).value.encode()
+        )
+        OutlinedTextField(
+            value = manager.userName,
+            onValueChange = { manager.changeUserName(it) },
+            label = { Text(stringResource(R.string.tg_your_name)) },
+            leadingIcon = { Icon(Icons.Filled.Person, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accent.value,
+                focusedLabelColor = accent.value,
+                cursorColor = accent.value
+            ),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun TogetherJoinCard(
+    manager: TogetherManager,
+    accent: State<Color>,
+    busy: Boolean,
+    joinInputState: androidx.compose.runtime.MutableState<String>,
+) {
+    val context = LocalContext.current
+    var joinInput by joinInputState
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), contentColor = LocalContentColor.current),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = joinInput,
+                onValueChange = { joinInput = it },
+                label = { Text(stringResource(R.string.tg_paste_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                trailingIcon = {
+                    IconButton(onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val text = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                        if (text.isNotBlank()) joinInput = text
+                    }) {
+                        Icon(Icons.Filled.ContentPaste, stringResource(R.string.tg_paste_clipboard), tint = accent.value)
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accent.value,
+                    focusedLabelColor = accent.value,
+                    cursorColor = accent.value
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            AccentButton(
+                accent = accent,
+                onClick = { manager.joinRoom(joinInput) },
+                enabled = !busy && joinInput.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Icon(Icons.Filled.Link, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.tg_join), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TogetherRoomCodeCard(
+    manager: TogetherManager,
+    accent: State<Color>,
+) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .drawBehind {
+                val c = accent.value
+                drawRect(Brush.verticalGradient(listOf(c.copy(alpha = 0.30f), c.copy(alpha = 0.07f))))
+            }
+            .border(1.dp, accent.value.copy(alpha = 0.35f), shape)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            if (manager.isHost) stringResource(R.string.tg_your_room_host) else stringResource(R.string.tg_room),
+            fontSize = 12.sp,
+            color = LocalContentColor.current.copy(alpha = 0.7f)
+        )
+        RoomCodeChips(accent = accent, code = manager.roomCode ?: "")
+        var showQr by remember { mutableStateOf(false) }
+        if (showQr) {
+            RoomQrDialog(link = manager.roomLink.orEmpty(), code = manager.roomCode.orEmpty()) { showQr = false }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            QuickAction(accent, Icons.Filled.ContentCopy, stringResource(R.string.tg_code), Modifier.weight(1f)) {
+                copy(context, context.getString(R.string.tg_code), manager.roomCode.orEmpty())
+            }
+            QuickAction(accent, Icons.Filled.Link, stringResource(R.string.tg_link), Modifier.weight(1f)) {
+                copy(context, context.getString(R.string.tg_link), manager.roomLink.orEmpty())
+            }
+            QuickAction(accent, Icons.Filled.QrCode2, stringResource(R.string.tg_qr), Modifier.weight(1f)) {
+                showQr = true
+            }
+            QuickAction(accent, Icons.Filled.Share, stringResource(R.string.tg_invite), Modifier.weight(1f)) {
+                share(context, manager)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TogetherRoomStatus(
+    manager: TogetherManager,
+    accent: State<Color>,
+    connected: Boolean,
+) {
+    val (label, fixedColor) = when (manager.status) {
+        TogetherManager.Status.CONNECTED -> stringResource(R.string.tg_connected) to null
+        TogetherManager.Status.CONNECTING -> stringResource(R.string.tg_connecting) to Color(0xFFF9A825)
+        TogetherManager.Status.DISCONNECTED -> stringResource(R.string.tg_disconnected) to Color(0xFFC62828)
+        else -> stringResource(R.string.tg_no_room) to Color.Gray
+    }
+    val colorProvider: () -> Color = { fixedColor ?: accent.value }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusPill(label = label, color = colorProvider, pulsing = connected || manager.status == TogetherManager.Status.CONNECTING)
+        if (manager.statusDetail.isNotBlank()) {
+            Text(manager.statusDetail, fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+        }
+        if (connected && manager.onlineCount < 2) {
+            Text(stringResource(R.string.tg_waiting_more), fontSize = 12.sp,
+                color = LocalContentColor.current.copy(alpha = 0.7f))
+        }
+        manager.missingSongText?.let {
+            if (connected && !manager.isController) {
+                Text(
+                    if (manager.transferText != null) stringResource(R.string.tg_missing_song, it)
+                    else stringResource(R.string.tg_missing_song_notified, it),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        manager.transferText?.let {
+            val progress = manager.transferProgress
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(it, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    TogetherScreenContentSeccion3(manager)
+                }
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = accent.value
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = accent.value)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TogetherNowPlayingCard(
+    manager: TogetherManager,
+    accent: State<Color>,
+) {
+    val playingText = manager.nowPlayingText
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), contentColor = LocalContentColor.current),
+        modifier = Modifier.fillMaxWidth().animateContentSize()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                CoverWithAddedBy(
+                    song = manager.nowPlayingSong(),
+                    addedBy = if (playingText != null) manager.nowAddedByName else null,
+                    size = 72.dp,
+                    labelSize = 10.sp
+                )
+                Column(Modifier.weight(1f)) {
+                    TogetherScreenContentSeccion2(manager)
+                }
+                EqualizerBars(color = { accent.value }, active = playingText != null)
+            }
+            // Saltar: el controlador salta solo; los demás propietarios votan.
+            if (manager.isOwner && playingText != null) {
+                if (manager.isController) {
+                    AccentOutlinedButton(accent, onClick = { manager.skipCurrent() }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tgq_skip_song))
+                    }
+                } else if (manager.iVotedSkip) {
+                    AccentButton(accent, onClick = { manager.toggleSkipVote() }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tgq_vote_skip_done, manager.skipVotes, manager.skipNeeded))
+                    }
+                } else {
+                    AccentOutlinedButton(accent, onClick = { manager.toggleSkipVote() }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.SkipNext, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tgq_vote_skip, manager.skipVotes, manager.skipNeeded))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TogetherQueueHeader(
+    manager: TogetherManager,
+    accent: State<Color>,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.tgq_queue_title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = accent.value)
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .drawBehind { drawRect(accent.value.copy(alpha = 0.2f)) }
+                .padding(horizontal = 10.dp, vertical = 2.dp)
+        ) {
+            Text("${manager.queue.size}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accent.value)
+        }
+    }
+}
+
+@Composable
+private fun TogetherConnectionButtons(
+    manager: TogetherManager,
+    accent: State<Color>,
+    connected: Boolean,
+    busy: Boolean,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (connected) {
+            AccentOutlinedButton(accent, onClick = { manager.disconnect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.LinkOff, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_disconnect))
+            }
+        } else {
+            AccentButton(accent, onClick = { manager.connect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.Link, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_connect))
+            }
+        }
+        AccentOutlinedButton(accent, onClick = { manager.reconnect() }, enabled = !busy, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tg_reconnect))
+        }
+    }
+}
+
+@Composable
+private fun TogetherMembersHeader(
+    manager: TogetherManager,
+    accent: State<Color>,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.tg_in_room), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = accent.value)
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .drawBehind { drawRect(accent.value.copy(alpha = 0.2f)) }
+                .padding(horizontal = 10.dp, vertical = 2.dp)
+        ) {
+            Text(stringResource(R.string.tg_n_connected, manager.onlineCount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accent.value)
+        }
+    }
+}
+
+@Composable
+private fun TogetherMemberCard(
+    manager: TogetherManager,
+    accent: State<Color>,
+    m: TogetherManager.Member,
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), contentColor = LocalContentColor.current),
+        modifier = Modifier.fillMaxWidth().animateContentSize()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            MemberAvatar(accent = accent, name = m.name, online = m.online, avatar = m.avatar, uid = m.uid, look = m.look)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    m.name + (if (m.isHost) "  👑" else "") + (if (!m.isHost && manager.owners.any { it.uid == m.uid }) "  🎧" else ""),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    when {
+                        !m.online -> stringResource(R.string.tg_member_offline)
+                        m.isHost -> stringResource(R.string.tg_member_host_online)
+                        manager.owners.any { it.uid == m.uid } -> stringResource(R.string.tgq_member_owner_online)
+                        else -> stringResource(R.string.tg_member_online)
+                    },
+                    fontSize = 12.sp,
+                    color = if (m.online) accent.value else LocalContentColor.current.copy(alpha = 0.7f)
+                )
+            }
+            // Solo el anfitrión administra propietarios (no sobre sí mismo).
+            if (manager.isHost && m.uid != manager.currentUid) {
+                var menuOpen by remember { mutableStateOf(false) }
+                val isOwnerMember = manager.owners.any { it.uid == m.uid }
+                var confirmKick by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.tgq_member_menu), tint = accent.value)
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        if (isOwnerMember) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tgq_remove_owner)) },
+                                leadingIcon = { Icon(Icons.Filled.PersonRemove, null) },
+                                onClick = { menuOpen = false; manager.removeOwner(m.uid) }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tgq_make_owner)) },
+                                leadingIcon = { Icon(Icons.Filled.PersonAdd, null) },
+                                onClick = { menuOpen = false; manager.addOwner(m.uid) }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tgq_make_host)) },
+                            leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
+                            onClick = { menuOpen = false; manager.transferHost(m.uid) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tgq_kick_member), color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Filled.Block, null, tint = MaterialTheme.colorScheme.error) },
+                            onClick = { menuOpen = false; confirmKick = true }
+                        )
+                    }
+                    if (confirmKick) {
+                        AlertDialog(
+                            onDismissRequest = { confirmKick = false },
+                            title = { Text(stringResource(R.string.tgq_kick_title, m.name)) },
+                            text = { Text(stringResource(R.string.tgq_kick_text)) },
+                            confirmButton = {
+                                TextButton(onClick = { confirmKick = false; manager.kickMember(m.uid) }) {
+                                    Text(stringResource(R.string.tgq_kick_confirm))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmKick = false }) { Text(stringResource(R.string.action_cancel)) }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

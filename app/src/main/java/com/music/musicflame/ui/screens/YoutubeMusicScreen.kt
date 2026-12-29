@@ -123,41 +123,37 @@ fun YoutubeMusicScreen(
     var kindIndex by kindIndexState
     val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
     var results by vm::results
-    var searching by remember { mutableStateOf(false) }
+    val searchingState = remember { mutableStateOf(false) }
+    val searching by searchingState
     var error by vm::error
 
     var suggestions by vm::suggestions
     var fieldFocused by vm::fieldFocused
     var pickedSuggestion by vm::pickedSuggestion
-    var recent by remember { mutableStateOf(YouTubeMusicRepository.recent(context)) }
+    val recentState = remember { mutableStateOf(YouTubeMusicRepository.recent(context)) }
+    var recent by recentState
 
     // Portada sin cuenta (canciones y álbumes populares) cuando no hay búsqueda
     var home by vm::home
-    var homeLoading by remember { mutableStateOf(false) }
+    val homeLoadingState = remember { mutableStateOf(false) }
+    val homeLoading by homeLoadingState
     var homeError by vm::homeError
     var homeRetry by vm::homeRetry
     // Álbumes populares para la pestaña Álbumes cuando no hay búsqueda (además de los que traiga la portada)
     var popularAlbums by vm::popularAlbums
-    var albumsLoading by remember { mutableStateOf(false) }
+    val albumsLoadingState = remember { mutableStateOf(false) }
+    val albumsLoading by albumsLoadingState
 
     var openAlbum by vm::openAlbum
     var albumTracks by vm::albumTracks
-    var albumLoading by remember { mutableStateOf(false) }
+    val albumLoadingState = remember { mutableStateOf(false) }
+    val albumLoading by albumLoadingState
     var albumError by vm::albumError
 
     var target by vm::target
     val listState = remember(query.isBlank(), kindIndex) { LazyListState() }
 
-    val playDownloaded: (Item) -> Unit = play@{ item ->
-        val vid = item.videoId ?: return@play
-        val uri = downloaded[vid] ?: return@play
-        if (YoutubeDownloads.isAvailable(context, uri)) {
-            onPlayDownloaded(item.title, item.artist, (item.durationSec ?: 0L) * 1000L, uri)
-        } else {
-            YoutubeDownloads.forget(context, vid)
-            Toast.makeText(context, context.getString(R.string.yt_downloaded_missing), Toast.LENGTH_LONG).show()
-        }
-    }
+    val playDownloaded: (Item) -> Unit = { playMusicDownload(context, downloaded, it, onPlayDownloaded) }
 
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
@@ -166,104 +162,12 @@ fun YoutubeMusicScreen(
     var preview by vm::preview
     val streamItem: (Item) -> Unit = { item -> if (item.videoId != null) preview = item }
 
-    /** Pull to refresh: portada (sin búsqueda) o la búsqueda actual sin usar la caché. Si falla conserva lo que había. */
-    suspend fun refreshAll(): Boolean = try {
-        if (query.isBlank()) {
-            val fresh = YouTubeMusicRepository.home(force = true)
-            if (kind == Kind.ALBUM) {
-                popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = true).take(20)
-            }
-            if (fresh.isEmpty() && popularAlbums.isEmpty()) false else { if (fresh.isNotEmpty()) home = fresh; homeError = null; true }
-        } else {
-            val q = query
-            val k = kind
-            val fresh = YouTubeMusicRepository.search(q, k, force = true)
-            if (q == query && k == kind) { results = fresh; error = null }
-            true
-        }
-    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_refresh"), e)
-        false
-    }
-
     fun rememberSearch(q: String) {
         YouTubeMusicRepository.addRecent(context, q)
         recent = YouTubeMusicRepository.recent(context)
     }
 
-    // Búsqueda con debounce.
-    LaunchedEffect(query, kindIndex) {
-        if (query.isBlank() || link != null) {
-            searching = false; error = null; results = emptyList()
-            return@LaunchedEffect
-        }
-        searching = true
-        delay(500)
-        try {
-            error = null
-            results = YouTubeMusicRepository.search(query, kind)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            results = emptyList()
-            error = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
-        }
-        searching = false
-    }
-
-    // Portada: se carga al entrar a la pestaña (y al reintentar).
-    LaunchedEffect(isActive, homeRetry) {
-        if (!isActive || (home.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
-        homeLoading = true; homeError = null
-        try {
-            home = YouTubeMusicRepository.home(force = homeRetry > 0)
-            if (home.isEmpty()) homeError = context.getString(R.string.ytm_no_results)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            homeError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
-        }
-        homeLoading = false
-    }
-
-    // Pestaña Álbumes sin búsqueda: álbumes populares como tarjetas.
-    LaunchedEffect(isActive, kindIndex, homeRetry) {
-        if (!isActive || kindIndex != 1 || (popularAlbums.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
-        albumsLoading = true
-        try {
-            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = homeRetry > 0).take(20)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_popular"), e)
-        }
-        albumsLoading = false
-    }
-
-    // Autocompletar (mismo endpoint de sugerencias que la pestaña YouTube).
-    LaunchedEffect(query) {
-        if (query.isBlank() || link != null || query == pickedSuggestion) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        delay(300)
-        suggestions = YouTubeSuggestRepository.suggest(query)
-    }
-
-    // Pistas del álbum abierto.
-    LaunchedEffect(openAlbum) {
-        val album = openAlbum ?: return@LaunchedEffect
-        albumTracks = emptyList(); albumError = null; albumLoading = true
-        try {
-            albumTracks = YouTubeMusicRepository.albumTracks(album)
-            if (albumTracks.isEmpty()) albumError = context.getString(R.string.ytm_album_empty)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            albumError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
-        }
-        albumLoading = false
-    }
+    YoutubeMusicEffects(vm, queryState, kindIndex, link != null, isActive, searchingState, homeLoadingState, albumsLoadingState, albumLoadingState)
 
     BackHandler(enabled = isActive && preview != null) { preview = null }
     BackHandler(enabled = isActive && openAlbum != null && preview == null) { openAlbum = null }
@@ -290,66 +194,7 @@ fun YoutubeMusicScreen(
         Column(modifier = Modifier.fillMaxSize()) {
 
             // --- Buscador ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(if (cardRadius > 0.dp) 24.dp else 0.dp))
-                    .background(if (hasBackgroundImage) Color.Black.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp),
-                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
-                )
-                Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
-                        Text(stringResource(R.string.ytm_search_hint), fontSize = 14.sp, color = textColor.copy(alpha = 0.5f))
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(fontSize = 15.sp, color = textColor),
-                        cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = {
-                            if (link == null) rememberSearch(query)
-                            suggestions = emptyList()
-                            focusManager.clearFocus()
-                        }),
-                        modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
-                    )
-                    DropdownMenu(
-                        expanded = fieldFocused && suggestions.isNotEmpty(),
-                        onDismissRequest = { suggestions = emptyList() },
-                        properties = PopupProperties(focusable = false)
-                    ) {
-                        suggestions.forEach { suggestion ->
-                            DropdownMenuItem(
-                                text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                onClick = {
-                                    pickedSuggestion = suggestion
-                                    query = suggestion
-                                    suggestions = emptyList()
-                                    rememberSearch(suggestion)
-                                }
-                            )
-                        }
-                    }
-                }
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
-                        Icon(
-                            Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp),
-                            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            YoutubeMusicSearchBar(vm, queryState, link != null, cardRadius, hasBackgroundImage, ::rememberSearch)
 
             // --- Canciones / Álbumes ---
             YoutubeMusicScreenSeccion2(kindIndexState)
@@ -364,7 +209,7 @@ fun YoutubeMusicScreen(
                     if (!refreshing) scope.launch {
                         refreshing = true
                         try {
-                            val ok = refreshAll()
+                            val ok = refreshYoutubeMusic(vm, queryState, kindIndexState)
                             if (ok) {
                                 if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
                             } else {
@@ -388,170 +233,12 @@ fun YoutubeMusicScreen(
                     )
                 }
             ) {
-                when {
-                    link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
-
-                    searching -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
-
-                    query.isBlank() && kind == Kind.ALBUM -> {
-                        val albums = (home.flatMap { it.items }.filter { it.kind == Kind.ALBUM } + popularAlbums).distinctBy { it.key }
-                        when {
-                            albums.isEmpty() && (homeLoading || albumsLoading) ->
-                                SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
-                            albums.isEmpty() -> Column(
-                                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    Icons.Filled.Album, contentDescription = null, modifier = Modifier.size(64.dp),
-                                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                Text(stringResource(R.string.ytm_empty), color = textColor, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                                Spacer(Modifier.height(16.dp))
-                                FilledTonalButton(onClick = { homeRetry++ }) { Text(stringResource(R.string.ytm_retry)) }
-                            }
-                            else -> LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                gridItems(albums, key = { it.key }) { album ->
-                                    AlbumCard(album, cardRadius) { openAlbum = album }
-                                }
-                            }
-                        }
-                    }
-
-                    query.isBlank() -> when {
-                        homeLoading && home.isEmpty() ->
-                            SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
-                        home.isEmpty() -> Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(
-                                Icons.Filled.LibraryMusic, contentDescription = null, modifier = Modifier.size(64.dp),
-                                tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.ytm_empty), color = textColor, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                            homeError?.let {
-                                Spacer(Modifier.height(12.dp))
-                                Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            FilledTonalButton(onClick = { homeRetry++ }) { Text(stringResource(R.string.ytm_retry)) }
-                        }
-                        else -> LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (recent.isNotEmpty()) {
-                                item(key = "recent_header") {
-                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            stringResource(R.string.ytm_recent), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                            color = textColor.copy(alpha = 0.7f), modifier = Modifier.weight(1f).padding(start = 4.dp)
-                                        )
-                                        TextButton(onClick = {
-                                            YouTubeMusicRepository.clearRecent(context)
-                                            recent = emptyList()
-                                        }) { Text(stringResource(R.string.ytm_clear_recent), fontSize = 12.sp) }
-                                    }
-                                }
-                                items(recent, key = { "recent_$it" }) { q ->
-                                    YoutubeMusicScreenSeccion3(vm, queryState)
-                                }
-                            }
-                            home.forEachIndexed { si, shelf ->
-                                item(key = "shelf_$si") {
-                                    Text(
-                                        shelf.title.ifBlank { stringResource(if (si == 0) R.string.ytm_popular_songs else R.string.ytm_popular_albums) },
-                                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                        color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 10.dp)
-                                    )
-                                }
-                                items(shelf.items, key = { "s${si}_${it.key}" }) { item -> row(item) }
-                            }
-                            item { Spacer(Modifier.height(80.dp)) }
-                        }
-                    }
-
-                    error != null -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val minHeight = maxHeight
-                        Box(
-                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-                        }
-                    }
-
-                    results.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val minHeight = maxHeight
-                        Box(
-                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(stringResource(R.string.ytm_no_results), color = textColor, fontWeight = FontWeight.Medium)
-                        }
-                    }
-
-                    kind == Kind.ALBUM -> LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        gridItems(results, key = { it.key }) { album ->
-                            AlbumCard(album, cardRadius) { openAlbum = album }
-                        }
-                    }
-
-                    else -> LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(results, key = { it.key }) { item -> row(item) }
-                        item { Spacer(Modifier.height(80.dp)) }
-                    }
-                }
+                YoutubeMusicContent(vm, queryState, recentState, listState, row, link, searching, homeLoading, albumsLoading, kind, cardRadius, hasBackgroundImage)
             }
         }
 
         // --- Detalle del álbum ---
-        openAlbum?.let { album ->
-            AlbumDetail(
-                album = album,
-                tracks = albumTracks,
-                loading = albumLoading,
-                error = albumError,
-                jobs = jobs,
-                downloaded = downloaded,
-                cardRadius = cardRadius,
-                hasBackgroundImage = hasBackgroundImage,
-                onBack = { openAlbum = null },
-                onDownloadAll = { target = MusicDownloadTarget.Album(album, albumTracks) },
-                onDownloadTrack = { target = MusicDownloadTarget.Single(it) },
-                onPlay = playDownloaded,
-                onStream = streamItem
-            )
-        }
-
-        preview?.let { p ->
-            MusicPreview(
-                item = p,
-                hasBackgroundImage = hasBackgroundImage,
-                downloaded = p.videoId != null && downloaded.containsKey(p.videoId),
-                onClose = { preview = null },
-                onDownload = { target = MusicDownloadTarget.Single(p) },
-                onPlayDownloaded = { playDownloaded(p) }
-            )
-        }
+        YoutubeMusicOverlays(vm, jobs, downloaded, albumLoading, cardRadius, hasBackgroundImage, playDownloaded, streamItem)
     }
 
     target?.let { MusicDownloadDialog(target = it, onDismiss = { target = null }) }
@@ -561,10 +248,10 @@ fun YoutubeMusicScreen(
 private fun YoutubeMusicScreenSeccion3(
     vm: YoutubeMusicViewModel,
     queryState: androidx.compose.runtime.MutableState<String>,
+    q: String,
 ) {
     var pickedSuggestion by vm::pickedSuggestion
     var query by queryState
-    val q = query
     val textColor = LocalAppTextColor.current
     Row(
         modifier = Modifier.fillMaxWidth().clickable {
@@ -947,4 +634,477 @@ private fun MusicDownloadDialog(target: MusicDownloadTarget, onDismiss: () -> Un
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.yt_cancel)) } }
     )
+}
+
+@Composable
+private fun YoutubeMusicEffects(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    kindIndex: Int,
+    hasLink: Boolean,
+    isActive: Boolean,
+    searchingState: androidx.compose.runtime.MutableState<Boolean>,
+    homeLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+    albumsLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+    albumLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    val context = LocalContext.current
+    val query by queryState
+    val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
+    var results by vm::results
+    var error by vm::error
+    var suggestions by vm::suggestions
+    val pickedSuggestion by vm::pickedSuggestion
+    var home by vm::home
+    var homeError by vm::homeError
+    val homeRetry by vm::homeRetry
+    var popularAlbums by vm::popularAlbums
+    val openAlbum by vm::openAlbum
+    var albumTracks by vm::albumTracks
+    var albumError by vm::albumError
+    var searching by searchingState
+    var homeLoading by homeLoadingState
+    var albumsLoading by albumsLoadingState
+    var albumLoading by albumLoadingState
+    // Búsqueda con debounce.
+    LaunchedEffect(query, kindIndex) {
+        if (query.isBlank() || hasLink) {
+            searching = false; error = null; results = emptyList()
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(500)
+        try {
+            error = null
+            results = YouTubeMusicRepository.search(query, kind)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            results = emptyList()
+            error = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
+        }
+        searching = false
+    }
+
+    // Portada: se carga al entrar a la pestaña (y al reintentar).
+    LaunchedEffect(isActive, homeRetry) {
+        if (!isActive || (home.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
+        homeLoading = true; homeError = null
+        try {
+            home = YouTubeMusicRepository.home(force = homeRetry > 0)
+            if (home.isEmpty()) homeError = context.getString(R.string.ytm_no_results)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            homeError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
+        }
+        homeLoading = false
+    }
+
+    // Pestaña Álbumes sin búsqueda: álbumes populares como tarjetas.
+    LaunchedEffect(isActive, kindIndex, homeRetry) {
+        if (!isActive || kindIndex != 1 || (popularAlbums.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
+        albumsLoading = true
+        try {
+            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = homeRetry > 0).take(20)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_popular"), e)
+        }
+        albumsLoading = false
+    }
+
+    // Autocompletar (mismo endpoint de sugerencias que la pestaña YouTube).
+    LaunchedEffect(query) {
+        if (query.isBlank() || hasLink || query == pickedSuggestion) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(300)
+        suggestions = YouTubeSuggestRepository.suggest(query)
+    }
+
+    // Pistas del álbum abierto.
+    LaunchedEffect(openAlbum) {
+        val album = openAlbum ?: return@LaunchedEffect
+        albumTracks = emptyList(); albumError = null; albumLoading = true
+        try {
+            albumTracks = YouTubeMusicRepository.albumTracks(album)
+            if (albumTracks.isEmpty()) albumError = context.getString(R.string.ytm_album_empty)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            albumError = context.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
+        }
+        albumLoading = false
+    }
+}
+
+@Composable
+private fun YoutubeMusicSearchBar(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    hasLink: Boolean,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+    rememberSearch: (String) -> Unit,
+) {
+    var query by queryState
+    var suggestions by vm::suggestions
+    var fieldFocused by vm::fieldFocused
+    var pickedSuggestion by vm::pickedSuggestion
+    val focusManager = LocalFocusManager.current
+    val textColor = LocalAppTextColor.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(46.dp)
+            .clip(RoundedCornerShape(if (cardRadius > 0.dp) 24.dp else 0.dp))
+            .background(if (hasBackgroundImage) Color.Black.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(20.dp),
+            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary
+        )
+        Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) {
+                Text(stringResource(R.string.ytm_search_hint), fontSize = 14.sp, color = textColor.copy(alpha = 0.5f))
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 15.sp, color = textColor),
+                cursorBrush = SolidColor(if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    if (!hasLink) rememberSearch(query)
+                    suggestions = emptyList()
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
+            )
+            DropdownMenu(
+                expanded = fieldFocused && suggestions.isNotEmpty(),
+                onDismissRequest = { suggestions = emptyList() },
+                properties = PopupProperties(focusable = false)
+            ) {
+                suggestions.forEach { suggestion ->
+                    DropdownMenuItem(
+                        text = { Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        onClick = {
+                            pickedSuggestion = suggestion
+                            query = suggestion
+                            suggestions = emptyList()
+                            rememberSearch(suggestion)
+                        }
+                    )
+                }
+            }
+        }
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.Filled.Close, stringResource(R.string.main_close), modifier = Modifier.size(18.dp),
+                    tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        YoutubeOptionsButton(if (hasBackgroundImage) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun YoutubeMusicAlbumsTab(
+    vm: YoutubeMusicViewModel,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+    homeLoading: Boolean,
+    albumsLoading: Boolean,
+) {
+    val home by vm::home
+    val popularAlbums by vm::popularAlbums
+    var homeRetry by vm::homeRetry
+    var openAlbum by vm::openAlbum
+    val textColor = LocalAppTextColor.current
+    val albums = (home.flatMap { it.items }.filter { it.kind == Kind.ALBUM } + popularAlbums).distinctBy { it.key }
+    when {
+        albums.isEmpty() && (homeLoading || albumsLoading) ->
+            SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
+        albums.isEmpty() -> Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                Icons.Filled.Album, contentDescription = null, modifier = Modifier.size(64.dp),
+                tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.ytm_empty), color = textColor, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(16.dp))
+            FilledTonalButton(onClick = { homeRetry++ }) { Text(stringResource(R.string.ytm_retry)) }
+        }
+        else -> LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            gridItems(albums, key = { it.key }) { album ->
+                AlbumCard(album, cardRadius) { openAlbum = album }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YoutubeMusicHomeEmpty(
+    vm: YoutubeMusicViewModel,
+    hasBackgroundImage: Boolean,
+) {
+    val homeError by vm::homeError
+    var homeRetry by vm::homeRetry
+    val textColor = LocalAppTextColor.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Filled.LibraryMusic, contentDescription = null, modifier = Modifier.size(64.dp),
+            tint = if (hasBackgroundImage) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.ytm_empty), color = textColor, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        homeError?.let {
+            Spacer(Modifier.height(12.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(16.dp))
+        FilledTonalButton(onClick = { homeRetry++ }) { Text(stringResource(R.string.ytm_retry)) }
+    }
+}
+
+@Composable
+private fun YoutubeMusicHomeList(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    recentState: androidx.compose.runtime.MutableState<List<String>>,
+    listState: LazyListState,
+    row: @Composable (Item) -> Unit,
+) {
+    val context = LocalContext.current
+    var recent by recentState
+    val home by vm::home
+    val textColor = LocalAppTextColor.current
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (recent.isNotEmpty()) {
+            item(key = "recent_header") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.ytm_recent), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = textColor.copy(alpha = 0.7f), modifier = Modifier.weight(1f).padding(start = 4.dp)
+                    )
+                    TextButton(onClick = {
+                        YouTubeMusicRepository.clearRecent(context)
+                        recent = emptyList()
+                    }) { Text(stringResource(R.string.ytm_clear_recent), fontSize = 12.sp) }
+                }
+            }
+            items(recent, key = { "recent_$it" }) { q ->
+                YoutubeMusicScreenSeccion3(vm, queryState, q)
+            }
+        }
+        home.forEachIndexed { si, shelf ->
+            item(key = "shelf_$si") {
+                Text(
+                    shelf.title.ifBlank { stringResource(if (si == 0) R.string.ytm_popular_songs else R.string.ytm_popular_albums) },
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = textColor.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 10.dp)
+                )
+            }
+            items(shelf.items, key = { "s${si}_${it.key}" }) { item -> row(item) }
+        }
+        item { Spacer(Modifier.height(80.dp)) }
+    }
+}
+
+@Composable
+private fun YoutubeMusicContent(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    recentState: androidx.compose.runtime.MutableState<List<String>>,
+    listState: LazyListState,
+    row: @Composable (Item) -> Unit,
+    link: com.music.musicflame.data.YoutubeLink.Parsed?,
+    searching: Boolean,
+    homeLoading: Boolean,
+    albumsLoading: Boolean,
+    kind: Kind,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+) {
+    val query by queryState
+    val home by vm::home
+    val popularAlbums by vm::popularAlbums
+    val error by vm::error
+    val results by vm::results
+    var openAlbum by vm::openAlbum
+    val textColor = LocalAppTextColor.current
+    when {
+        link != null -> YoutubeLinkPanel(link, hasBackgroundImage)
+
+        searching -> SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
+
+        query.isBlank() && kind == Kind.ALBUM -> {
+            YoutubeMusicAlbumsTab(vm, cardRadius, hasBackgroundImage, homeLoading, albumsLoading)
+        }
+
+        query.isBlank() -> when {
+            homeLoading && home.isEmpty() ->
+                SongListSkeleton(cardRadius = cardRadius, artRadius = cardRadius, hasBackgroundImage = hasBackgroundImage)
+            home.isEmpty() -> YoutubeMusicHomeEmpty(vm, hasBackgroundImage)
+            else -> YoutubeMusicHomeList(vm, queryState, recentState, listState, row)
+        }
+
+        error != null -> BoxWithConstraints(Modifier.fillMaxSize()) {
+            val minHeight = maxHeight
+            Box(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(requireNotNull(error) { "error es null" }, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            }
+        }
+
+        results.isEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
+            val minHeight = maxHeight
+            Box(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(stringResource(R.string.ytm_no_results), color = textColor, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        kind == Kind.ALBUM -> LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            gridItems(results, key = { it.key }) { album ->
+                AlbumCard(album, cardRadius) { openAlbum = album }
+            }
+        }
+
+        else -> LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(results, key = { it.key }) { item -> row(item) }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun YoutubeMusicOverlays(
+    vm: YoutubeMusicViewModel,
+    jobs: List<YoutubeDownloader.Job>,
+    downloaded: Map<String, String>,
+    albumLoading: Boolean,
+    cardRadius: androidx.compose.ui.unit.Dp,
+    hasBackgroundImage: Boolean,
+    playDownloaded: (Item) -> Unit,
+    streamItem: (Item) -> Unit,
+) {
+    var openAlbum by vm::openAlbum
+    val albumTracks by vm::albumTracks
+    val albumError by vm::albumError
+    var target by vm::target
+    var preview by vm::preview
+    openAlbum?.let { album ->
+        AlbumDetail(
+            album = album,
+            tracks = albumTracks,
+            loading = albumLoading,
+            error = albumError,
+            jobs = jobs,
+            downloaded = downloaded,
+            cardRadius = cardRadius,
+            hasBackgroundImage = hasBackgroundImage,
+            onBack = { openAlbum = null },
+            onDownloadAll = { target = MusicDownloadTarget.Album(album, albumTracks) },
+            onDownloadTrack = { target = MusicDownloadTarget.Single(it) },
+            onPlay = playDownloaded,
+            onStream = streamItem
+        )
+    }
+
+    preview?.let { p ->
+        MusicPreview(
+            item = p,
+            hasBackgroundImage = hasBackgroundImage,
+            downloaded = p.videoId != null && downloaded.containsKey(p.videoId),
+            onClose = { preview = null },
+            onDownload = { target = MusicDownloadTarget.Single(p) },
+            onPlayDownloaded = { playDownloaded(p) }
+        )
+    }
+}
+
+/** Pull to refresh: portada (sin búsqueda) o la búsqueda actual sin usar la caché. Si falla conserva lo que había. */
+private suspend fun refreshYoutubeMusic(
+    vm: YoutubeMusicViewModel,
+    queryState: androidx.compose.runtime.MutableState<String>,
+    kindIndexState: androidx.compose.runtime.MutableState<Int>,
+): Boolean = try {
+    val query by queryState
+    val kind = if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM
+    var popularAlbums by vm::popularAlbums
+    var home by vm::home
+    var homeError by vm::homeError
+    var results by vm::results
+    var error by vm::error
+    if (query.isBlank()) {
+        val fresh = YouTubeMusicRepository.home(force = true)
+        if (kind == Kind.ALBUM) {
+            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = true).take(20)
+        }
+        if (fresh.isEmpty() && popularAlbums.isEmpty()) false else { if (fresh.isNotEmpty()) home = fresh; homeError = null; true }
+    } else {
+        val q = query
+        val k = kind
+        val fresh = YouTubeMusicRepository.search(q, k, force = true)
+        if (q == query && k == (if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM)) { results = fresh; error = null }
+        true
+    }
+} catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+    if (e is kotlinx.coroutines.CancellationException) throw e
+    com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_refresh"), e)
+    false
+}
+
+private fun playMusicDownload(
+    context: android.content.Context,
+    downloaded: Map<String, String>,
+    item: Item,
+    onPlayDownloaded: (title: String, artist: String, durationMs: Long, uri: String) -> Unit,
+) {
+    val vid = item.videoId ?: return
+    val uri = downloaded[vid] ?: return
+    if (YoutubeDownloads.isAvailable(context, uri)) {
+        onPlayDownloaded(item.title, item.artist, (item.durationSec ?: 0L) * 1000L, uri)
+    } else {
+        YoutubeDownloads.forget(context, vid)
+        Toast.makeText(context, context.getString(R.string.yt_downloaded_missing), Toast.LENGTH_LONG).show()
+    }
 }

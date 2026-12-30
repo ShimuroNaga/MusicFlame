@@ -13,11 +13,9 @@
     <string name="kofi_purchases_title">Tus compras</string>
     <string name="kofi_purchases_sub">Las compras se detectan por el correo con el que pagaste en Ko-fi.</string>
     <string name="kofi_none_yet">Todavía no hay compras restauradas en este dispositivo.</string>
-    <string name="kofi_email_label">Cuenta de Google usada en Ko-fi</string>
     <string name="kofi_email_hint">Elige la cuenta (correo) con la que pagaste en Ko-fi. Si no eliges ninguna, se usa la cuenta con sesión iniciada.</string>
     <string name="kofi_restore">Restaurar compras</string>
     <string name="kofi_clear">Quitar compras de este dispositivo</string>
-    <string name="kofi_restored">¡Listo! Se desbloqueó: %1$s. Gracias por tu apoyo.</string>
     <string name="kofi_unrecognized">Encontré compras con ese correo, pero aún no reconozco qué desbloquean. Avisa al desarrollador.</string>
     <string name="kofi_nothing_found">No encontré compras con esa cuenta. Si acabas de pagar, espera un minuto y vuelve a intentarlo; si pagaste con otro correo, elige esa cuenta arriba.</string>
     <string name="kofi_need_email">Elige tu cuenta de Google (la que usaste en Ko-fi) o inicia sesión con Google.</string>
@@ -26,7 +24,6 @@
     <string name="kofi_buy_pack">Comprar en Ko-fi</string>
     <string name="kofi_prod_eq_pack1">Pack 1 de ecualizadores</string>
     <string name="kofi_prod_eq_pack2">Pack 2 de ecualizadores</string>
-    <string name="kofi_prod_colors">Pack de colores</string>
     <string name="kofi_prod_pro_eq">EQ PRO</string>
     <string name="kofi_prod_vinyl">Widget vinilo</string>
     <string name="kofi_pick_account">Elegir cuenta de Google</string>

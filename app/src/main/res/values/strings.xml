@@ -2,7 +2,6 @@
     <string name="app_name">MusicFlame</string>
     <string name="nav_songs">Canciones</string>
     <string name="nav_playlists">Playlists</string>
-    <string name="nav_gemini">Gemini</string>
     <string name="nav_mix">Tu Mix</string>
     <string name="nav_trash">Papelera</string>
     <string name="app_name_cookies">CookieFlame</string>
@@ -62,7 +61,6 @@
     <string name="section_specs">Especificaciones</string>
     <string name="section_usage_notice">Aviso de Uso</string>
     <string name="settings_1_s_barras">%1$s barras</string>
-    <string name="settings_1_s_cambiar">%1$s · Cambiar</string>
     <string name="settings_1_s_de_1_gb">%1$s de 1 GB</string>
     <string name="settings_1_s_minutos">%1$s minutos</string>
     <string name="settings_64_maximo">64 (máximo)</string>
@@ -84,11 +82,9 @@
     <string name="settings_apariencia_de_la_aplicacion">Apariencia de la aplicación</string>
     <string name="settings_aplica_al_ecualizador_grafico_anim">Aplica al ecualizador gráfico animado del reproductor a pantalla completa, sea cual sea el estilo elegido arriba.</string>
     <string name="settings_aplica_al_indicador_animado_de_rep">Aplica al indicador animado de \"reproduciendo ahora\" en las listas de canciones, la cola y las playlists.</string>
-    <string name="settings_aplica_bordes_curvos_a_las_seccion">Aplica bordes curvos a las secciones y tarjetas</string>
     <string name="settings_aplicar">Aplicar</string>
     <string name="settings_archivo_invalido">Archivo inválido</string>
     <string name="settings_arcoiris_en_movimiento">Arcoíris (en movimiento)</string>
-    <string name="settings_arquitectura">Arquitectura</string>
     <string name="settings_artista">Artista</string>
     <string name="settings_audio_pro_activado">Audio Pro Activado 🎶</string>
     <string name="settings_avatar_de_naofresita18">Avatar de Naofresita18</string>
@@ -117,7 +113,6 @@
     <string name="settings_color_de_texto">Color de texto</string>
     <string name="settings_color_del_ecualizador">Color del ecualizador</string>
     <string name="settings_color_del_now_playing">Color del \"Now Playing\"</string>
-    <string name="settings_color_del_texto">Color del texto</string>
     <string name="settings_color_del_texto_de_la_letra">Color del texto de la letra</string>
     <string name="settings_colores_del_espectro_en_movimiento">Colores del espectro en movimiento continuo</string>
     <string name="settings_como_funciona">¿Cómo funciona?</string>
@@ -137,7 +132,6 @@
     <string name="settings_cuenta_de_google_y_sesion">Cuenta de Google y sesión</string>
     <string name="settings_current_color">Color actual: %1$s</string>
     <string name="settings_current_shape">Actual: %1$s</string>
-    <string name="settings_declarativa_y_modular">Declarativa y Modular</string>
     <string name="settings_desactivado_los_cambios_solo_se_ve">Desactivado: los cambios solo se ven dentro de la app, como ahora</string>
     <string name="settings_detecta_caratulas_corruptas_metada">Detecta carátulas corruptas, metadata sospechosa, formatos sin soporte, canciones truncadas y posibles duplicados</string>
     <string name="settings_detectado">· detectado</string>
@@ -157,7 +151,6 @@
     <string name="settings_elige_tu_propio_color">Elige tu propio color</string>
     <string name="settings_elige_una_imagen_o_gif_para_activa">Elige una imagen o GIF para activar el fondo.</string>
     <string name="settings_eq_pro_10_bandas">EQ PRO — 10 Bandas</string>
-    <string name="settings_especificaciones_tecnicas">Especificaciones Técnicas</string>
     <string name="settings_estado">Estado</string>
     <string name="settings_este_color_tambien_se_aplica_a_la">Este color también se aplica a la letra que se muestra en el widget de home screen.</string>
     <string name="settings_este_ecualizador_de_5_bandas_esta">Este ecualizador de 5 bandas está silenciado: solo suena el EQ Pro de 10 bandas. Apaga el modo para que estos sliders se escuchen.</string>
@@ -177,7 +170,6 @@
     <string name="settings_forma_de_la_caratula">Forma de la carátula</string>
     <string name="settings_formatos_de_audio_a_escuchar">Formatos de audio a escuchar</string>
     <string name="settings_foto_de_perfil">Foto de perfil</string>
-    <string name="settings_framework_ui">Framework UI</string>
     <string name="settings_fuente_de_carga">Fuente de carga</string>
     <string name="settings_funcion_de_pago_toca_para_ver_mas">Función de pago — toca para ver más</string>
     <string name="settings_gif_propio_activado">GIF propio activado</string>
@@ -200,7 +192,6 @@
     <string name="settings_inicia_sesion_con_google">Inicia sesión con Google</string>
     <string name="settings_iniciar">Iniciar</string>
     <string name="settings_la_app_se_ve_como_siempre">La app se ve como siempre</string>
-    <string name="settings_lenguaje_de_diseno">Lenguaje de Diseño</string>
     <string name="settings_lenta">Lenta</string>
     <string name="settings_letra_en_vivo_en_el_widget">Letra en vivo en el widget</string>
     <string name="settings_licencia_de_apoyo_opcional">Licencia de apoyo (opcional)</string>
@@ -236,7 +227,6 @@
     <string name="settings_original">Original</string>
     <string name="settings_original_version_anterior">Original (versión anterior)</string>
     <string name="settings_oscuro">Oscuro</string>
-    <string name="settings_paleta_de_colores">Paleta de Colores</string>
     <string name="settings_para_solicitar_autorizacion_o_coor">Para solicitar autorización o coordinar una colaboración, contacta al desarrollador a través del repositorio de GitHub o el servidor de Discord de la comunidad (sección \"Especificaciones\" &gt; \"Comunidad\").</string>
     <string name="settings_para_ver_la_letra_abre_el_reproduc">Para ver la letra: abre el reproductor a pantalla completa y desliza la pantalla (no la carátula) hacia la derecha.</string>
     <string name="settings_pausa_automatica_activada">Pausa automática activada</string>
@@ -256,7 +246,6 @@
     <string name="settings_reproducir_en_segundo_plano">Reproducir en segundo plano</string>
     <string name="settings_restringido_android_podria_pausar">Restringido — Android podría pausar la música al apagar la pantalla</string>
     <string name="settings_salud">Salud</string>
-    <string name="settings_se_aplica_al_texto_de_la_letra_sin">Se aplica al texto de la letra sincronizada. La línea activa se ve a máxima intensidad y el resto atenuada, igual que con Blanco/Negro.</string>
     <string name="settings_se_aplica_la_proxima_vez_que_abras">Se aplica la próxima vez que abras el reproductor a pantalla completa.</string>
     <string name="settings_se_aplicaron_1_s_ajustes_reinicia">Se aplicaron %1$d ajustes. Reinicia MusicFlame para verlos todos.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Se pausará al terminar la canción actual</string>
@@ -290,7 +279,6 @@
     <string name="settings_usa_el_color_del_tema_material_you">Usa el color del tema (Material You), como hasta ahora</string>
     <string name="settings_usa_tu_propia_imagen_o_gif_animado">Usa tu propia imagen o GIF animado</string>
     <string name="settings_usable">Usable</string>
-    <string name="settings_usar_redondeado_de_cuadros">Usar redondeado de cuadros</string>
     <string name="settings_velocidad_animacion_y_color_de_la">Velocidad, animación y color de la letra</string>
     <string name="settings_ver">Ver</string>
     <string name="settings_ver_formatos">Ver formatos</string>
@@ -308,7 +296,6 @@
     <string name="settings_widget_cuadrado_de_letra_completa">Widget cuadrado de letra completa</string>
     <string name="main_login_error">Error al iniciar sesión</string>
     <string name="main_permission_needed">Se requiere permiso para leer tu música</string>
-    <string name="main_latest_version">Ya tienes la última versión</string>
     <string name="main_up_to_date">Estás al día</string>
     <string name="main_update_network_error">Error de red al buscar actualizaciones</string>
     <string name="main_cancel_selection">Cancelar selección</string>
@@ -332,10 +319,7 @@
     <string name="main_remove_from_this_playlist">Quitar de esta playlist</string>
     <string name="main_n_removed_from_playlist">%1$d quitadas de la playlist</string>
     <string name="main_export_m3u">Exportar a M3U</string>
-    <string name="main_search_mode">Modo de búsqueda</string>
-    <string name="main_local_device">Dispositivo local</string>
     <string name="main_search_device_hint">Buscar en dispositivo...</string>
-    <string name="main_search_youtube_hint">Buscar en YouTube...</string>
     <string name="main_close">Cerrar</string>
     <string name="main_together">En compañía</string>
     <string name="main_settings">Configuración</string>
@@ -401,13 +385,6 @@
     <string name="banner_crop_reset">Restablecer</string>
 
     <!-- Fase 1: Barra lateral de vidrio -->
-    <string name="glass_sidebar_close">Cerrar panel</string>
-    <string name="glass_sidebar_no_account">Sin sesión</string>
-    <string name="glass_sidebar_google_account">Cuenta de Google</string>
-    <string name="settings_access_style_label">Acceso a configuración</string>
-    <string name="settings_access_style_current">Estilo actual (pantalla completa)</string>
-    <string name="settings_access_style_glass_sidebar">Barra lateral de vidrio</string>
-    <string name="section_lyrics">Lyrics</string>
     <string name="tg_deeplink_title">¿Unirte a la sala %1$s?</string>
     <string name="tg_deeplink_body">Alguien te invitó a escuchar música juntos.</string>
     <string name="tg_deeplink_leave">Saldrás de tu sala actual; si eres el anfitrión, se cerrará.</string>
@@ -429,16 +406,11 @@
     <string name="floating_notif_close">Apagar</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">Descargas MP3: carpeta, filtros y metadatos</string>
     <string name="yt_search_hint">Buscar o pegar video/playlist</string>
     <string name="yt_empty">Escribe para buscar música en YouTube</string>
     <string name="yt_no_results">Sin resultados</string>
     <string name="yt_trending">Tendencias</string>
     <string name="yt_results">Resultados</string>
-    <string name="yt_subscribe">Suscribirse</string>
-    <string name="yt_like">Me gusta</string>
-    <string name="yt_comment">Comentar</string>
-    <string name="yt_opens_in_youtube">Canal, me gusta y comentarios se abren en la app de YouTube.</string>
     <string name="yt_download">Descargar</string>
     <string name="yt_cancel">Cancelar</string>
     <string name="yt_dl_title">Descargar</string>
@@ -503,7 +475,6 @@
     <string name="set_yt_format">Formato de descarga</string>
     <string name="set_yt_format_note">M4A es más rápido: guarda el audio original sin convertirlo.</string>
     <string name="info_button">Información</string>
-    <string name="info_title">Información de la canción</string>
     <string name="info_song_title">Título</string>
     <string name="info_artist">Artista</string>
     <string name="info_album">Álbum</string>
@@ -540,10 +511,6 @@
     <string name="jp_which_text_should_i_tap">¿Qué texto toco en la pantalla?</string>
     <string name="jp_i_couldn_t_find_an">No encontré una app llamada «%1$s».</string>
     <string name="jp_there_are_several">Hay varias: %1$s. ¿Cuál abro?</string>
-    <string name="jp_to_look_up">Para buscar a «%1$s» necesito el permiso de contactos. Puedes darlo en los ajustes de la app, o dime el número.</string>
-    <string name="jp_i_couldn_t_read_your">No pude leer tus contactos.</string>
-    <string name="jp_i_couldn_t_find">No encontré a «%1$s» en tus contactos.</string>
-    <string name="jp_i_found_several">Encontré varios: %1$s. ¿A cuál?</string>
     <string name="jp_i_don_t_know_which">No sé cuál app abrir.</string>
     <string name="jp_opening">Abriendo %1$s</string>
     <string name="jp_that_app">esa app</string>
@@ -556,9 +523,6 @@
     <string name="jp_i_don_t_have_permission">No tengo permiso para llamar. Puedes darlo en los ajustes de la app.</string>
     <string name="jp_calling">Llamando a %1$s</string>
     <string name="jp_i_couldn_t_start_the">No pude iniciar la llamada.</string>
-    <string name="jp_i_don_t_know_who_2">No sé a quién mandarlo.</string>
-    <string name="jp_i_don_t_have_permission_2">No tengo permiso para mandar SMS. Puedes darlo en los ajustes de la app.</string>
-    <string name="jp_i_sent_the_text_to">Mandé el SMS a %1$s</string>
     <string name="jp_display">pantalla</string>
     <string name="jp_sound">sonido</string>
     <string name="jp_battery">batería</string>
@@ -579,22 +543,4 @@
     <string name="jp_this_phone_has_no_flashlight">Este teléfono no tiene linterna disponible.</string>
     <string name="jp_flashlight_on">Linterna encendida</string>
     <string name="jp_flashlight_off">Linterna apagada</string>
-    <string name="jp_screen_control_is_off_turn">El control de la pantalla está apagado. Actívalo en Ajustes, IA, Control de pantalla de Jarvis.</string>
-    <string name="jp_jarvis_accessibility_service_isn_t">El servicio de Accesibilidad de Jarvis no está activo. Te abrí Ajustes de Accesibilidad para que lo enciendas.</string>
-    <string name="jp_i_didn_t_see">No vi «%1$s» en la pantalla.</string>
-    <string name="jp_i_couldn_t_tap_there">No pude tocar ahí.</string>
-    <string name="jp_the_system_didn_t_accept">El sistema no aceptó esa acción.</string>
-    <string name="jp_back">Atrás</string>
-    <string name="jp_home">Inicio</string>
-    <string name="jp_recent_apps">Apps recientes</string>
-    <string name="jp_notifications_2">Notificaciones</string>
-    <string name="jp_quick_settings">Ajustes rápidos</string>
-    <string name="jp_screenshot_requested">Captura pedida</string>
-    <string name="jp_scrolled_up">Desplazado hacia arriba</string>
-    <string name="jp_scrolled_down">Desplazado hacia abajo</string>
-    <string name="jp_done_i_tapped_it">Listo, toqué ahí</string>
-    <string name="jp_sms_unconfirmed">No pude confirmar que el SMS a %1$s se enviara. Revísalo en tu app de mensajes antes de repetirlo.</string>
-    <string name="jp_sms_radio_off">No se envió el SMS: la red del teléfono está apagada (¿modo avión?).</string>
-    <string name="jp_sms_no_service">No se envió el SMS: no hay señal.</string>
-    <string name="jp_sms_failed">No se envió el SMS (error %1$s). Revisa tu saldo, tu plan y la SIM para SMS.</string>
 </resources>

@@ -1,19 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jarvis_confirm_yes">Yes</string>
-    <string name="jarvis_confirm_no">No</string>
-    <string name="jarvis_cancelled">Okay, I didn\'t touch anything.</string>
 
-    <string name="jarvis_a11y_service_label">Jarvis screen control</string>
-    <string name="jarvis_a11y_service_description">Lets Jarvis do by voice: back, home, recent apps, notifications, quick settings, screenshot, scroll and tap. It does not read or store your screen content.</string>
-    <string name="settings_a11y_title">Jarvis screen control</string>
-    <string name="settings_a11y_desc">With the Accessibility service, Jarvis can by voice: go back, home, recent apps, notifications, quick settings, screenshot, scroll, and tap a button by its text or by coordinates (the latter always asks you to confirm).</string>
-    <string name="settings_a11y_not">What it does NOT do: it does not read, store or send your screen content, see your passwords or type for you. It only looks for a button\'s text at the moment you ask it to tap. With this switch off, Jarvis does not use the service.</string>
-    <string name="settings_a11y_switch">Allow screen control</string>
-    <string name="settings_a11y_switch_sub">Off by default. When you turn it on I take you to Settings > Accessibility to enable the service.</string>
-    <string name="settings_a11y_status_on">Service active and ready.</string>
-    <string name="settings_a11y_status_off">Service not yet active in Accessibility.</string>
-    <string name="settings_a11y_open">Open Accessibility settings</string>
     <string name="settings_phrases_title">Jarvis phrases</string>
     <string name="settings_phrases_desc">Your own phrases: whitelist phrases run directly, without going through the AI; blacklist phrases are ignored. The blacklist wins if a phrase is on both.</string>
     <string name="settings_phrases_white_title">Phrases Jarvis must run</string>
@@ -27,7 +14,6 @@
     <string name="settings_phrases_phrase_label">Phrase</string>
     <string name="settings_phrases_add_action">Add action</string>
     <string name="settings_phrases_actions">Actions (in order)</string>
-    <string name="settings_phrases_pick_tool">Pick a tool</string>
     <string name="settings_phrases_remove_action">Remove action</string>
     <string name="settings_phrases_white_dialog_new">New phrase to run</string>
     <string name="settings_phrases_white_dialog_edit">Edit phrase</string>
@@ -37,9 +23,8 @@
     <string name="settings_phrases_limit">Limit reached (%1$d). Delete one to add another.</string>
     <string name="settings_phrases_invalid">The phrase must be 2 to %1$d characters with letters or numbers.</string>
     <string name="settings_phrases_duplicate">That phrase already exists.</string>
-    <string name="settings_phrases_need_action">Add at least one complete action.</string>
     <string name="settings_phrases_incomplete">This action is missing some data.</string>
-    <string name="settings_phrases_sensitive_note">Calling, texting or tapping by coordinates will always ask you to confirm by voice.</string>
+    <string name="settings_phrases_sensitive_note">Calls always ask you to confirm by voice.</string>
     <string name="jarvis_tool_pause">Pause</string>
     <string name="jarvis_tool_resume">Resume</string>
     <string name="jarvis_tool_next">Next song</string>

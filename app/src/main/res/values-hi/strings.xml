@@ -31,7 +31,6 @@
     <string name="section_songs">गाने</string>
     <string name="section_specs">विशेष विवरण</string>
     <string name="section_usage_notice">उपयोग सूचना</string>
-    <string name="section_lyrics">गीत के बोल</string>
     <string name="section_third_party_licenses">तृतीय-पक्ष लाइसेंस</string>
     <string name="section_ai">AI</string>
     <string name="section_logs">लॉग</string>
@@ -347,10 +346,6 @@
     <string name="jp_which_text_should_i_tap">स्क्रीन पर किस टेक्स्ट पर टैप करूँ?</string>
     <string name="jp_i_couldn_t_find_an">«%1$s» नाम का ऐप नहीं मिला।</string>
     <string name="jp_there_are_several">कई हैं: %1$s। कौन-सा खोलूँ?</string>
-    <string name="jp_to_look_up">«%1$s» को ढूँढने के लिए संपर्क अनुमति चाहिए। ऐप सेटिंग्स में दें, या नंबर बताइए।</string>
-    <string name="jp_i_couldn_t_read_your">आपके संपर्क पढ़ नहीं पाया।</string>
-    <string name="jp_i_couldn_t_find">आपके संपर्कों में «%1$s» नहीं मिला।</string>
-    <string name="jp_i_found_several">कई मिले: %1$s। किसे?</string>
     <string name="jp_i_don_t_know_which">पता नहीं कौन-सा ऐप खोलना है।</string>
     <string name="jp_opening">%1$s खोल रहा हूँ</string>
     <string name="jp_that_app">वह ऐप</string>
@@ -363,9 +358,6 @@
     <string name="jp_i_don_t_have_permission">कॉल की अनुमति नहीं है। ऐप सेटिंग्स में दें।</string>
     <string name="jp_calling">%1$s को कॉल कर रहा हूँ</string>
     <string name="jp_i_couldn_t_start_the">कॉल शुरू नहीं हो पाई।</string>
-    <string name="jp_i_don_t_know_who_2">पता नहीं किसे भेजना है।</string>
-    <string name="jp_i_don_t_have_permission_2">SMS भेजने की अनुमति नहीं है। ऐप सेटिंग्स में दें।</string>
-    <string name="jp_i_sent_the_text_to">%1$s को SMS भेज दिया</string>
     <string name="jp_display">डिस्प्ले</string>
     <string name="jp_sound">ध्वनि</string>
     <string name="jp_battery">बैटरी</string>
@@ -386,22 +378,4 @@
     <string name="jp_this_phone_has_no_flashlight">इस फ़ोन में टॉर्च उपलब्ध नहीं है।</string>
     <string name="jp_flashlight_on">टॉर्च चालू</string>
     <string name="jp_flashlight_off">टॉर्च बंद</string>
-    <string name="jp_screen_control_is_off_turn">स्क्रीन कंट्रोल बंद है। सेटिंग्स, AI, Jarvis स्क्रीन कंट्रोल में चालू करें।</string>
-    <string name="jp_jarvis_accessibility_service_isn_t">Jarvis की सुलभता सेवा चालू नहीं है। चालू करने के लिए सुलभता सेटिंग खोल दी है।</string>
-    <string name="jp_i_didn_t_see">स्क्रीन पर «%1$s» नहीं दिखा।</string>
-    <string name="jp_i_couldn_t_tap_there">वहाँ टैप नहीं कर पाया।</string>
-    <string name="jp_the_system_didn_t_accept">सिस्टम ने वह काम स्वीकार नहीं किया।</string>
-    <string name="jp_back">पीछे</string>
-    <string name="jp_home">होम</string>
-    <string name="jp_recent_apps">हाल के ऐप</string>
-    <string name="jp_notifications_2">सूचनाएँ</string>
-    <string name="jp_quick_settings">त्वरित सेटिंग्स</string>
-    <string name="jp_screenshot_requested">स्क्रीनशॉट का अनुरोध किया</string>
-    <string name="jp_scrolled_up">ऊपर स्क्रॉल किया</string>
-    <string name="jp_scrolled_down">नीचे स्क्रॉल किया</string>
-    <string name="jp_done_i_tapped_it">हो गया, टैप कर दिया</string>
-    <string name="jp_sms_unconfirmed">%1$s को SMS भेजे जाने की पुष्टि नहीं हो पाई। दोबारा भेजने से पहले मैसेजिंग ऐप देखें।</string>
-    <string name="jp_sms_radio_off">SMS नहीं भेजा गया: फ़ोन का रेडियो बंद है (हवाई जहाज़ मोड?)।</string>
-    <string name="jp_sms_no_service">SMS नहीं भेजा गया: सिग्नल नहीं है।</string>
-    <string name="jp_sms_failed">SMS नहीं भेजा गया (त्रुटि %1$s)। अपना बैलेंस, प्लान और SMS वाला SIM जाँचें।</string>
 </resources>

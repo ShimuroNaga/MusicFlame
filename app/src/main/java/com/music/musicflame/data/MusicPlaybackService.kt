@@ -1003,6 +1003,12 @@ class MusicPlaybackService : MediaSessionService() {
                     .removeAll(
                         Player.COMMAND_SET_MEDIA_ITEM,
                         Player.COMMAND_CHANGE_MEDIA_ITEMS,
+                        Player.COMMAND_SET_SHUFFLE_MODE,
+                        Player.COMMAND_SET_REPEAT_MODE,
+                        Player.COMMAND_SET_SPEED_AND_PITCH,
+                        Player.COMMAND_SET_VOLUME,
+                        Player.COMMAND_SET_PLAYLIST_METADATA,
+                        Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS,
                         Player.COMMAND_RELEASE
                     )
                     .build()

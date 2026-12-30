@@ -8,9 +8,5 @@
     <string name="settings_player_style_retro">Retro</string>
     <string name="settings_player_style_vinyl">Vinilo</string>
     <string name="ps_more_options">Más opciones</string>
-    <string name="retro_menu">MENU</string>
-    <string name="retro_state_play">PLAY</string>
-    <string name="retro_state_pause">PAUSA</string>
     <string name="retro_track_of">Pista %1$d / %2$d</string>
-    <string name="retro_next_up">SIGUIENTE: %1$s</string>
 </resources>

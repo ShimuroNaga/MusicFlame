@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_tagline">اسألني عن الموسيقى</string>
-    <string name="ai_typing">يكتب…</string>
     <string name="ai_input_hint">اسألني عن الموسيقى…</string>
     <string name="ai_send">إرسال</string>
     <string name="ai_copy">نسخ</string>
@@ -36,7 +35,6 @@
     <string name="ai_terms_license_t">الرخصة</string>
     <string name="ai_terms_license_b">يُوزَّع Gemma 4 وLiteRT-LM برخصة Apache 2.0 التي تسمح بالاستخدام وإعادة التوزيع مع إشعار الرخصة (انظر الإعدادات › رخص الأطراف الثالثة). MusicFlame مشروع مستقل لا ينتسب إلى Google ولا تدعمه.</string>
     <string name="settings_ai_engine_title">نموذج الذكاء الاصطناعي</string>
-    <string name="settings_ai_local_desc">نموذج محلي برخصة Apache 2.0. تنزيل لمرة واحدة بحجم %1$s؛ يعمل دون اتصال.</string>
     <string name="settings_ai_local_wifi">يُنصح بالتنزيل عبر Wi‑Fi. إذا انقطع يُستأنف من حيث توقف.</string>
     <string name="settings_ai_local_download">تنزيل النموذج</string>
     <string name="settings_ai_local_ready">النموذج جاهز (%1$s MB على هاتفك)</string>
@@ -53,7 +51,6 @@
     <string name="settings_ai_model_meta">%1$s · %2$s</string>
     <string name="settings_ai_model_locked">احذف النموذج المنزَّل لتتمكن من استخدام هذا.</string>
     <string name="ai_model_desc_gemma4">الموصى به: الأذكى، وسريع مع تسريع MTP على الهواتف ذات معالج رسومي جيد. تنزيل كبير (≈2.6 GB)؛ يُنصح بذاكرة 6 GB أو أكثر. إن نزّلته قبل مايو 2026 فاحذفه ونزّله مجددًا لتفعيل التسريع.</string>
-    <string name="ai_cmd_open">الأوامر</string>
     <string name="ai_cmd_empty_hint">اكتب / لعرض الأوامر</string>
     <string name="ai_cmd_online_only">تتطلب الأوامر الذكاء الاصطناعي عبر الإنترنت (Groq). فعّله من الإعدادات › الذكاء الاصطناعي.</string>
     <string name="ai_cmd_unknown">لا أعرف هذا الأمر. جرّب: %1$s</string>
@@ -145,19 +142,6 @@
     <string name="ai_online_terms_license_b">نماذج GPT-OSS من OpenAI برخصة Apache-2.0 ويشغّلها Groq. لا ينتسب MusicFlame إلى Groq ولا إلى OpenAI.</string>
     <string name="ai_online_terms_link_privacy">خصوصية Groq</string>
     <string name="ai_online_terms_link_terms">شروط Groq</string>
-    <string name="jarvis_confirm_yes">نعم</string>
-    <string name="jarvis_confirm_no">لا</string>
-    <string name="jarvis_cancelled">حسنًا، لم ألمس شيئًا.</string>
-    <string name="jarvis_a11y_service_label">تحكم Jarvis في الشاشة</string>
-    <string name="jarvis_a11y_service_description">يتيح لـ Jarvis بالصوت: رجوع، الرئيسية، التطبيقات الأخيرة، الإشعارات، الإعدادات السريعة، لقطة شاشة، التمرير واللمس. لا يقرأ محتوى شاشتك ولا يحفظه.</string>
-    <string name="settings_a11y_title">تحكم Jarvis في الشاشة</string>
-    <string name="settings_a11y_desc">بخدمة إمكانية الوصول يستطيع Jarvis بالصوت: رجوع، الرئيسية، التطبيقات الأخيرة، الإشعارات، الإعدادات السريعة، لقطة الشاشة، التمرير، ولمس زر بنصه أو بالإحداثيات (والأخير يطلب تأكيدك دائمًا).</string>
-    <string name="settings_a11y_not">ما لا يفعله: لا يقرأ محتوى شاشتك ولا يحفظه ولا يرسله، ولا يرى كلمات مرورك ولا يكتب عنك. يبحث عن نص الزر فقط حين تطلب لمسه. بدون هذا المفتاح لا يستخدم Jarvis الخدمة.</string>
-    <string name="settings_a11y_switch">السماح بالتحكم في الشاشة</string>
-    <string name="settings_a11y_switch_sub">متوقف افتراضيًا. عند تشغيله آخذك إلى الإعدادات &gt; إمكانية الوصول لتفعيل الخدمة.</string>
-    <string name="settings_a11y_status_on">الخدمة مفعّلة وجاهزة.</string>
-    <string name="settings_a11y_status_off">الخدمة غير مفعّلة بعد في إمكانية الوصول.</string>
-    <string name="settings_a11y_open">فتح إعدادات إمكانية الوصول</string>
     <string name="settings_phrases_title">عبارات Jarvis</string>
     <string name="settings_phrases_desc">عبارات خاصة: عبارات القائمة البيضاء تُنفَّذ مباشرة دون المرور بالذكاء؛ وعبارات القائمة السوداء تُتجاهل. وتغلب السوداء إن وردت العبارة في الاثنتين.</string>
     <string name="settings_phrases_white_title">عبارات على Jarvis تنفيذها</string>
@@ -171,7 +155,6 @@
     <string name="settings_phrases_phrase_label">العبارة</string>
     <string name="settings_phrases_add_action">إضافة إجراء</string>
     <string name="settings_phrases_actions">الإجراءات (بالترتيب)</string>
-    <string name="settings_phrases_pick_tool">اختيار أداة</string>
     <string name="settings_phrases_remove_action">إزالة الإجراء</string>
     <string name="settings_phrases_white_dialog_new">عبارة جديدة للتنفيذ</string>
     <string name="settings_phrases_white_dialog_edit">تعديل العبارة</string>
@@ -181,9 +164,8 @@
     <string name="settings_phrases_limit">بلغت الحد (%1$d). احذف واحدة لإضافة أخرى.</string>
     <string name="settings_phrases_invalid">يجب أن تكون العبارة بين 2 و%1$d حرفًا وبها أحرف أو أرقام.</string>
     <string name="settings_phrases_duplicate">هذه العبارة موجودة.</string>
-    <string name="settings_phrases_need_action">أضف إجراءً كاملاً واحدًا على الأقل.</string>
     <string name="settings_phrases_incomplete">ينقص هذا الإجراء بيانات.</string>
-    <string name="settings_phrases_sensitive_note">الاتصال أو إرسال SMS أو اللمس بالإحداثيات يطلب تأكيدًا صوتيًا دائمًا.</string>
+    <string name="settings_phrases_sensitive_note">ستُطلب منك دائمًا الموافقة صوتيًا قبل الاتصال.</string>
     <string name="jarvis_tool_pause">إيقاف مؤقت</string>
     <string name="jarvis_tool_resume">متابعة</string>
     <string name="jarvis_tool_next">الأغنية التالية</string>
@@ -242,9 +224,6 @@
     <string name="jarvis_choice_accessibility">إمكانية الوصول</string>
     <string name="jarvis_choice_notifications">الإشعارات</string>
     <string name="tile_voice">المساعد الصوتي</string>
-    <string name="voice_listening">أنا أستمع…</string>
-    <string name="voice_tap_to_finish">اضغط الدائرة عند انتهاء كلامك</string>
-    <string name="voice_transcribing">أفهم ما قلته…</string>
     <string name="voice_thinking">أفكر…</string>
     <string name="voice_whisper_fallback">Whisper غير متاح؛ كرر باستخدام التعرف في Android</string>
     <string name="voice_not_heard">لم أسمعك. حاول مرة أخرى.</string>
@@ -252,7 +231,6 @@
     <string name="voice_mic_busy">تعذر استخدام الميكروفون (هل يستخدمه تطبيق آخر؟)</string>
     <string name="voice_no_mic_permission">أحتاج إذن الميكروفون لأسمعك</string>
     <string name="voice_disabled">المساعد الصوتي متوقف. فعّله من الإعدادات &gt; الذكاء الاصطناعي.</string>
-    <string name="voice_no_playlists">ليس لديك قوائم فيها أغانٍ بعد.</string>
     <string name="voice_playlist_empty">لا توجد أغانٍ متاحة في هذه القائمة.</string>
     <string name="voice_playlist_favorites">المفضلة</string>
     <string name="voice_close">إغلاق</string>
@@ -308,7 +286,6 @@
     <string name="voice_prompt_ex4">تكلم بلمسة شاعرية واستعارات موسيقية دون مبالغة.</string>
     <string name="settings_voice_memory_clear">نسيان المحادثات السابقة</string>
     <string name="settings_voice_memory_cleared">تم، نسيت المحادثات السابقة</string>
-    <string name="voice_draft_title">القائمة: %1$s</string>
     <string name="voice_draft_save">حفظ</string>
     <string name="voice_draft_discard">تجاهل</string>
     <string name="voice_draft_ask">أعددت «%1$s» وفيها %2$d أغانٍ. يمكنك تغيير اسمها أو إلغاء ما لا تريده. هل أحفظها؟</string>
@@ -400,8 +377,6 @@
     <string name="wake_notif_tap_text">اضغط للتحدث مع %1$s.</string>
     <string name="wake_reactivated">أُعيد تفعيل الاستماع</string>
     <string name="wake_reactivate_failed">تعذرت إعادة تفعيل الاستماع. فعّله من الإعدادات &gt; الذكاء الاصطناعي.</string>
-    <string name="wake_badge_listening">يستمع</string>
-    <string name="wake_badge_paused">متوقف مؤقتًا</string>
     <string name="wake_say_command">تفضل…</string>
     <string name="wake_start">ابدأ</string>
     <string name="wake_continue">متابعة</string>

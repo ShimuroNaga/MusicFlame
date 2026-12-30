@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_tagline">问我关于音乐的问题</string>
-    <string name="ai_typing">正在输入…</string>
     <string name="ai_input_hint">问我关于音乐的问题…</string>
     <string name="ai_send">发送</string>
     <string name="ai_copy">复制</string>
@@ -36,7 +35,6 @@
     <string name="ai_terms_license_t">许可证</string>
     <string name="ai_terms_license_b">Gemma 4 和 LiteRT-LM 采用 Apache 2.0 许可证分发，允许在附带许可声明的情况下使用和再分发（见 设置 › 第三方许可）。MusicFlame 是独立项目：与 Google 无关联，也未获其认可。</string>
     <string name="settings_ai_engine_title">AI 模型</string>
-    <string name="settings_ai_local_desc">本地模型，Apache 2.0 许可证。一次性下载 %1$s；可离线使用。</string>
     <string name="settings_ai_local_wifi">建议用 Wi‑Fi 下载。如果中断，会从中断处继续。</string>
     <string name="settings_ai_local_download">下载模型</string>
     <string name="settings_ai_local_ready">模型已就绪（手机上 %1$s MB）</string>
@@ -53,7 +51,6 @@
     <string name="settings_ai_model_meta">%1$s · %2$s</string>
     <string name="settings_ai_model_locked">请先删除已下载的模型才能使用这个。</string>
     <string name="ai_model_desc_gemma4">推荐：最聪明，开启 MTP 加速后在 GPU 较好的手机上很快。下载较大（约 2.6 GB）；建议 6 GB 以上内存。如果你在 2026 年 5 月前下载过，请删除后重新下载以启用加速。</string>
-    <string name="ai_cmd_open">命令</string>
     <string name="ai_cmd_empty_hint">输入 / 查看命令</string>
     <string name="ai_cmd_online_only">命令需要在线 AI（Groq）。请在 设置 › AI 中启用。</string>
     <string name="ai_cmd_unknown">不认识这个命令。试试：%1$s</string>
@@ -145,19 +142,6 @@
     <string name="ai_online_terms_license_b">GPT-OSS 模型（OpenAI），Apache-2.0 许可证，由 Groq 运行。MusicFlame 与 Groq 和 OpenAI 均无关联。</string>
     <string name="ai_online_terms_link_privacy">Groq 隐私政策</string>
     <string name="ai_online_terms_link_terms">Groq 条款</string>
-    <string name="jarvis_confirm_yes">是</string>
-    <string name="jarvis_confirm_no">否</string>
-    <string name="jarvis_cancelled">好的，什么都没动。</string>
-    <string name="jarvis_a11y_service_label">Jarvis 屏幕控制</string>
-    <string name="jarvis_a11y_service_description">允许 Jarvis 按语音执行：返回、主屏幕、最近应用、通知、快捷设置、截图、滚动和点击。不读取也不保存屏幕内容。</string>
-    <string name="settings_a11y_title">Jarvis 屏幕控制</string>
-    <string name="settings_a11y_desc">借助无障碍服务，Jarvis 可按语音执行：返回、主屏幕、最近应用、通知、快捷设置、截图、滚动，以及按文字或坐标点击按钮（坐标点击总会要求确认）。</string>
-    <string name="settings_a11y_not">它不会：读取、保存或发送屏幕内容，查看你的密码或替你输入。仅在你要求点击时查找按钮文字。关闭此开关后，Jarvis 不使用该服务。</string>
-    <string name="settings_a11y_switch">允许屏幕控制</string>
-    <string name="settings_a11y_switch_sub">默认关闭。开启后会带你到 设置 &gt; 无障碍 启用服务。</string>
-    <string name="settings_a11y_status_on">服务已启用并就绪。</string>
-    <string name="settings_a11y_status_off">无障碍中尚未启用该服务。</string>
-    <string name="settings_a11y_open">打开无障碍设置</string>
     <string name="settings_phrases_title">Jarvis 短语</string>
     <string name="settings_phrases_desc">自定义短语：白名单短语不经过 AI 直接执行；黑名单短语会被忽略。同一短语同时在两个名单时，以黑名单为准。</string>
     <string name="settings_phrases_white_title">Jarvis 应执行的短语</string>
@@ -171,7 +155,6 @@
     <string name="settings_phrases_phrase_label">短语</string>
     <string name="settings_phrases_add_action">添加操作</string>
     <string name="settings_phrases_actions">操作（按顺序）</string>
-    <string name="settings_phrases_pick_tool">选择工具</string>
     <string name="settings_phrases_remove_action">移除操作</string>
     <string name="settings_phrases_white_dialog_new">要执行的新短语</string>
     <string name="settings_phrases_white_dialog_edit">编辑短语</string>
@@ -181,9 +164,8 @@
     <string name="settings_phrases_limit">已达上限（%1$d）。删除一个后才能添加。</string>
     <string name="settings_phrases_invalid">短语长度须为 2 到 %1$d 个字符，并包含文字或数字。</string>
     <string name="settings_phrases_duplicate">该短语已存在。</string>
-    <string name="settings_phrases_need_action">请至少添加一个完整操作。</string>
     <string name="settings_phrases_incomplete">此操作缺少信息。</string>
-    <string name="settings_phrases_sensitive_note">打电话、发短信或按坐标点击总会要求语音确认。</string>
+    <string name="settings_phrases_sensitive_note">拨打电话前总会要求你语音确认。</string>
     <string name="jarvis_tool_pause">暂停</string>
     <string name="jarvis_tool_resume">继续</string>
     <string name="jarvis_tool_next">下一首</string>
@@ -242,9 +224,6 @@
     <string name="jarvis_choice_accessibility">无障碍</string>
     <string name="jarvis_choice_notifications">通知</string>
     <string name="tile_voice">语音助手</string>
-    <string name="voice_listening">我在听…</string>
-    <string name="voice_tap_to_finish">说完后点击圆圈</string>
-    <string name="voice_transcribing">正在理解你说的话…</string>
     <string name="voice_thinking">思考中…</string>
     <string name="voice_whisper_fallback">Whisper 不可用；请用 Android 语音识别再说一次</string>
     <string name="voice_not_heard">没听到。请再试一次。</string>
@@ -252,7 +231,6 @@
     <string name="voice_mic_busy">无法使用麦克风（其他应用在用吗？）</string>
     <string name="voice_no_mic_permission">需要麦克风权限才能听你说话</string>
     <string name="voice_disabled">语音助手已关闭。请在 设置 &gt; AI 中开启。</string>
-    <string name="voice_no_playlists">你还没有包含歌曲的歌单。</string>
     <string name="voice_playlist_empty">该歌单没有可播放的歌曲。</string>
     <string name="voice_playlist_favorites">收藏</string>
     <string name="voice_close">关闭</string>
@@ -308,7 +286,6 @@
     <string name="voice_prompt_ex4">说话带一点诗意和音乐比喻，不要夸张。</string>
     <string name="settings_voice_memory_clear">忘记以前的对话</string>
     <string name="settings_voice_memory_cleared">好了，以前的对话已忘记</string>
-    <string name="voice_draft_title">歌单：%1$s</string>
     <string name="voice_draft_save">保存</string>
     <string name="voice_draft_discard">丢弃</string>
     <string name="voice_draft_ask">我做好了“%1$s”，共 %2$d 首歌。你可以改名或取消勾选不想要的。要保存吗？</string>
@@ -400,8 +377,6 @@
     <string name="wake_notif_tap_text">点击与 %1$s 对话。</string>
     <string name="wake_reactivated">监听已重新启用</string>
     <string name="wake_reactivate_failed">无法重新启用监听。请在 设置 &gt; AI 中开启。</string>
-    <string name="wake_badge_listening">监听中</string>
-    <string name="wake_badge_paused">已暂停</string>
     <string name="wake_say_command">请说…</string>
     <string name="wake_start">开始</string>
     <string name="wake_continue">继续</string>

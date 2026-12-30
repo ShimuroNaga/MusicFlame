@@ -6,16 +6,11 @@ package com.music.musicflame.data
  * validan y se descarta lo que no encaje. Nunca se interpreta texto libre como instrucción ejecutable.
  */
 object JarvisPhoneSpec {
-    val A11Y_TOOLS: Set<JarvisTool> = setOf(
-        JarvisTool.BACK, JarvisTool.HOME, JarvisTool.RECENTS, JarvisTool.NOTIFICATIONS,
-        JarvisTool.QUICK_SETTINGS, JarvisTool.SCROLL, JarvisTool.TAP, JarvisTool.SCREENSHOT
-    )
-
     val PHONE_TOOLS: Set<JarvisTool> = setOf(
         JarvisTool.OPEN_APP, JarvisTool.FLASHLIGHT, JarvisTool.SET_ALARM, JarvisTool.SET_TIMER,
         JarvisTool.CALL, JarvisTool.SEND_SMS, JarvisTool.OPEN_SETTINGS,
         JarvisTool.BRIGHTNESS, JarvisTool.SCREEN_TIMEOUT, JarvisTool.DND
-    ) + A11Y_TOOLS
+    )
 
     val SETTINGS_PAGES: List<String> = listOf("wifi", "bluetooth", "display", "sound", "battery", "apps", "accessibility", "notifications")
 

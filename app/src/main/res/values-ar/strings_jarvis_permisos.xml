@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jp_call_needs_number">لا أقرأ جهات اتصالك، لذا لا يمكنني البحث عن «%1$s». أخبرني بالرقم.</string>
+    <string name="jp_sms_opened">فتحت تطبيق الرسائل إلى %1$s والنص مكتوب. اضغط إرسال.</string>
+    <string name="jp_sms_opened_pick">فتحت تطبيق الرسائل والنص مكتوب. اختر %1$s ثم اضغط إرسال.</string>
+    <string name="jp_sms_no_app">لم أجد تطبيقًا للرسائل.</string>
+</resources>

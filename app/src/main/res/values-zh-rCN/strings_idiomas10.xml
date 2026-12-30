@@ -2,8 +2,6 @@
 <resources>
     <string name="friends_title">好友</string>
     <string name="friends_my_code">你的代码</string>
-    <string name="friends_phrase">你的签名</string>
-    <string name="friends_save_phrase">保存签名</string>
     <string name="friends_share">分享我正在听的内容</string>
     <string name="friends_lock">锁屏通知</string>
     <string name="friends_friend_code">好友代码</string>
@@ -51,11 +49,7 @@
         <item quantity="other">成为家人 %d 天</item>
     </plurals>
     <string name="pay_sec_eq_styles">均衡器样式</string>
-    <string name="pay_sec_eq_color">均衡器颜色</string>
-    <string name="pay_sec_text_color">文字颜色</string>
-    <string name="pay_sec_now_playing">“正在播放”颜色</string>
     <string name="pay_sec_vinyl">黑胶小组件</string>
-    <string name="pay_sec_lyrics_color">歌词颜色</string>
     <string name="pay_sec_pro_eq">专业均衡器</string>
     <string name="pay_it_mirrored">双重镜像</string>
     <string name="pay_it_wave">水波纹</string>
@@ -67,9 +61,7 @@
     <string name="pay_it_osc">示波器</string>
     <string name="pay_it_skyline">同心波</string>
     <string name="pay_it_rain">星座</string>
-    <string name="pay_it_custom">自定义</string>
     <string name="pay_it_fight">火柴人打斗</string>
-    <string name="pay_it_rainbow">彩虹</string>
     <string name="pay_it_widget_full">完整小组件</string>
     <string name="pay_it_pro_eq">10 段均衡 + 前置放大和预设</string>
     <string name="shimuro_friend">好友</string>
@@ -83,7 +75,6 @@
     <string name="main_upload_drive">上传到 Google Drive</string>
     <string name="main_drive_folder_error">访问 Drive 文件夹出错</string>
     <string name="main_link_drive_first">请先在设置中关联 Google Drive</string>
-    <string name="main_search_youtube_hint">在 YouTube 中搜索…</string>
     <string name="settings_together_icon_title">“一起听”图标</string>
     <string name="settings_together_icon_desc">房间里的其他人会看到它。点击选择并调整图片。</string>
     <string name="settings_together_icon_remove">移除图标</string>
@@ -91,20 +82,13 @@
     <string name="settings_delete_account_title">删除账号</string>
     <string name="settings_delete_account_desc">删除你的账号并撤销 Google 访问权限。此操作无法撤销。</string>
     <string name="settings_delete_account_confirm">要删除账号吗？Google 访问权限将被撤销，你的用户会被删除。此操作不可恢复。</string>
-    <string name="glass_sidebar_no_account">未登录</string>
-    <string name="glass_sidebar_google_account">Google 账号</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">MP3 下载：文件夹、过滤器和元数据</string>
     <string name="yt_search_hint">搜索或粘贴视频/播放列表</string>
     <string name="yt_empty">输入内容以在 YouTube 上搜索音乐</string>
     <string name="yt_no_results">无结果</string>
     <string name="yt_trending">热门</string>
     <string name="yt_results">结果</string>
-    <string name="yt_subscribe">订阅</string>
-    <string name="yt_like">点赞</string>
-    <string name="yt_comment">评论</string>
-    <string name="yt_opens_in_youtube">频道、点赞和评论会在 YouTube 应用中打开。</string>
     <string name="yt_download">下载</string>
     <string name="yt_cancel">取消</string>
     <string name="yt_dl_title">下载</string>
@@ -292,11 +276,9 @@
     <string name="kofi_purchases_title">你的购买</string>
     <string name="kofi_purchases_sub">系统根据你在 Ko-fi 付款的邮箱识别购买记录。</string>
     <string name="kofi_none_yet">此设备上尚无已恢复的购买。</string>
-    <string name="kofi_email_label">在 Ko-fi 使用的 Google 账号</string>
     <string name="kofi_email_hint">选择你在 Ko-fi 付款时用的账号（邮箱）。如不选择，则使用当前登录的账号。</string>
     <string name="kofi_restore">恢复购买</string>
     <string name="kofi_clear">从此设备移除购买</string>
-    <string name="kofi_restored">完成！已解锁：%1$s。感谢支持。</string>
     <string name="kofi_unrecognized">找到了该邮箱的购买记录，但暂时无法识别解锁内容。请通知开发者。</string>
     <string name="kofi_nothing_found">该账号下未找到购买记录。如果刚付款，请等一分钟再试；如果用的是其他邮箱，请在上方选择该账号。</string>
     <string name="kofi_need_email">选择你的 Google 账号（在 Ko-fi 用过的那个）或使用 Google 登录。</string>
@@ -304,7 +286,6 @@
     <string name="kofi_buy_pack">在 Ko-fi 购买</string>
     <string name="kofi_prod_eq_pack1">均衡器包 1</string>
     <string name="kofi_prod_eq_pack2">均衡器包 2</string>
-    <string name="kofi_prod_colors">颜色包</string>
     <string name="kofi_prod_pro_eq">EQ PRO</string>
     <string name="kofi_prod_vinyl">黑胶小组件</string>
     <string name="kofi_pick_account">选择 Google 账号</string>
@@ -344,8 +325,6 @@
     <string name="ly_verify_youtube">在 YouTube 中核对</string>
     <string name="pe_paid_desc">带独立引擎、前级放大和预设的 10 段均衡器是付费功能。</string>
     <string name="pe_license_hint">已经购买？请在 设置 → 支付 中恢复购买。</string>
-    <string name="sg_yt_logged">你喜欢的视频和搜索</string>
-    <string name="sg_yt_trends">YouTube 热门与搜索</string>
     <string name="dt_label">显示副标题（仅应用内）</string>
     <string name="dt_insert_code">插入格式代码</string>
     <string name="dt_support">不修改 mp3 文件，只改变此处的显示</string>

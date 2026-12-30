@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tr_empty_confirm_msg">Se eliminarán permanentemente %1$s del dispositivo. Las playlists solo pierden el contenedor, no las canciones. Esta acción no se puede deshacer.</string>
-    <string name="tr_delete_song_msg">\"%1$s\" se borrará del dispositivo. Esta acción no se puede deshacer.</string>
     <string name="tr_playlist_songs_safe">%1$d canciones (a salvo)</string>
     <string name="tr_empty_trash">Vaciar papelera</string>
     <string name="tr_empty_trash_q">¿Vaciar papelera?</string>
     <string name="tr_delete_all">Eliminar todo</string>
-    <string name="tr_delete_perm_q">¿Eliminar permanentemente?</string>
     <string name="tr_delete">Eliminar</string>
     <string name="tr_selected">Seleccionado</string>
     <string name="tr_restore">Restaurar</string>

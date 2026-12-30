@@ -5,7 +5,6 @@
     <string name="settings_ai_section_sub">Chat, name, bubbles and background</string>
 
     <string name="ai_tagline">Ask me about music</string>
-    <string name="ai_typing">typing…</string>
     <string name="ai_input_hint">Ask me about music…</string>
     <string name="ai_send">Send</string>
     <string name="ai_copy">Copy</string>
@@ -42,7 +41,6 @@
     <string name="ai_terms_license_t">License</string>
     <string name="ai_terms_license_b">Gemma 4 and LiteRT-LM are distributed under the Apache 2.0 license, which allows use and redistribution with a license notice (see Settings › Third-party licenses). MusicFlame is an independent project: it is not affiliated with or endorsed by Google.</string>
     <string name="settings_ai_engine_title">AI model</string>
-    <string name="settings_ai_local_desc">Local model, Apache 2.0 license. One-time download of %1$s; works offline.</string>
     <string name="settings_ai_local_wifi">Downloading on Wi‑Fi is recommended. If it is interrupted, it resumes where it left off.</string>
     <string name="settings_ai_local_download">Download model</string>
     <string name="settings_ai_local_ready">Model ready (%1$s MB on your phone)</string>
@@ -63,7 +61,6 @@
     <string name="ai_model_desc_gemma4">The recommended one: the smartest and, with MTP acceleration, fast on phones with a decent GPU. Large download (≈2.6 GB); 6 GB of RAM or more recommended. If you downloaded it before May 2026, delete it and download it again to enable the acceleration.</string>
 
     <!-- Chat commands (/) -->
-    <string name="ai_cmd_open">Commands</string>
     <string name="ai_cmd_empty_hint">Type / to see commands</string>
     <string name="ai_cmd_online_only">Commands need the online AI (Groq). Turn it on in Settings › AI.</string>
     <string name="ai_cmd_unknown">I don\'t know that command. Try: %1$s</string>

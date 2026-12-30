@@ -16,7 +16,7 @@ La mayor parte de la app funciona solo en tu dispositivo y **no envía nada a ni
 - **Análisis local de audio** (por ejemplo, normalizar volumen, armar mezclas o detectar el ritmo): se hace dentro de tu celular y sus resultados no se envían.
 - **Chat de IA local** y **detección de "oye ‹nombre›"**: se ejecutan en tu celular (ver más abajo).
 - **Logs de errores (Ajustes > Logs).** La app guarda en tu celular un registro de errores, bloqueos y consumo de batería (tipo de error, hora y pila técnica; claves, tokens y correos se tachan). Nunca se envía solo: únicamente si tocas **Enviar por correo** y confirmas el envío en tu app de correo. Puedes borrarlo cuando quieras.
-- **Contactos, llamadas, SMS, alarmas y ajustes del sistema:** el asistente de voz los usa solo cuando le pides esa acción. La lista de contactos se consulta en tu celular y no se envía a ningún servidor.
+- **Llamadas, alarmas y ajustes del sistema:** el asistente de voz los usa solo cuando le pides esa acción. MusicFlame no lee tus contactos ni envía SMS: para un mensaje, abre tu app de mensajes y tú tocas Enviar.
 
 Permisos que pide la app y para qué sirven:
 
@@ -25,7 +25,7 @@ Permisos que pide la app y para qué sirven:
 | Audio / almacenamiento | Leer tu biblioteca. Para escribir etiquetas reales (carátula, título, artista, álbum) en tus archivos, Android te pide autorización del sistema para modificarlos; la app no pide acceso a todos los archivos. |
 | Micrófono | (1) Visualizador del ecualizador, que lee la señal de audio que reproduce la propia app. (2) Asistente de voz: graba solo cuando hablas con él. (3) "Oye ‹nombre›", opcional y apagado por defecto: la detección corre en tu celular y no se envía audio hasta detectarlo; mientras está activo se muestra una notificación. |
 | Mostrar sobre otras apps (opcional) | Solo para que "oye ‹nombre›" pueda abrir el asistente desde segundo plano. |
-| Contactos, llamadas, SMS, alarmas, modificar ajustes y No molestar | Solo cuando le pides esa acción al asistente de voz. |
+| Llamadas, alarmas, modificar ajustes y No molestar | Solo cuando le pides esa acción al asistente de voz. |
 | Notificaciones | Controles de reproducción y avisos de "En compañía". |
 | Internet | Funciones en línea descritas abajo. |
 | Ignorar optimización de batería | Que la reproducción no se corte en segundo plano. |
@@ -122,7 +122,7 @@ Most of the app works only on your device and **sends nothing to any server**:
 - **Local audio analysis** (for example, volume normalization, mixes or beat detection) runs on your phone and the results are not sent anywhere.
 - **Local AI chat** and **"hey ‹name›" detection** run on your phone (see below).
 - **Error logs (Settings > Logs).** The app keeps on your phone a record of errors, freezes and battery usage (error type, time and technical stack trace; keys, tokens and emails are masked). It is never sent automatically: only if you tap **Send by email** and confirm in your email app. You can clear it at any time.
-- **Contacts, calls, SMS, alarms and system settings:** the voice assistant uses them only when you ask for that action. Your contact list is read on your phone and is not sent to any server.
+- **Calls, alarms and system settings:** the voice assistant uses them only when you ask for that action. MusicFlame does not read your contacts or send SMS: for a message, it opens your messaging app and you tap Send.
 
 Permissions the app requests and why:
 
@@ -131,7 +131,7 @@ Permissions the app requests and why:
 | Audio / storage | Read your library. To write real tags (cover, title, artist, album) into your files, Android asks for a system authorization to modify them; the app does not request all-files access. |
 | Microphone | (1) Equalizer visualizer, which reads the audio signal the app itself plays. (2) Voice assistant: records only when you talk to it. (3) "Hey ‹name›", optional and off by default: detection runs on your phone and no audio is sent until it is detected; a notification is shown while it is active. |
 | Display over other apps (optional) | Only so "hey ‹name›" can open the assistant from the background. |
-| Contacts, calls, SMS, alarms, modify settings and Do Not Disturb | Only when you ask the voice assistant for that action. |
+| Calls, alarms, modify settings and Do Not Disturb | Only when you ask the voice assistant for that action. |
 | Notifications | Playback controls and "Together" alerts. |
 | Internet | Online features described below. |
 | Ignore battery optimization | So playback is not cut off in the background. |

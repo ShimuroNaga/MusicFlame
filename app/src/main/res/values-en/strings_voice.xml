@@ -2,9 +2,6 @@
 <resources>
     <!-- Voice assistant: tile and listening screen -->
     <string name="tile_voice">Voice assistant</string>
-    <string name="voice_listening">Listening…</string>
-    <string name="voice_tap_to_finish">Tap the circle when you finish speaking</string>
-    <string name="voice_transcribing">Understanding what you said…</string>
     <string name="voice_thinking">Thinking…</string>
     <string name="voice_whisper_fallback">Whisper isn\'t available; say it again using Android\'s speech recognition</string>
     <string name="voice_not_heard">I didn\'t hear you. Try again.</string>
@@ -12,7 +9,6 @@
     <string name="voice_mic_busy">Couldn\'t use the microphone (is another app using it?)</string>
     <string name="voice_no_mic_permission">I need microphone permission to hear you</string>
     <string name="voice_disabled">The voice assistant is off. Turn it on in Settings > AI.</string>
-    <string name="voice_no_playlists">You don\'t have any playlists with songs yet.</string>
     <string name="voice_playlist_empty">That playlist has no available songs.</string>
     <string name="voice_playlist_favorites">Favorites</string>
     <string name="voice_close">Close</string>
@@ -72,7 +68,6 @@
     <string name="settings_voice_memory_clear">Forget previous conversations</string>
     <string name="settings_voice_memory_cleared">Done, I forgot the earlier chats</string>
     <!-- Voice phase 2: actions, playlist table and confirmations -->
-    <string name="voice_draft_title">Playlist: %1$s</string>
     <string name="voice_draft_save">Save</string>
     <string name="voice_draft_discard">Discard</string>
     <string name="voice_draft_ask">I built «%1$s» with %2$d songs. You can rename it or uncheck the ones you don\'t want. Shall I save it?</string>

@@ -57,10 +57,6 @@ object PhraseCatalog {
         PhraseTool(JarvisTool.BRIGHTNESS, listOf(num("value", 0, 100), pick("direction", "up", "down"))),
         PhraseTool(JarvisTool.SCREEN_TIMEOUT, listOf(num("seconds", 15, 1800))),
         PhraseTool(JarvisTool.DND, listOf(pick("state", "on", "off"))),
-        PhraseTool(JarvisTool.BACK), PhraseTool(JarvisTool.HOME), PhraseTool(JarvisTool.RECENTS),
-        PhraseTool(JarvisTool.NOTIFICATIONS), PhraseTool(JarvisTool.QUICK_SETTINGS),
-        PhraseTool(JarvisTool.SCROLL, listOf(pick("direction", "up", "down"))),
-        PhraseTool(JarvisTool.SCREENSHOT),
         PhraseTool(JarvisTool.PLAY_ANY)   // sin campos: una de las más escuchadas, al azar
     )
 

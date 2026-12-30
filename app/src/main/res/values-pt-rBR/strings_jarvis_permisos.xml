@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jp_call_needs_number">Não posso procurar “%1$s” porque não leio seus contatos. Diga o número.</string>
+    <string name="jp_sms_opened">Abri o Mensagens para %1$s com o texto escrito. Toque em Enviar.</string>
+    <string name="jp_sms_opened_pick">Abri o Mensagens com o texto escrito. Escolha %1$s e toque em Enviar.</string>
+    <string name="jp_sms_no_app">Não encontrei um app de mensagens.</string>
+</resources>

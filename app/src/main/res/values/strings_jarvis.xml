@@ -1,19 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jarvis_confirm_yes">Sí</string>
-    <string name="jarvis_confirm_no">No</string>
-    <string name="jarvis_cancelled">Listo, no toqué nada.</string>
 
-    <string name="jarvis_a11y_service_label">Control de pantalla de Jarvis</string>
-    <string name="jarvis_a11y_service_description">Permite que Jarvis haga por voz: atrás, inicio, apps recientes, notificaciones, ajustes rápidos, captura, desplazar y tocar. No lee ni guarda el contenido de tu pantalla.</string>
-    <string name="settings_a11y_title">Control de pantalla de Jarvis</string>
-    <string name="settings_a11y_desc">Con el Servicio de Accesibilidad, Jarvis puede por voz: atrás, inicio, apps recientes, notificaciones, ajustes rápidos, captura de pantalla, desplazar y tocar un botón por su texto o por coordenadas (esto último siempre te pide confirmar).</string>
-    <string name="settings_a11y_not">Lo que NO hace: no lee, no guarda ni envía el contenido de tu pantalla, no ve tus contraseñas ni teclea por ti. Solo busca el texto de un botón en el momento en que le pides tocarlo. Sin este interruptor, Jarvis no usa el servicio.</string>
-    <string name="settings_a11y_switch">Permitir el control de pantalla</string>
-    <string name="settings_a11y_switch_sub">Apagado por defecto. Al encenderlo te llevo a Ajustes > Accesibilidad para activar el servicio.</string>
-    <string name="settings_a11y_status_on">Servicio activo y listo.</string>
-    <string name="settings_a11y_status_off">Servicio todavía no activo en Accesibilidad.</string>
-    <string name="settings_a11y_open">Abrir Ajustes de Accesibilidad</string>
     <string name="settings_phrases_title">Frases de Jarvis</string>
     <string name="settings_phrases_desc">Frases propias: las de la lista blanca se ejecutan directo, sin pasar por la IA; las de la lista negra se ignoran. La lista negra gana si una frase está en las dos.</string>
     <string name="settings_phrases_white_title">Frases que Jarvis debe ejecutar</string>
@@ -27,7 +14,6 @@
     <string name="settings_phrases_phrase_label">Frase</string>
     <string name="settings_phrases_add_action">Añadir acción</string>
     <string name="settings_phrases_actions">Acciones (en orden)</string>
-    <string name="settings_phrases_pick_tool">Elegir herramienta</string>
     <string name="settings_phrases_remove_action">Quitar acción</string>
     <string name="settings_phrases_white_dialog_new">Nueva frase para ejecutar</string>
     <string name="settings_phrases_white_dialog_edit">Editar frase</string>
@@ -37,9 +23,8 @@
     <string name="settings_phrases_limit">Límite alcanzado (%1$d). Borra alguna para añadir otra.</string>
     <string name="settings_phrases_invalid">La frase debe tener entre 2 y %1$d caracteres con letras o números.</string>
     <string name="settings_phrases_duplicate">Esa frase ya existe.</string>
-    <string name="settings_phrases_need_action">Añade al menos una acción completa.</string>
     <string name="settings_phrases_incomplete">Falta algún dato en esta acción.</string>
-    <string name="settings_phrases_sensitive_note">Llamar, mandar SMS o tocar por coordenadas siempre te pedirán confirmar por voz.</string>
+    <string name="settings_phrases_sensitive_note">Llamar siempre te pedirá confirmar por voz.</string>
     <string name="jarvis_tool_pause">Pausar</string>
     <string name="jarvis_tool_resume">Continuar</string>
     <string name="jarvis_tool_next">Siguiente canción</string>

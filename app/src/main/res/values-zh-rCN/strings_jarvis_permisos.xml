@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jp_call_needs_number">我不会读取你的通讯录，因此无法查找“%1$s”。请告诉我号码。</string>
+    <string name="jp_sms_opened">已为 %1$s 打开短信应用并填好内容，请点击发送。</string>
+    <string name="jp_sms_opened_pick">已打开短信应用并填好内容，请选择 %1$s 后点击发送。</string>
+    <string name="jp_sms_no_app">找不到短信应用。</string>
+</resources>

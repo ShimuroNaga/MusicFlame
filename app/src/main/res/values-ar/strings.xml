@@ -31,7 +31,6 @@
     <string name="section_songs">الأغاني</string>
     <string name="section_specs">المواصفات</string>
     <string name="section_usage_notice">إشعار الاستخدام</string>
-    <string name="section_lyrics">كلمات الأغاني</string>
     <string name="section_third_party_licenses">تراخيص الأطراف الثالثة</string>
     <string name="section_ai">الذكاء الاصطناعي</string>
     <string name="section_logs">السجلات</string>
@@ -347,10 +346,6 @@
     <string name="jp_which_text_should_i_tap">على أي نص أنقر في الشاشة؟</string>
     <string name="jp_i_couldn_t_find_an">لم أجد تطبيقًا باسم «%1$s».</string>
     <string name="jp_there_are_several">هناك عدة: %1$s. أيّها أفتح؟</string>
-    <string name="jp_to_look_up">للبحث عن «%1$s» أحتاج إذن جهات الاتصال. امنحه من إعدادات التطبيق، أو أخبرني بالرقم.</string>
-    <string name="jp_i_couldn_t_read_your">تعذّرت قراءة جهات اتصالك.</string>
-    <string name="jp_i_couldn_t_find">لم أجد «%1$s» في جهات اتصالك.</string>
-    <string name="jp_i_found_several">وجدت عدة: %1$s. أيّهم؟</string>
     <string name="jp_i_don_t_know_which">لا أعرف أي تطبيق أفتح.</string>
     <string name="jp_opening">جارٍ فتح %1$s</string>
     <string name="jp_that_app">ذلك التطبيق</string>
@@ -363,9 +358,6 @@
     <string name="jp_i_don_t_have_permission">ليس لدي إذن الاتصال. امنحه من إعدادات التطبيق.</string>
     <string name="jp_calling">جارٍ الاتصال بـ %1$s</string>
     <string name="jp_i_couldn_t_start_the">تعذّر بدء المكالمة.</string>
-    <string name="jp_i_don_t_know_who_2">لا أعرف لمن أرسلها.</string>
-    <string name="jp_i_don_t_have_permission_2">ليس لدي إذن إرسال الرسائل. امنحه من إعدادات التطبيق.</string>
-    <string name="jp_i_sent_the_text_to">أرسلت الرسالة إلى %1$s</string>
     <string name="jp_display">الشاشة</string>
     <string name="jp_sound">الصوت</string>
     <string name="jp_battery">البطارية</string>
@@ -386,22 +378,4 @@
     <string name="jp_this_phone_has_no_flashlight">لا يتوفر مصباح في هذا الهاتف.</string>
     <string name="jp_flashlight_on">المصباح مشغّل</string>
     <string name="jp_flashlight_off">المصباح مطفأ</string>
-    <string name="jp_screen_control_is_off_turn">التحكم بالشاشة متوقف. فعّله من الإعدادات، الذكاء الاصطناعي، تحكم Jarvis بالشاشة.</string>
-    <string name="jp_jarvis_accessibility_service_isn_t">خدمة إمكانية الوصول لـ Jarvis غير مفعّلة. فتحت لك إعدادات إمكانية الوصول لتشغيلها.</string>
-    <string name="jp_i_didn_t_see">لم أرَ «%1$s» على الشاشة.</string>
-    <string name="jp_i_couldn_t_tap_there">تعذّر النقر هناك.</string>
-    <string name="jp_the_system_didn_t_accept">لم يقبل النظام ذلك الإجراء.</string>
-    <string name="jp_back">رجوع</string>
-    <string name="jp_home">الرئيسية</string>
-    <string name="jp_recent_apps">التطبيقات الأخيرة</string>
-    <string name="jp_notifications_2">الإشعارات</string>
-    <string name="jp_quick_settings">الإعدادات السريعة</string>
-    <string name="jp_screenshot_requested">طُلبت لقطة الشاشة</string>
-    <string name="jp_scrolled_up">تم التمرير للأعلى</string>
-    <string name="jp_scrolled_down">تم التمرير للأسفل</string>
-    <string name="jp_done_i_tapped_it">تم، نقرت هناك</string>
-    <string name="jp_sms_unconfirmed">تعذّر تأكيد إرسال الرسالة إلى %1$s. تحقّق من تطبيق الرسائل قبل إعادة المحاولة.</string>
-    <string name="jp_sms_radio_off">لم تُرسل الرسالة: شبكة الهاتف متوقفة (وضع الطيران؟).</string>
-    <string name="jp_sms_no_service">لم تُرسل الرسالة: لا توجد إشارة.</string>
-    <string name="jp_sms_failed">لم تُرسل الرسالة (خطأ %1$s). تحقّق من رصيدك وباقتك وشريحة الرسائل.</string>
 </resources>

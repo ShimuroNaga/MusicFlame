@@ -22,63 +22,14 @@ import androidx.compose.ui.unit.sp
 import com.music.musicflame.R
 import com.music.musicflame.data.JarvisTool
 import com.music.musicflame.voice.FieldKind
-import com.music.musicflame.voice.JarvisAccessibilityService
 import com.music.musicflame.voice.PhraseCatalog
 import com.music.musicflame.voice.PhraseEntry
 import com.music.musicflame.voice.PhraseMatcher
 import com.music.musicflame.voice.VoiceSettings
 import java.util.UUID
 
-/** Ajustes > IA: control de pantalla de Jarvis (Accesibilidad) y panel de frases (lista blanca / negra). */
+/** Ajustes > IA: permisos de Jarvis y panel de frases (lista blanca / negra). */
 internal fun LazyListScope.settingsJarvisControlSection(style: SettingsStyle) {
-    item {
-        val context = LocalContext.current
-        val voice = remember { VoiceSettings(context) }
-        var on by remember { mutableStateOf(voice.isA11yEnabled()) }
-        var connected by remember { mutableStateOf(JarvisAccessibilityService.isConnected()) }
-        val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-        DisposableEffect(lifecycleOwner) {
-            val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-                if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) connected = JarvisAccessibilityService.isConnected()
-            }
-            lifecycleOwner.lifecycle.addObserver(obs)
-            onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
-        }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.settings_a11y_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = style.highEmphasis)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.settings_a11y_desc), fontSize = 12.sp, color = style.mediumEmphasis)
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.settings_a11y_not), fontSize = 12.sp, color = style.mediumEmphasis)
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.settings_a11y_switch), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = style.highEmphasis)
-                            Text(stringResource(R.string.settings_a11y_switch_sub), fontSize = 12.sp, color = style.mediumEmphasis)
-                        }
-                        Switch(checked = on, onCheckedChange = { v ->
-                            on = v; voice.setA11yEnabled(v)
-                            if (v && !JarvisAccessibilityService.isConnected()) {
-                                try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
-                            }
-                            if (!v) { try { JarvisAccessibilityService.instance?.disableSelf() } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}; connected = false }
-                        })
-                    }
-                    if (on) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(if (connected) R.string.settings_a11y_status_on else R.string.settings_a11y_status_off), fontSize = 12.sp,
-                            color = if (connected) style.highEmphasis else MaterialTheme.colorScheme.error)
-                        if (!connected) TextButton(onClick = {
-                            try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err);}
-                        }) { Text(stringResource(R.string.settings_a11y_open)) }
-                    }
-                }
-            }
-        }
-    }
-
     item {
         val composeResources = androidx.compose.ui.platform.LocalResources.current
         val context = LocalContext.current

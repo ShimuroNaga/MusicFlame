@@ -24,7 +24,6 @@
     <string name="batt_health_cold">Fria</string>
     <string name="batt_health_unknown">Desconhecida</string>
     <string name="batt_plug_ac">Carregador</string>
-    <string name="batt_plug_usb">USB</string>
     <string name="batt_plug_wireless">Sem fio</string>
     <string name="anomaly_corrupt_artwork">Capa corrompida ou ilegível</string>
     <string name="anomaly_suspicious_metadata">Metadados vazios ou suspeitos</string>

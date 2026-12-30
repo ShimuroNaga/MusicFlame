@@ -57,8 +57,6 @@
     <string name="wake_notif_tap_text">Toca para hablar con %1$s.</string>
     <string name="wake_reactivated">Escucha reactivada</string>
     <string name="wake_reactivate_failed">No pude reactivar la escucha. Actívala desde Ajustes > IA.</string>
-    <string name="wake_badge_listening">Escuchando</string>
-    <string name="wake_badge_paused">En pausa</string>
     <string name="wake_say_command">Dime…</string>
     <string name="wake_start">Empezar</string>
     <string name="wake_continue">Continuar</string>

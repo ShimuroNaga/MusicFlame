@@ -2,8 +2,6 @@
 <resources>
     <string name="friends_title">Amigos</string>
     <string name="friends_my_code">Tu código</string>
-    <string name="friends_phrase">Tu frase</string>
-    <string name="friends_save_phrase">Guardar frase</string>
     <string name="friends_share">Compartir lo que escucho</string>
     <string name="friends_lock">Notificación en pantalla de bloqueo</string>
     <string name="friends_friend_code">Código de tu amigo</string>

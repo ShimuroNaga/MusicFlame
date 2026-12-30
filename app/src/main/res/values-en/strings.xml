@@ -2,7 +2,6 @@
     <string name="app_name">MusicFlame</string>
     <string name="nav_songs">Songs</string>
     <string name="nav_playlists">Playlists</string>
-    <string name="nav_gemini">Gemini</string>
     <string name="nav_mix">Your Mix</string>
     <string name="nav_trash">Trash</string>
     <string name="app_name_cookies">CookieFlame</string>
@@ -62,7 +61,6 @@
     <string name="section_specs">Specifications</string>
     <string name="section_usage_notice">Usage Notice</string>
     <string name="settings_1_s_barras">%1$s bars</string>
-    <string name="settings_1_s_cambiar">%1$s · Change</string>
     <string name="settings_1_s_de_1_gb">%1$s of 1 GB</string>
     <string name="settings_1_s_minutos">%1$s minutes</string>
     <string name="settings_64_maximo">64 (max)</string>
@@ -84,11 +82,9 @@
     <string name="settings_apariencia_de_la_aplicacion">App appearance</string>
     <string name="settings_aplica_al_ecualizador_grafico_anim">Applies to the animated graphic equalizer in the full-screen player, whatever style is chosen above.</string>
     <string name="settings_aplica_al_indicador_animado_de_rep">Applies to the animated \"now playing\" indicator in song lists, the queue and playlists.</string>
-    <string name="settings_aplica_bordes_curvos_a_las_seccion">Applies curved borders to sections and cards</string>
     <string name="settings_aplicar">Apply</string>
     <string name="settings_archivo_invalido">Invalid file</string>
     <string name="settings_arcoiris_en_movimiento">Rainbow (animated)</string>
-    <string name="settings_arquitectura">Architecture</string>
     <string name="settings_artista">Artist</string>
     <string name="settings_audio_pro_activado">Pro Audio On 🎶</string>
     <string name="settings_avatar_de_naofresita18">Naofresita18\'s avatar</string>
@@ -117,7 +113,6 @@
     <string name="settings_color_de_texto">Text color</string>
     <string name="settings_color_del_ecualizador">Equalizer color</string>
     <string name="settings_color_del_now_playing">\"Now Playing\" color</string>
-    <string name="settings_color_del_texto">Text color</string>
     <string name="settings_color_del_texto_de_la_letra">Lyrics text color</string>
     <string name="settings_colores_del_espectro_en_movimiento">Spectrum colors in continuous motion</string>
     <string name="settings_como_funciona">How does it work?</string>
@@ -137,7 +132,6 @@
     <string name="settings_cuenta_de_google_y_sesion">Google account and session</string>
     <string name="settings_current_color">Current color: %1$s</string>
     <string name="settings_current_shape">Current: %1$s</string>
-    <string name="settings_declarativa_y_modular">Declarative and Modular</string>
     <string name="settings_desactivado_los_cambios_solo_se_ve">Off: changes are only visible inside the app, as they are now</string>
     <string name="settings_detecta_caratulas_corruptas_metada">Detects corrupt cover art, suspicious metadata, unsupported formats, truncated songs and possible duplicates</string>
     <string name="settings_detectado">· detected</string>
@@ -157,7 +151,6 @@
     <string name="settings_elige_tu_propio_color">Choose your own color</string>
     <string name="settings_elige_una_imagen_o_gif_para_activa">Choose an image or GIF to enable the background.</string>
     <string name="settings_eq_pro_10_bandas">PRO EQ — 10 Bands</string>
-    <string name="settings_especificaciones_tecnicas">Technical specifications</string>
     <string name="settings_estado">Status</string>
     <string name="settings_este_color_tambien_se_aplica_a_la">This color is also applied to the lyrics shown in the home screen widget.</string>
     <string name="settings_este_ecualizador_de_5_bandas_esta">This 5-band equalizer is muted: only the 10-band Pro EQ plays. Turn the mode off to hear these sliders.</string>
@@ -177,7 +170,6 @@
     <string name="settings_forma_de_la_caratula">Cover art shape</string>
     <string name="settings_formatos_de_audio_a_escuchar">Audio formats to listen to</string>
     <string name="settings_foto_de_perfil">Profile photo</string>
-    <string name="settings_framework_ui">UI framework</string>
     <string name="settings_fuente_de_carga">Charging source</string>
     <string name="settings_funcion_de_pago_toca_para_ver_mas">Paid feature — tap to learn more</string>
     <string name="settings_gif_propio_activado">Custom GIF enabled</string>
@@ -200,7 +192,6 @@
     <string name="settings_inicia_sesion_con_google">Sign in with Google</string>
     <string name="settings_iniciar">Start</string>
     <string name="settings_la_app_se_ve_como_siempre">The app looks as usual</string>
-    <string name="settings_lenguaje_de_diseno">Design language</string>
     <string name="settings_lenta">Slow</string>
     <string name="settings_letra_en_vivo_en_el_widget">Live lyrics in the widget</string>
     <string name="settings_licencia_de_apoyo_opcional">Support license (optional)</string>
@@ -236,7 +227,6 @@
     <string name="settings_original">Original</string>
     <string name="settings_original_version_anterior">Original (previous version)</string>
     <string name="settings_oscuro">Dark</string>
-    <string name="settings_paleta_de_colores">Color palette</string>
     <string name="settings_para_solicitar_autorizacion_o_coor">To request authorization or arrange a collaboration, contact the developer through the GitHub repository or the community Discord server (\"Specifications\" &gt; \"Community\" section).</string>
     <string name="settings_para_ver_la_letra_abre_el_reproduc">To see the lyrics: open the full-screen player and swipe the screen (not the cover art) to the right.</string>
     <string name="settings_pausa_automatica_activada">Auto-pause on</string>
@@ -256,7 +246,6 @@
     <string name="settings_reproducir_en_segundo_plano">Play in background</string>
     <string name="settings_restringido_android_podria_pausar">Restricted — Android may pause the music when the screen turns off</string>
     <string name="settings_salud">Health</string>
-    <string name="settings_se_aplica_al_texto_de_la_letra_sin">Applies to the synced lyrics text. The active line shows at full intensity and the rest dimmed, same as with White/Black.</string>
     <string name="settings_se_aplica_la_proxima_vez_que_abras">Applied the next time you open the full-screen player.</string>
     <string name="settings_se_aplicaron_1_s_ajustes_reinicia">%1$d settings applied. Restart MusicFlame to see them all.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Will pause when the current song ends</string>
@@ -290,7 +279,6 @@
     <string name="settings_usa_el_color_del_tema_material_you">Uses the theme color (Material You), as before</string>
     <string name="settings_usa_tu_propia_imagen_o_gif_animado">Use your own image or animated GIF</string>
     <string name="settings_usable">Usable</string>
-    <string name="settings_usar_redondeado_de_cuadros">Use rounded corners</string>
     <string name="settings_velocidad_animacion_y_color_de_la">Lyrics speed, animation and color</string>
     <string name="settings_ver">View</string>
     <string name="settings_ver_formatos">View formats</string>
@@ -308,7 +296,6 @@
     <string name="settings_widget_cuadrado_de_letra_completa">Full-lyrics square widget</string>
     <string name="main_login_error">Sign-in failed</string>
     <string name="main_permission_needed">Permission is required to read your music</string>
-    <string name="main_latest_version">You already have the latest version</string>
     <string name="main_up_to_date">You\'re up to date</string>
     <string name="main_update_network_error">Network error while checking for updates</string>
     <string name="main_cancel_selection">Cancel selection</string>
@@ -332,10 +319,7 @@
     <string name="main_remove_from_this_playlist">Remove from this playlist</string>
     <string name="main_n_removed_from_playlist">%1$d removed from the playlist</string>
     <string name="main_export_m3u">Export to M3U</string>
-    <string name="main_search_mode">Search mode</string>
-    <string name="main_local_device">Local device</string>
     <string name="main_search_device_hint">Search on device...</string>
-    <string name="main_search_youtube_hint">Search on YouTube...</string>
     <string name="main_close">Close</string>
     <string name="main_together">Together</string>
     <string name="main_settings">Settings</string>
@@ -401,13 +385,6 @@
     <string name="banner_crop_reset">Reset</string>
 
     <!-- Phase 1: Glass Settings Sidebar -->
-    <string name="glass_sidebar_close">Close panel</string>
-    <string name="glass_sidebar_no_account">Not signed in</string>
-    <string name="glass_sidebar_google_account">Google Account</string>
-    <string name="settings_access_style_label">Settings access</string>
-    <string name="settings_access_style_current">Current style (full screen)</string>
-    <string name="settings_access_style_glass_sidebar">Glass sidebar</string>
-    <string name="section_lyrics">Lyrics</string>
     <string name="tg_deeplink_title">Join room %1$s?</string>
     <string name="tg_deeplink_body">Someone invited you to listen together.</string>
     <string name="tg_deeplink_leave">You will leave your current room; if you are the host, it will be closed.</string>
@@ -429,16 +406,11 @@
     <string name="floating_notif_close">Turn off</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">MP3 downloads: folder, filters and metadata</string>
     <string name="yt_search_hint">Search or paste video/playlist</string>
     <string name="yt_empty">Type to search music on YouTube</string>
     <string name="yt_no_results">No results</string>
     <string name="yt_trending">Trending</string>
     <string name="yt_results">Results</string>
-    <string name="yt_subscribe">Subscribe</string>
-    <string name="yt_like">Like</string>
-    <string name="yt_comment">Comment</string>
-    <string name="yt_opens_in_youtube">Channel, like and comments open in the YouTube app.</string>
     <string name="yt_download">Download</string>
     <string name="yt_cancel">Cancel</string>
     <string name="yt_dl_title">Download</string>
@@ -503,7 +475,6 @@
     <string name="set_yt_format">Download format</string>
     <string name="set_yt_format_note">M4A is faster: it keeps the original audio without converting it.</string>
     <string name="info_button">Info</string>
-    <string name="info_title">Song info</string>
     <string name="info_song_title">Title</string>
     <string name="info_artist">Artist</string>
     <string name="info_album">Album</string>
@@ -540,10 +511,6 @@
     <string name="jp_which_text_should_i_tap">Which text should I tap on the screen?</string>
     <string name="jp_i_couldn_t_find_an">I couldn\'t find an app called «%1$s».</string>
     <string name="jp_there_are_several">There are several: %1$s. Which one?</string>
-    <string name="jp_to_look_up">To look up «%1$s» I need the contacts permission. You can grant it in the app settings, or tell me the number.</string>
-    <string name="jp_i_couldn_t_read_your">I couldn\'t read your contacts.</string>
-    <string name="jp_i_couldn_t_find">I couldn\'t find «%1$s» in your contacts.</string>
-    <string name="jp_i_found_several">I found several: %1$s. Which one?</string>
     <string name="jp_i_don_t_know_which">I don\'t know which app to open.</string>
     <string name="jp_opening">Opening %1$s</string>
     <string name="jp_that_app">that app</string>
@@ -556,9 +523,6 @@
     <string name="jp_i_don_t_have_permission">I don\'t have permission to place calls. You can grant it in the app settings.</string>
     <string name="jp_calling">Calling %1$s</string>
     <string name="jp_i_couldn_t_start_the">I couldn\'t start the call.</string>
-    <string name="jp_i_don_t_know_who_2">I don\'t know who to text.</string>
-    <string name="jp_i_don_t_have_permission_2">I don\'t have permission to send texts. You can grant it in the app settings.</string>
-    <string name="jp_i_sent_the_text_to">I sent the text to %1$s</string>
     <string name="jp_display">display</string>
     <string name="jp_sound">sound</string>
     <string name="jp_battery">battery</string>
@@ -579,22 +543,4 @@
     <string name="jp_this_phone_has_no_flashlight">This phone has no flashlight available.</string>
     <string name="jp_flashlight_on">Flashlight on</string>
     <string name="jp_flashlight_off">Flashlight off</string>
-    <string name="jp_screen_control_is_off_turn">Screen control is off. Turn it on in Settings, AI, Jarvis screen control.</string>
-    <string name="jp_jarvis_accessibility_service_isn_t">Jarvis\' Accessibility service isn\'t active. I opened Accessibility settings so you can turn it on.</string>
-    <string name="jp_i_didn_t_see">I didn\'t see «%1$s» on the screen.</string>
-    <string name="jp_i_couldn_t_tap_there">I couldn\'t tap there.</string>
-    <string name="jp_the_system_didn_t_accept">The system didn\'t accept that action.</string>
-    <string name="jp_back">Back</string>
-    <string name="jp_home">Home</string>
-    <string name="jp_recent_apps">Recent apps</string>
-    <string name="jp_notifications_2">Notifications</string>
-    <string name="jp_quick_settings">Quick settings</string>
-    <string name="jp_screenshot_requested">Screenshot requested</string>
-    <string name="jp_scrolled_up">Scrolled up</string>
-    <string name="jp_scrolled_down">Scrolled down</string>
-    <string name="jp_done_i_tapped_it">Done, I tapped it</string>
-    <string name="jp_sms_unconfirmed">I couldn\'t confirm that the text to %1$s was sent. Check your messaging app before trying again.</string>
-    <string name="jp_sms_radio_off">The text wasn\'t sent: the phone radio is off (airplane mode?).</string>
-    <string name="jp_sms_no_service">The text wasn\'t sent: there\'s no signal.</string>
-    <string name="jp_sms_failed">The text wasn\'t sent (error %1$s). Check your balance, your plan and the SMS SIM.</string>
 </resources>

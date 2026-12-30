@@ -2,9 +2,6 @@
 <resources>
     <!-- Asistente de voz: tile y pantalla de escucha -->
     <string name="tile_voice">Asistente de voz</string>
-    <string name="voice_listening">Te escucho…</string>
-    <string name="voice_tap_to_finish">Toca el círculo cuando termines de hablar</string>
-    <string name="voice_transcribing">Entendiendo lo que dijiste…</string>
     <string name="voice_thinking">Pensando…</string>
     <string name="voice_whisper_fallback">Whisper no está disponible; repítelo con el reconocimiento de Android</string>
     <string name="voice_not_heard">No te escuché. Inténtalo otra vez.</string>
@@ -12,7 +9,6 @@
     <string name="voice_mic_busy">No pude usar el micrófono (¿lo está usando otra app?)</string>
     <string name="voice_no_mic_permission">Necesito permiso de micrófono para escucharte</string>
     <string name="voice_disabled">El asistente de voz está apagado. Actívalo en Ajustes > IA.</string>
-    <string name="voice_no_playlists">Todavía no tienes playlists con canciones.</string>
     <string name="voice_playlist_empty">Esa playlist no tiene canciones disponibles.</string>
     <string name="voice_playlist_favorites">Favoritas</string>
     <string name="voice_close">Cerrar</string>
@@ -72,7 +68,6 @@
     <string name="settings_voice_memory_clear">Olvidar conversaciones anteriores</string>
     <string name="settings_voice_memory_cleared">Listo, olvidé las charlas anteriores</string>
     <!-- Voz fase 2: acciones, tabla de playlist y confirmaciones -->
-    <string name="voice_draft_title">Playlist: %1$s</string>
     <string name="voice_draft_save">Guardar</string>
     <string name="voice_draft_discard">Descartar</string>
     <string name="voice_draft_ask">Armé «%1$s» con %2$d canciones. Puedes cambiarle el nombre o desmarcar las que no quieras. ¿La guardo?</string>

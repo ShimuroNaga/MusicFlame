@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pay_sec_eq_styles">Estilos de equalizador</string>
-    <string name="pay_sec_eq_color">Cor do equalizador</string>
-    <string name="pay_sec_text_color">Cor do texto</string>
-    <string name="pay_sec_now_playing">Cor do \"Now Playing\"</string>
     <string name="pay_sec_vinyl">Widget vinil</string>
-    <string name="pay_sec_lyrics_color">Cor das letras</string>
     <string name="pay_sec_pro_eq">Equalizador PRO</string>
     <string name="pay_it_mirrored">Duplo espelhado</string>
     <string name="pay_it_wave">Ondas de água</string>
@@ -17,21 +13,11 @@
     <string name="pay_it_osc">Osciloscópio</string>
     <string name="pay_it_skyline">Ondas concêntricas</string>
     <string name="pay_it_rain">Constelação</string>
-    <string name="pay_it_custom">Personalizado</string>
     <string name="pay_it_fight">Luta de stickmans</string>
-    <string name="pay_it_rainbow">Arco-íris</string>
     <string name="pay_it_widget_full">Widget completo</string>
     <string name="pay_it_pro_eq">10 bandas + pré-amp e presets</string>
     <string name="lic_whole_catalog">Todo o catálogo</string>
     <string name="lic_unrecognized_product">(produto não reconhecido)</string>
-    <string name="lic_paste_key_first">Cole a sua license key primeiro.</string>
-    <string name="lic_invalid_or_used">A key não é válida ou já foi usada.</string>
-    <string name="lic_valid_unknown">A licença é válida (\"%1$s\"), mas ainda não se reconhece o que ela desbloqueia. Avise o desenvolvedor.</string>
-    <string name="lic_reverify_failed">Não foi possível verificar a licença novamente.</string>
-    <string name="lic_reverify_offline">Sem conexão: não foi possível verificar a licença novamente.</string>
-    <string name="lic_expired">Esta licença já expirou.</string>
-    <string name="lic_disabled">Esta licença foi desativada.</string>
-    <string name="lic_no_longer_valid">Esta licença não é mais válida.</string>
     <string name="shimuro_faq1_q">Para que serve o MusicFlame?</string>
     <string name="shimuro_faq1_a">Mais do que só tocar músicas, este app é o projeto pessoal do meu criador: ele o usa para \"se treinar\", aprender e analisar como as ideias surgem e como ele as desenvolve. Literalmente, eu faço parte desse experimento.</string>
     <string name="shimuro_faq2_q">Como o app foi feito?</string>

@@ -77,7 +77,6 @@
     <string name="cd_rounding">Roundness: %1$d%%</string>
     <string name="cd_rotation">Rotation: %1$d°</string>
     <string name="cd_transparency">Transparency: %1$d%%</string>
-    <string name="settings_material_you_dynamic">Material You (Dynamic)</string>
     <string name="shimuro_cd_sitting">Shimuro sitting, tap to interact</string>
     <string name="shimuro_cd_standing">Shimuro gets up from the chair</string>
     <string name="shimuro_cd_talking">Shimuro talking</string>
@@ -110,8 +109,6 @@
     <string name="tg_waiting_more">Waiting for more people… (at least 2 needed)</string>
     <string name="tg_missing_song">You don\'t have it in your library: %1$s</string>
     <string name="tg_missing_song_notified">You don\'t have it in your library: %1$s. The host was notified to upload it.</string>
-    <string name="tg_you_are_dj">You\'re the DJ</string>
-    <string name="tg_dj_hint">Everything you play (songs from your library) is heard by everyone.</string>
     <string name="tg_now_playing">Now playing</string>
     <string name="tg_waiting_host">Waiting for the host to play something…</string>
     <string name="tg_disconnect">Disconnect</string>

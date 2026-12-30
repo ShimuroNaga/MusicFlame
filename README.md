@@ -60,7 +60,7 @@ Escucha música a la vez con otras personas, cerca o a distancia.
 
 * **Chat de IA local** con Gemma 4 E2B (funciona sin internet) o **IA online** con tu propia clave de Groq: MusicFlame no tiene servidor en medio ni recibe tus conversaciones.
 * **Asistente de voz** con acciones sobre tu biblioteca, nombre elegido por ti y activación opcional con **"oye ‹nombre›"** (detección local; no se envía audio hasta detectarlo). Con tu clave de Groq transcribe con Whisper y responde con IA; sin clave usa el reconocimiento de voz de Android.
-* **Acciones del teléfono por voz** (llamar, SMS, alarmas y ajustes), solo cuando tú las pides; cada permiso se concede por separado.
+* **Acciones del teléfono por voz** (llamar, preparar SMS, alarmas y ajustes), solo cuando tú las pides; cada permiso se concede por separado.
 
 ## 🎨 Personalización
 

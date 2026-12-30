@@ -57,8 +57,6 @@
     <string name="wake_notif_tap_text">Tap to talk to %1$s.</string>
     <string name="wake_reactivated">Listening turned back on</string>
     <string name="wake_reactivate_failed">I couldn’t turn listening back on. Enable it from Settings > AI.</string>
-    <string name="wake_badge_listening">Listening</string>
-    <string name="wake_badge_paused">Paused</string>
     <string name="wake_say_command">Yes?</string>
     <string name="wake_start">Start</string>
     <string name="wake_continue">Continue</string>

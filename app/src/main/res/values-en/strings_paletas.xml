@@ -34,7 +34,6 @@
     <string name="paleta_preview_pildora">Pill</string>
     <string name="paleta_preview_barra">Bottom bar with blur</string>
     <string name="paleta_picker_titulo">Pick a color</string>
-    <string name="paleta_picker_tono">Hue</string>
     <string name="paleta_picker_opacidad">Opacity</string>
     <string name="paleta_picker_hex_invalido">Invalid format</string>
     <string name="paleta_aviso_amoled">AMOLED mode is on: in the dark theme the background and cards stay black.</string>

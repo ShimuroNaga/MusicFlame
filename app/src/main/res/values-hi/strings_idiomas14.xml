@@ -10,7 +10,6 @@
     <string name="batt_health_cold">ठंडी</string>
     <string name="batt_health_unknown">अज्ञात</string>
     <string name="batt_plug_ac">चार्जर</string>
-    <string name="batt_plug_usb">USB</string>
     <string name="batt_plug_wireless">वायरलेस</string>
     <string name="anomaly_corrupt_artwork">कवर खराब है या पढ़ा नहीं जा सकता</string>
     <string name="anomaly_suspicious_metadata">मेटाडेटा खाली या संदिग्ध है</string>
@@ -160,7 +159,6 @@
     <string name="paleta_preview_pildora">पिल</string>
     <string name="paleta_preview_barra">ब्लर वाली निचली पट्टी</string>
     <string name="paleta_picker_titulo">रंग चुनें</string>
-    <string name="paleta_picker_tono">ह्यू</string>
     <string name="paleta_picker_opacidad">अपारदर्शिता</string>
     <string name="paleta_picker_hex_invalido">अमान्य फ़ॉर्मैट</string>
     <string name="paleta_aviso_amoled">AMOLED मोड चालू है: गहरी थीम में बैकग्राउंड और कार्ड काले ही रहेंगे।</string>
@@ -170,10 +168,6 @@
     <string name="paleta_slot_widget_boton">विजेट: बटन</string>
     <string name="paleta_preview_widget">होम स्क्रीन विजेट</string>
     <string name="paleta_aviso_contraste_widget">इन रंगों से विजेट का टेक्स्ट उसके बैकग्राउंड पर मुश्किल से पढ़ा जाएगा।</string>
-    <string name="retro_menu">मेन्यू</string>
-    <string name="retro_state_play">प्ले</string>
-    <string name="retro_state_pause">पॉज़</string>
-    <string name="retro_next_up">अगला: %1$s</string>
     <string name="wr_top20_title">आपके टॉप 20</string>
     <string name="wr_top20_sub">साल का पोडियम</string>
     <string name="wr_top5_title">आपके टॉप 5</string>

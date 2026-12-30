@@ -10,7 +10,6 @@
     <string name="batt_health_cold">过冷</string>
     <string name="batt_health_unknown">未知</string>
     <string name="batt_plug_ac">充电器</string>
-    <string name="batt_plug_usb">USB</string>
     <string name="batt_plug_wireless">无线</string>
     <string name="anomaly_corrupt_artwork">封面损坏或无法读取</string>
     <string name="anomaly_suspicious_metadata">元数据为空或可疑</string>
@@ -160,7 +159,6 @@
     <string name="paleta_preview_pildora">胶囊标签</string>
     <string name="paleta_preview_barra">带模糊效果的底部栏</string>
     <string name="paleta_picker_titulo">选择颜色</string>
-    <string name="paleta_picker_tono">色相</string>
     <string name="paleta_picker_opacidad">不透明度</string>
     <string name="paleta_picker_hex_invalido">格式无效</string>
     <string name="paleta_aviso_amoled">AMOLED 模式已开启：在深色主题下，背景和卡片保持黑色。</string>
@@ -170,10 +168,6 @@
     <string name="paleta_slot_widget_boton">小组件：按钮</string>
     <string name="paleta_preview_widget">主屏幕小组件</string>
     <string name="paleta_aviso_contraste_widget">使用这些颜色时，小组件文字在背景上将难以阅读。</string>
-    <string name="retro_menu">菜单</string>
-    <string name="retro_state_play">播放</string>
-    <string name="retro_state_pause">暂停</string>
-    <string name="retro_next_up">下一首：%1$s</string>
     <string name="wr_top20_title">您的 Top 20</string>
     <string name="wr_top20_sub">年度榜单</string>
     <string name="wr_top5_title">您的 Top 5</string>

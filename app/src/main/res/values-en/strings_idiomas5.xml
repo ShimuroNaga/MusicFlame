@@ -13,7 +13,6 @@
     <string name="ly_delete_msg">This will permanently delete the saved lyrics for this song (only this one). Continue?</string>
     <string name="ly_delete">Delete</string>
     <string name="ly_insert_title">Insert lyrics</string>
-    <string name="ly_insert_hint">Paste the lyrics in LRC format (with [mm:ss.xx]) to sync them with the song, or as plain text if you have no timestamps.</string>
     <string name="ly_placeholder">[00:12.50] First line of the song...</string>
     <string name="pe_title">PRO EQ — 10 Bands</string>
     <string name="pe_applied">PRO EQ applied 🔥</string>
@@ -42,9 +41,6 @@
     <string name="al_no_genres">No genres found</string>
     <string name="ap_title">Add to playlist</string>
     <string name="ap_none">You haven\'t created any playlists.</string>
-    <string name="sg_searching">Searching: \"%1$s\"...</string>
-    <string name="sg_yt_logged">Your favorite videos and search</string>
-    <string name="sg_yt_trends">Trending and search on YouTube</string>
     <string name="sg_empty">You don\'t have any songs yet, fill the app with music!</string>
     <string name="sg_synced">Synced with Drive</string>
     <string name="sg_lyrics_available">Lyrics available</string>

@@ -34,7 +34,6 @@
     <string name="paleta_preview_pildora">Pílula</string>
     <string name="paleta_preview_barra">Barra inferior com desfoque</string>
     <string name="paleta_picker_titulo">Escolher cor</string>
-    <string name="paleta_picker_tono">Matiz</string>
     <string name="paleta_picker_opacidad">Opacidade</string>
     <string name="paleta_picker_hex_invalido">Formato inválido</string>
     <string name="paleta_aviso_amoled">O modo AMOLED está ativo: no tema escuro o fundo e os cartões ficam pretos.</string>

@@ -77,7 +77,6 @@
     <string name="cd_rounding">Redondeado: %1$d%%</string>
     <string name="cd_rotation">Rotación: %1$d°</string>
     <string name="cd_transparency">Transparencia: %1$d%%</string>
-    <string name="settings_material_you_dynamic">Material You (Dinámico)</string>
     <string name="shimuro_cd_sitting">Shimuro sentado, tocar para interactuar</string>
     <string name="shimuro_cd_standing">Shimuro se levanta de la silla</string>
     <string name="shimuro_cd_talking">Shimuro hablando</string>
@@ -110,8 +109,6 @@
     <string name="tg_waiting_more">Esperando a más personas… (se necesitan al menos 2)</string>
     <string name="tg_missing_song">No la tienes en tu biblioteca: %1$s</string>
     <string name="tg_missing_song_notified">No la tienes en tu biblioteca: %1$s. Se le avisó al anfitrión para que la suba.</string>
-    <string name="tg_you_are_dj">Tú eres el DJ</string>
-    <string name="tg_dj_hint">Lo que reproduzcas (canciones de tu biblioteca) lo escuchan todos.</string>
     <string name="tg_now_playing">Ahora suena</string>
     <string name="tg_waiting_host">Esperando a que el anfitrión ponga música…</string>
     <string name="tg_disconnect">Desconectar</string>

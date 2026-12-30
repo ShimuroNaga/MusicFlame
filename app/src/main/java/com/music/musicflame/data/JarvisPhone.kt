@@ -1,13 +1,9 @@
 package com.music.musicflame.data
 
 import android.Manifest
-import android.app.Activity
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
@@ -16,15 +12,9 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
-import android.provider.ContactsContract
 import android.provider.Settings
-import android.telephony.SmsManager
 import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
 import com.music.musicflame.R
-import com.music.musicflame.voice.JarvisAccessibilityService
-import com.music.musicflame.voice.VoiceSettings
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -118,45 +108,11 @@ object JarvisPhone {
     }
 
     private fun resolveRecipient(ctx: Context, lang: String, c: JarvisCall): JarvisStep {
-        c.args["number"]?.let { n -> return JarvisStep(c, label = n, target = n) }
+        c.args["number"]?.let { n -> return JarvisStep(c, label = c.args["contact"] ?: n, target = n) }
         val name = c.args["contact"].orEmpty()
-        if (!granted(ctx, Manifest.permission.READ_CONTACTS))
-            return JarvisStep(c, problem = s(ctx, lang, R.string.jp_to_look_up, name))
-        val q = JarvisBrain.fold(name)
-        val qWords = q.split(' ').filter { it.isNotEmpty() }
-        class Hit(val name: String, val number: String, val type: String)
-        val all = ArrayList<Hit>()
-        try {
-            ctx.contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER,
-                    ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.LABEL),
-                null, null, null
-            )?.use { cur ->
-                var n = 0
-                while (cur.moveToNext() && n++ < 6000) {
-                    val num = JarvisPhoneSpec.cleanNumber(cur.getString(1) ?: continue) ?: continue
-                    val tl = ContactsContract.CommonDataKinds.Phone.getTypeLabel(ctx.resources, cur.getInt(2), cur.getString(3)).toString()
-                    all += Hit(cur.getString(0) ?: continue, num, tl)
-                }
-            }
-        } catch (_err: SecurityException) { com.music.musicflame.data.AppLog.caught(_err);
-            return JarvisStep(c, problem = s(ctx, lang, R.string.jp_i_couldn_t_read_your))
-        }
-        val exact = all.filter { JarvisBrain.fold(it.name) == q }
-        val hits = if (exact.isNotEmpty()) exact else all.filter { h ->
-            val words = JarvisBrain.fold(h.name).split(' ')
-            qWords.isNotEmpty() && qWords.all { w -> words.any { it.startsWith(w) } }
-        }
-        val unique = hits.distinctBy { it.number }
-        if (unique.isEmpty()) return JarvisStep(c, problem = s(ctx, lang, R.string.jp_i_couldn_t_find, name))
-        if (unique.size == 1) return JarvisStep(c, label = unique[0].name, target = unique[0].number)
-        val list = unique.take(MAX_CHOICES)
-        val names = list.map { it.name }
-        val choices = list.map { h -> (if (names.count { it == h.name } > 1) "${h.name} (${h.type})" else h.name) to h.number }
-        val spoken = choices.joinToString(", ") { it.first }
-        return JarvisStep(c, choices = choices,
-            ask = s(ctx, lang, R.string.jp_i_found_several, spoken))
+        // MusicFlame no lee los contactos: para un SMS se abre Mensajes y el destinatario se elige ahí.
+        return if (c.tool == JarvisTool.SEND_SMS) JarvisStep(c, label = name, target = "")
+        else JarvisStep(c, problem = s(ctx, lang, R.string.jp_call_needs_number, name))
     }
 
     /** El usuario eligió una de [JarvisStep.choices]: devuelve el paso ya resuelto. */
@@ -166,16 +122,8 @@ object JarvisPhone {
     /** Permisos de runtime que hacen falta justo antes de ejecutar (solo cuando se usa la herramienta). */
     fun runtimePermissions(s: JarvisStep): List<String> = when (s.call.tool) {
         JarvisTool.CALL -> listOf(Manifest.permission.CALL_PHONE)
-        JarvisTool.SEND_SMS -> listOf(Manifest.permission.SEND_SMS)
         else -> emptyList()
     }
-
-    /** Permiso de contactos: se pide antes de preparar, y solo si la llamada o el SMS nombran a un contacto. */
-    fun needsContactsPermission(c: JarvisCall): Boolean =
-        (c.tool == JarvisTool.CALL || c.tool == JarvisTool.SEND_SMS) && c.args["number"] == null && c.args["contact"] != null
-
-    /** Herramientas que actúan sobre la app que está debajo: la pantalla de voz se aparta antes de ejecutarlas. */
-    fun needsScreenFree(tool: JarvisTool): Boolean = tool in JarvisPhoneSpec.A11Y_TOOLS
 
     // ------------------------------------------------------------------ deshacer
 
@@ -252,17 +200,13 @@ object JarvisPhone {
                     else no(R.string.jp_i_couldn_t_start_the)
                 }
                 JarvisTool.SEND_SMS -> {
-                    val num = s.target ?: return@withContext no(R.string.jp_i_don_t_know_who_2)
+                    // Sin permiso SEND_SMS: se abre Mensajes con el texto escrito y el usuario toca Enviar.
+                    val num = s.target.orEmpty()
                     val text = a["text"] ?: return@withContext PhoneResult(false, missingText(ctx, c.tool, lang))
-                    if (!granted(ctx, Manifest.permission.SEND_SMS))
-                        return@withContext no(R.string.jp_i_don_t_have_permission_2)
-                    when (val code = sendSms(ctx, num, text)) {
-                        Activity.RESULT_OK -> ok(R.string.jp_i_sent_the_text_to, s.label)
-                        null -> no(R.string.jp_sms_unconfirmed, s.label)
-                        SmsManager.RESULT_ERROR_RADIO_OFF -> no(R.string.jp_sms_radio_off)
-                        SmsManager.RESULT_ERROR_NO_SERVICE -> no(R.string.jp_sms_no_service)
-                        else -> no(R.string.jp_sms_failed, code)
-                    }
+                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(num))).putExtra("sms_body", text)
+                    if (!launch(ctx, i)) no(R.string.jp_sms_no_app)
+                    else if (num.isEmpty()) ok(R.string.jp_sms_opened_pick, s.label)
+                    else ok(R.string.jp_sms_opened, s.label)
                 }
                 JarvisTool.OPEN_SETTINGS -> {
                     val page = a["page"] ?: return@withContext PhoneResult(false, missingText(ctx, c.tool, lang))
@@ -319,47 +263,12 @@ object JarvisPhone {
                     nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
                     if (on) ok(R.string.jp_do_not_disturb_on) else ok(R.string.jp_do_not_disturb_off)
                 }
-                JarvisTool.BACK, JarvisTool.HOME, JarvisTool.RECENTS, JarvisTool.NOTIFICATIONS, JarvisTool.QUICK_SETTINGS,
-                JarvisTool.SCROLL, JarvisTool.TAP, JarvisTool.SCREENSHOT -> accessibility(ctx, lang, s)
                 else -> no(R.string.jp_that_isn_t_a_phone)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             PhoneResult(false, s(ctx, lang, R.string.jp_something_failed_with_that_action, e.javaClass.simpleName))
-        }
-    }
-
-    /**
-     * Manda el SMS y espera lo que responda Android por cada parte.
-     * Devuelve [Activity.RESULT_OK] si salieron todas, el código del primer error, o null si no hubo
-     * respuesta a tiempo. "Enviado" significa que salió del teléfono, no que el destinatario lo recibió.
-     */
-    private suspend fun sendSms(ctx: Context, num: String, text: String): Int? {
-        val app = ctx.applicationContext
-        val sms = app.getSystemService(SmsManager::class.java)
-        val parts = sms.divideMessage(text)
-        // Acción única por envío: una respuesta atrasada de otro SMS no puede contar para este.
-        val action = "${app.packageName}.SMS_SENT.${System.nanoTime()}"
-        val result = CompletableDeferred<Int>()
-        var pendingParts = parts.size
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (resultCode != Activity.RESULT_OK) result.complete(resultCode)
-                else if (--pendingParts == 0) result.complete(Activity.RESULT_OK)
-            }
-        }
-        ContextCompat.registerReceiver(app, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
-        try {
-            val sent = ArrayList<PendingIntent>(parts.size)
-            for (i in 0 until parts.size) {
-                sent.add(PendingIntent.getBroadcast(app, i, Intent(action).setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE))
-            }
-            if (parts.size > 1) sms.sendMultipartTextMessage(num, null, parts, sent, null)
-            else sms.sendTextMessage(num, null, text, sent[0], null)
-            return withTimeoutOrNull(30_000) { result.await() }
-        } finally {
-            app.unregisterReceiver(receiver)
         }
     }
 
@@ -395,43 +304,4 @@ object JarvisPhone {
         else PhoneResult(true, s(ctx, lang, R.string.jp_flashlight_off))
     }
 
-    private suspend fun accessibility(ctx: Context, lang: String, s: JarvisStep): PhoneResult {
-        val c = s.call
-        val switchOn = VoiceSettings(ctx).isA11yEnabled()
-        val svc = JarvisAccessibilityService.instance
-        if (!switchOn) return PhoneResult(false, s(ctx, lang, R.string.jp_screen_control_is_off_turn))
-        if (svc == null) {
-            launch(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            return PhoneResult(false, s(ctx, lang, R.string.jp_jarvis_accessibility_service_isn_t))
-        }
-        val a = c.args
-        val done: Boolean = when (c.tool) {
-            JarvisTool.BACK -> svc.global("back")
-            JarvisTool.HOME -> svc.global("home")
-            JarvisTool.RECENTS -> svc.global("recents")
-            JarvisTool.NOTIFICATIONS -> svc.global("notifications")
-            JarvisTool.QUICK_SETTINGS -> svc.global("quick_settings")
-            JarvisTool.SCREENSHOT -> svc.global("screenshot")
-            JarvisTool.SCROLL -> svc.scroll(c.direction ?: "down")
-            else -> {   // TAP
-                val txt = a["text"]
-                if (txt != null) svc.tapText(txt)
-                else svc.tapAt(a["x"]?.toIntOrNull() ?: -1, a["y"]?.toIntOrNull() ?: -1)
-            }
-        }
-        if (!done) return PhoneResult(false, when (c.tool) {
-            JarvisTool.TAP -> if (a["text"] != null) s(ctx, lang, R.string.jp_i_didn_t_see, a["text"])
-                else s(ctx, lang, R.string.jp_i_couldn_t_tap_there)
-            else -> s(ctx, lang, R.string.jp_the_system_didn_t_accept)
-        })
-        return PhoneResult(true, when (c.tool) {
-            JarvisTool.BACK -> s(ctx, lang, R.string.jp_back); JarvisTool.HOME -> s(ctx, lang, R.string.jp_home)
-            JarvisTool.RECENTS -> s(ctx, lang, R.string.jp_recent_apps)
-            JarvisTool.NOTIFICATIONS -> s(ctx, lang, R.string.jp_notifications_2)
-            JarvisTool.QUICK_SETTINGS -> s(ctx, lang, R.string.jp_quick_settings)
-            JarvisTool.SCREENSHOT -> s(ctx, lang, R.string.jp_screenshot_requested)
-            JarvisTool.SCROLL -> if (c.direction == "up") s(ctx, lang, R.string.jp_scrolled_up) else s(ctx, lang, R.string.jp_scrolled_down)
-            else -> s(ctx, lang, R.string.jp_done_i_tapped_it)
-        })
-    }
 }

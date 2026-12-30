@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jp_call_needs_number">I can’t look up “%1$s” because I don’t read your contacts. Tell me the number.</string>
+    <string name="jp_sms_opened">I opened Messages for %1$s with the text written. Tap Send.</string>
+    <string name="jp_sms_opened_pick">I opened Messages with the text written. Choose %1$s and tap Send.</string>
+    <string name="jp_sms_no_app">I couldn’t find a messaging app.</string>
+</resources>

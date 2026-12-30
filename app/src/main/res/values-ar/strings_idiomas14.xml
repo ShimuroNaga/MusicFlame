@@ -10,7 +10,6 @@
     <string name="batt_health_cold">باردة</string>
     <string name="batt_health_unknown">غير معروفة</string>
     <string name="batt_plug_ac">الشاحن</string>
-    <string name="batt_plug_usb">USB</string>
     <string name="batt_plug_wireless">لاسلكي</string>
     <string name="anomaly_corrupt_artwork">غلاف تالف أو غير قابل للقراءة</string>
     <string name="anomaly_suspicious_metadata">بيانات وصفية فارغة أو مشبوهة</string>
@@ -160,7 +159,6 @@
     <string name="paleta_preview_pildora">كبسولة</string>
     <string name="paleta_preview_barra">شريط سفلي بتأثير ضبابي</string>
     <string name="paleta_picker_titulo">اختر لونًا</string>
-    <string name="paleta_picker_tono">درجة اللون</string>
     <string name="paleta_picker_opacidad">العتامة</string>
     <string name="paleta_picker_hex_invalido">صيغة غير صالحة</string>
     <string name="paleta_aviso_amoled">وضع AMOLED مفعّل: في المظهر الداكن تبقى الخلفية والبطاقات سوداء.</string>
@@ -170,10 +168,6 @@
     <string name="paleta_slot_widget_boton">الأداة: الأزرار</string>
     <string name="paleta_preview_widget">أداة الشاشة الرئيسية</string>
     <string name="paleta_aviso_contraste_widget">ستصعب قراءة نص الأداة على خلفيتها بهذه الألوان.</string>
-    <string name="retro_menu">القائمة</string>
-    <string name="retro_state_play">تشغيل</string>
-    <string name="retro_state_pause">إيقاف مؤقت</string>
-    <string name="retro_next_up">التالي: %1$s</string>
     <string name="wr_top20_title">أفضل 20 لديك</string>
     <string name="wr_top20_sub">منصة تتويج العام</string>
     <string name="wr_top5_title">أفضل 5 لديك</string>

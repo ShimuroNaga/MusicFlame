@@ -13,7 +13,6 @@
     <string name="ly_delete_msg">Isso apagará definitivamente a letra salva desta música (só desta). Continuar?</string>
     <string name="ly_delete">Apagar</string>
     <string name="ly_insert_title">Inserir letra</string>
-    <string name="ly_insert_hint">Cole a letra no formato LRC (com [mm:ss.xx]) para sincronizá-la com a música, ou como texto simples se você não tiver marcações de tempo.</string>
     <string name="ly_placeholder">[00:12.50] Primeira linha da música...</string>
     <string name="pe_title">EQ PRO — 10 Bandas</string>
     <string name="pe_applied">EQ PRO aplicado 🔥</string>
@@ -42,9 +41,6 @@
     <string name="al_no_genres">Nenhum gênero encontrado</string>
     <string name="ap_title">Adicionar à playlist</string>
     <string name="ap_none">Você não tem playlists criadas.</string>
-    <string name="sg_searching">Buscando: \"%1$s\"...</string>
-    <string name="sg_yt_logged">Seus vídeos favoritos e busca</string>
-    <string name="sg_yt_trends">Tendências e busca no YouTube</string>
     <string name="sg_empty">Você ainda não tem músicas, encha o app de sinfonia!</string>
     <string name="sg_synced">Sincronizado com o Drive</string>
     <string name="sg_lyrics_available">Letra disponível</string>

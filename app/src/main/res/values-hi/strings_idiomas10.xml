@@ -2,8 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="friends_title">दोस्त</string>
     <string name="friends_my_code">आपका कोड</string>
-    <string name="friends_phrase">आपका वाक्य</string>
-    <string name="friends_save_phrase">वाक्य सहेजें</string>
     <string name="friends_share">मैं जो सुन रहा हूँ उसे साझा करें</string>
     <string name="friends_lock">लॉक स्क्रीन सूचना</string>
     <string name="friends_friend_code">आपके दोस्त का कोड</string>
@@ -54,11 +52,7 @@
         <item quantity="other">%d दिनों से परिवार</item>
     </plurals>
     <string name="pay_sec_eq_styles">इक्वलाइज़र शैलियाँ</string>
-    <string name="pay_sec_eq_color">इक्वलाइज़र का रंग</string>
-    <string name="pay_sec_text_color">टेक्स्ट का रंग</string>
-    <string name="pay_sec_now_playing">“Now Playing” का रंग</string>
     <string name="pay_sec_vinyl">विनाइल विजेट</string>
-    <string name="pay_sec_lyrics_color">बोल का रंग</string>
     <string name="pay_sec_pro_eq">PRO इक्वलाइज़र</string>
     <string name="pay_it_mirrored">दोहरा मिरर</string>
     <string name="pay_it_wave">पानी की लहरें</string>
@@ -70,9 +64,7 @@
     <string name="pay_it_osc">ऑसिलोस्कोप</string>
     <string name="pay_it_skyline">संकेंद्रित तरंगें</string>
     <string name="pay_it_rain">तारामंडल</string>
-    <string name="pay_it_custom">कस्टम</string>
     <string name="pay_it_fight">स्टिकमैन की लड़ाई</string>
-    <string name="pay_it_rainbow">इंद्रधनुष</string>
     <string name="pay_it_widget_full">पूरा विजेट</string>
     <string name="pay_it_pro_eq">10 बैंड + प्री-एम्प और प्रीसेट</string>
     <string name="shimuro_friend">दोस्त</string>
@@ -86,7 +78,6 @@
     <string name="main_upload_drive">Google Drive पर अपलोड करें</string>
     <string name="main_drive_folder_error">Drive फ़ोल्डर खोलने में त्रुटि</string>
     <string name="main_link_drive_first">कृपया पहले सेटिंग में Google Drive जोड़ें</string>
-    <string name="main_search_youtube_hint">YouTube पर खोजें...</string>
     <string name="settings_together_icon_title">“साथ में” आइकन</string>
     <string name="settings_together_icon_desc">रूम के बाकी लोग इसे देखेंगे। तस्वीर चुनने और समायोजित करने के लिए टैप करें।</string>
     <string name="settings_together_icon_remove">आइकन हटाएँ</string>
@@ -94,20 +85,13 @@
     <string name="settings_delete_account_title">खाता मिटाएँ</string>
     <string name="settings_delete_account_desc">आपका खाता मिटाता है और Google पहुँच रद्द करता है। इसे वापस नहीं किया जा सकता।</string>
     <string name="settings_delete_account_confirm">खाता मिटाएँ? Google पहुँच रद्द होगी और आपका उपयोगकर्ता हटा दिया जाएगा। यह स्थायी है।</string>
-    <string name="glass_sidebar_no_account">साइन इन नहीं है</string>
-    <string name="glass_sidebar_google_account">Google खाता</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">MP3 डाउनलोड: फ़ोल्डर, फ़िल्टर और मेटाडेटा</string>
     <string name="yt_search_hint">वीडियो/प्लेलिस्ट खोजें या पेस्ट करें</string>
     <string name="yt_empty">YouTube पर संगीत खोजने के लिए लिखें</string>
     <string name="yt_no_results">कोई परिणाम नहीं</string>
     <string name="yt_trending">ट्रेंडिंग</string>
     <string name="yt_results">परिणाम</string>
-    <string name="yt_subscribe">सदस्यता लें</string>
-    <string name="yt_like">पसंद</string>
-    <string name="yt_comment">टिप्पणी</string>
-    <string name="yt_opens_in_youtube">चैनल, पसंद और टिप्पणियाँ YouTube ऐप में खुलती हैं।</string>
     <string name="yt_download">डाउनलोड</string>
     <string name="yt_cancel">रद्द करें</string>
     <string name="yt_dl_title">डाउनलोड</string>
@@ -297,11 +281,9 @@
     <string name="kofi_purchases_title">आपकी खरीदारी</string>
     <string name="kofi_purchases_sub">खरीदारी Ko-fi पर भुगतान वाले ईमेल से पहचानी जाती है।</string>
     <string name="kofi_none_yet">इस डिवाइस पर अभी कोई बहाल खरीद नहीं है।</string>
-    <string name="kofi_email_label">Ko-fi पर इस्तेमाल किया Google खाता</string>
     <string name="kofi_email_hint">वह खाता (ईमेल) चुनें जिससे Ko-fi पर भुगतान किया। कोई न चुनें तो साइन इन खाता इस्तेमाल होगा।</string>
     <string name="kofi_restore">खरीद बहाल करें</string>
     <string name="kofi_clear">इस डिवाइस से खरीदारी हटाएँ</string>
-    <string name="kofi_restored">हो गया! अनलॉक हुआ: %1$s। सहयोग के लिए धन्यवाद।</string>
     <string name="kofi_unrecognized">उस ईमेल से खरीद मिली, पर पता नहीं कि वह क्या अनलॉक करती है। डेवलपर को बताएँ।</string>
     <string name="kofi_nothing_found">उस खाते में कोई खरीद नहीं मिली। अभी भुगतान किया है तो एक मिनट रुककर फिर करें; दूसरे ईमेल से किया है तो ऊपर वह खाता चुनें।</string>
     <string name="kofi_need_email">अपना Google खाता चुनें (जो Ko-fi पर इस्तेमाल किया) या Google से साइन इन करें।</string>
@@ -309,7 +291,6 @@
     <string name="kofi_buy_pack">Ko-fi पर खरीदें</string>
     <string name="kofi_prod_eq_pack1">इक्वलाइज़र पैक 1</string>
     <string name="kofi_prod_eq_pack2">इक्वलाइज़र पैक 2</string>
-    <string name="kofi_prod_colors">रंग पैक</string>
     <string name="kofi_prod_pro_eq">EQ PRO</string>
     <string name="kofi_prod_vinyl">विनाइल विजेट</string>
     <string name="kofi_pick_account">Google खाता चुनें</string>
@@ -349,8 +330,6 @@
     <string name="ly_verify_youtube">YouTube पर जाँचें</string>
     <string name="pe_paid_desc">अपने इंजन, प्री-एम्प और प्रीसेट वाला 10 बैंड इक्वलाइज़र सशुल्क सुविधा है।</string>
     <string name="pe_license_hint">पहले ही खरीदा? सेटिंग → भुगतान में खरीद बहाल करें।</string>
-    <string name="sg_yt_logged">आपके पसंदीदा वीडियो और खोज</string>
-    <string name="sg_yt_trends">YouTube पर ट्रेंडिंग और खोज</string>
     <string name="dt_label">प्रदर्शन उपशीर्षक (केवल ऐप में)</string>
     <string name="dt_insert_code">फ़ॉर्मैट कोड डालें</string>
     <string name="dt_support">mp3 फ़ाइल नहीं बदलती, केवल यहाँ का रूप</string>

@@ -31,7 +31,6 @@
     <string name="section_songs">歌曲</string>
     <string name="section_specs">规格</string>
     <string name="section_usage_notice">使用须知</string>
-    <string name="section_lyrics">歌词</string>
     <string name="section_third_party_licenses">第三方许可</string>
     <string name="section_ai">AI</string>
     <string name="section_logs">日志</string>
@@ -347,10 +346,6 @@
     <string name="jp_which_text_should_i_tap">要点击屏幕上的哪个文字？</string>
     <string name="jp_i_couldn_t_find_an">找不到名为“%1$s”的应用。</string>
     <string name="jp_there_are_several">有多个：%1$s。打开哪个？</string>
-    <string name="jp_to_look_up">查找“%1$s”需要通讯录权限。可在应用设置中授权，或直接告诉我号码。</string>
-    <string name="jp_i_couldn_t_read_your">无法读取通讯录。</string>
-    <string name="jp_i_couldn_t_find">通讯录中找不到“%1$s”。</string>
-    <string name="jp_i_found_several">找到多个：%1$s。是哪一个？</string>
     <string name="jp_i_don_t_know_which">我不知道要打开哪个应用。</string>
     <string name="jp_opening">正在打开 %1$s</string>
     <string name="jp_that_app">该应用</string>
@@ -363,9 +358,6 @@
     <string name="jp_i_don_t_have_permission">没有拨打电话的权限。可在应用设置中授权。</string>
     <string name="jp_calling">正在呼叫 %1$s</string>
     <string name="jp_i_couldn_t_start_the">无法发起通话。</string>
-    <string name="jp_i_don_t_know_who_2">我不知道要发给谁。</string>
-    <string name="jp_i_don_t_have_permission_2">没有发送短信的权限。可在应用设置中授权。</string>
-    <string name="jp_i_sent_the_text_to">短信已发送给 %1$s</string>
     <string name="jp_display">显示</string>
     <string name="jp_sound">声音</string>
     <string name="jp_battery">电池</string>
@@ -386,22 +378,4 @@
     <string name="jp_this_phone_has_no_flashlight">本机没有可用的手电筒。</string>
     <string name="jp_flashlight_on">手电筒已打开</string>
     <string name="jp_flashlight_off">手电筒已关闭</string>
-    <string name="jp_screen_control_is_off_turn">屏幕控制已关闭。请在“设置 &gt; AI &gt; Jarvis 屏幕控制”中开启。</string>
-    <string name="jp_jarvis_accessibility_service_isn_t">Jarvis 的无障碍服务未启用。我已打开无障碍设置供你开启。</string>
-    <string name="jp_i_didn_t_see">屏幕上没看到“%1$s”。</string>
-    <string name="jp_i_couldn_t_tap_there">无法点击那里。</string>
-    <string name="jp_the_system_didn_t_accept">系统未接受该操作。</string>
-    <string name="jp_back">返回</string>
-    <string name="jp_home">主屏幕</string>
-    <string name="jp_recent_apps">最近应用</string>
-    <string name="jp_notifications_2">通知</string>
-    <string name="jp_quick_settings">快捷设置</string>
-    <string name="jp_screenshot_requested">已请求截图</string>
-    <string name="jp_scrolled_up">已向上滚动</string>
-    <string name="jp_scrolled_down">已向下滚动</string>
-    <string name="jp_done_i_tapped_it">好了，已点击</string>
-    <string name="jp_sms_unconfirmed">无法确认发给 %1$s 的短信是否已发送。重试前请先在短信应用中查看。</string>
-    <string name="jp_sms_radio_off">短信未发送：手机无线网络已关闭（飞行模式？）。</string>
-    <string name="jp_sms_no_service">短信未发送：没有信号。</string>
-    <string name="jp_sms_failed">短信未发送（错误 %1$s）。请检查余额、套餐和用于短信的 SIM 卡。</string>
 </resources>

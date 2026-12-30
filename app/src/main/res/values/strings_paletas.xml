@@ -34,7 +34,6 @@
     <string name="paleta_preview_pildora">Píldora</string>
     <string name="paleta_preview_barra">Barra inferior con difuminado</string>
     <string name="paleta_picker_titulo">Elegir color</string>
-    <string name="paleta_picker_tono">Tono</string>
     <string name="paleta_picker_opacidad">Opacidad</string>
     <string name="paleta_picker_hex_invalido">Formato no válido</string>
     <string name="paleta_aviso_amoled">El modo AMOLED está activo: en el tema oscuro el fondo y las tarjetas se quedan en negro.</string>

@@ -84,8 +84,8 @@ class PhraseRulesTest {
           {"id":"c","phrase":"sin acciones","actions":[]},
           {"id":"d","phrase":"herramienta rara","actions":[{"tool":"set_wifi","state":"on"}]},
           {"id":"e","phrase":"incompleta","actions":[{"tool":"call"}]},
-          {"id":"f","phrase":"repetida","actions":[{"tool":"home"}]},
-          {"id":"g","phrase":"REPETIDA","actions":[{"tool":"back"}]},
+          {"id":"f","phrase":"repetida","actions":[{"tool":"pause"}]},
+          {"id":"g","phrase":"REPETIDA","actions":[{"tool":"next"}]},
           {"id":"h","phrase":"crear playlist","actions":[{"tool":"create_playlist","name":"x"}]}
         ]"""
         val out = PhraseMatcher.parseWhitelist(raw)
@@ -93,10 +93,10 @@ class PhraseRulesTest {
     }
 
     @Test fun al_leer_se_respetan_los_limites() {
-        val many = (1..80).joinToString(",", "[", "]") { """{"id":"$it","phrase":"frase numero $it","actions":[{"tool":"home"}]}""" }
+        val many = (1..80).joinToString(",", "[", "]") { """{"id":"$it","phrase":"frase numero $it","actions":[{"tool":"pause"}]}""" }
         assertEquals(PhraseMatcher.MAX_WHITE, PhraseMatcher.parseWhitelist(many).size)
         val long = "a".repeat(PhraseMatcher.MAX_PHRASE + 1)
-        assertTrue(PhraseMatcher.parseWhitelist("""[{"id":"x","phrase":"$long","actions":[{"tool":"home"}]}]""").isEmpty())
+        assertTrue(PhraseMatcher.parseWhitelist("""[{"id":"x","phrase":"$long","actions":[{"tool":"pause"}]}]""").isEmpty())
         val black = (1..90).joinToString(",", "[", "]") { "\"palabra $it\"" }
         assertEquals(PhraseMatcher.MAX_BLACK, PhraseMatcher.parseBlacklist(black).size)
         assertEquals(listOf("ruido", "tele"), PhraseMatcher.parseBlacklist("""["ruido","RUIDO","","!!","tele"]"""))

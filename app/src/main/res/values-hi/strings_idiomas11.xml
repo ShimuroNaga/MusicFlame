@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_tagline">मुझसे संगीत के बारे में पूछें</string>
-    <string name="ai_typing">लिख रहा है…</string>
     <string name="ai_input_hint">मुझसे संगीत के बारे में पूछें…</string>
     <string name="ai_send">भेजें</string>
     <string name="ai_copy">कॉपी करें</string>
@@ -36,7 +35,6 @@
     <string name="ai_terms_license_t">लाइसेंस</string>
     <string name="ai_terms_license_b">Gemma 4 और LiteRT-LM Apache 2.0 लाइसेंस के तहत वितरित हैं, जो लाइसेंस सूचना के साथ उपयोग और पुनर्वितरण की अनुमति देता है (सेटिंग › तृतीय पक्ष लाइसेंस देखें)। MusicFlame स्वतंत्र परियोजना है: Google से संबद्ध या समर्थित नहीं।</string>
     <string name="settings_ai_engine_title">AI मॉडल</string>
-    <string name="settings_ai_local_desc">लोकल मॉडल, Apache 2.0 लाइसेंस। एक बार %1$s डाउनलोड; ऑफ़लाइन चलता है।</string>
     <string name="settings_ai_local_wifi">Wi‑Fi पर डाउनलोड करें। रुक जाए तो वहीं से जारी होता है।</string>
     <string name="settings_ai_local_download">मॉडल डाउनलोड करें</string>
     <string name="settings_ai_local_ready">मॉडल तैयार (फ़ोन पर %1$s MB)</string>
@@ -53,7 +51,6 @@
     <string name="settings_ai_model_meta">%1$s · %2$s</string>
     <string name="settings_ai_model_locked">इसे इस्तेमाल करने के लिए डाउनलोड किया मॉडल मिटाएँ।</string>
     <string name="ai_model_desc_gemma4">अनुशंसित: सबसे समझदार, और MTP त्वरण के साथ अच्छे GPU वाले फ़ोन पर तेज़। बड़ा डाउनलोड (≈2.6 GB); 6 GB या अधिक RAM बेहतर। मई 2026 से पहले डाउनलोड किया हो तो त्वरण के लिए मिटाकर फिर डाउनलोड करें।</string>
-    <string name="ai_cmd_open">कमांड</string>
     <string name="ai_cmd_empty_hint">कमांड देखने के लिए / लिखें</string>
     <string name="ai_cmd_online_only">कमांड के लिए ऑनलाइन AI (Groq) चाहिए। सेटिंग › AI में चालू करें।</string>
     <string name="ai_cmd_unknown">यह कमांड नहीं पता। इनमें से आज़माएँ: %1$s</string>
@@ -145,19 +142,6 @@
     <string name="ai_online_terms_license_b">GPT-OSS मॉडल (OpenAI), Apache-2.0 लाइसेंस, Groq पर चलते हैं। MusicFlame का Groq या OpenAI से संबंध नहीं।</string>
     <string name="ai_online_terms_link_privacy">Groq की गोपनीयता नीति</string>
     <string name="ai_online_terms_link_terms">Groq की शर्तें</string>
-    <string name="jarvis_confirm_yes">हाँ</string>
-    <string name="jarvis_confirm_no">नहीं</string>
-    <string name="jarvis_cancelled">ठीक है, कुछ नहीं छेड़ा।</string>
-    <string name="jarvis_a11y_service_label">Jarvis स्क्रीन नियंत्रण</string>
-    <string name="jarvis_a11y_service_description">Jarvis को आवाज़ से करने देता है: वापस, होम, हाल के ऐप, सूचनाएँ, त्वरित सेटिंग, स्क्रीनशॉट, स्क्रॉल और टैप। स्क्रीन की सामग्री न पढ़ता है, न सहेजता है।</string>
-    <string name="settings_a11y_title">Jarvis स्क्रीन नियंत्रण</string>
-    <string name="settings_a11y_desc">सुलभता सेवा से Jarvis आवाज़ पर कर सकता है: वापस, होम, हाल के ऐप, सूचनाएँ, त्वरित सेटिंग, स्क्रीनशॉट, स्क्रॉल, और बटन को उसके टेक्स्ट या निर्देशांक से टैप करना (निर्देशांक वाले पर हमेशा पुष्टि माँगता है)।</string>
-    <string name="settings_a11y_not">यह क्या नहीं करता: आपकी स्क्रीन की सामग्री पढ़ता, सहेजता या भेजता नहीं, पासवर्ड नहीं देखता, आपकी ओर से टाइप नहीं करता। टैप करने को कहने पर ही बटन का टेक्स्ट खोजता है। यह स्विच बंद हो तो Jarvis सेवा इस्तेमाल नहीं करता।</string>
-    <string name="settings_a11y_switch">स्क्रीन नियंत्रण की अनुमति दें</string>
-    <string name="settings_a11y_switch_sub">डिफ़ॉल्ट रूप से बंद। चालू करने पर सेवा सक्रिय करने के लिए सेटिंग &gt; सुलभता पर ले जाऊँगा।</string>
-    <string name="settings_a11y_status_on">सेवा चालू और तैयार है।</string>
-    <string name="settings_a11y_status_off">सुलभता में सेवा अभी चालू नहीं है।</string>
-    <string name="settings_a11y_open">सुलभता सेटिंग खोलें</string>
     <string name="settings_phrases_title">Jarvis के वाक्य</string>
     <string name="settings_phrases_desc">अपने वाक्य: सफ़ेद सूची वाले बिना AI सीधे चलते हैं; काली सूची वाले अनदेखे होते हैं। दोनों में हो तो काली सूची मान्य।</string>
     <string name="settings_phrases_white_title">वाक्य जिन्हें Jarvis चलाए</string>
@@ -171,7 +155,6 @@
     <string name="settings_phrases_phrase_label">वाक्य</string>
     <string name="settings_phrases_add_action">क्रिया जोड़ें</string>
     <string name="settings_phrases_actions">क्रियाएँ (क्रम में)</string>
-    <string name="settings_phrases_pick_tool">टूल चुनें</string>
     <string name="settings_phrases_remove_action">क्रिया हटाएँ</string>
     <string name="settings_phrases_white_dialog_new">चलाने के लिए नया वाक्य</string>
     <string name="settings_phrases_white_dialog_edit">वाक्य संपादित करें</string>
@@ -181,9 +164,8 @@
     <string name="settings_phrases_limit">सीमा पूरी (%1$d)। नया जोड़ने के लिए कोई मिटाएँ।</string>
     <string name="settings_phrases_invalid">वाक्य 2 से %1$d अक्षरों का हो और उसमें अक्षर या अंक हों।</string>
     <string name="settings_phrases_duplicate">यह वाक्य पहले से है।</string>
-    <string name="settings_phrases_need_action">कम से कम एक पूरी क्रिया जोड़ें।</string>
     <string name="settings_phrases_incomplete">इस क्रिया में कोई जानकारी बाकी है।</string>
-    <string name="settings_phrases_sensitive_note">कॉल, SMS या निर्देशांक से टैप पर हमेशा आवाज़ से पुष्टि माँगी जाएगी।</string>
+    <string name="settings_phrases_sensitive_note">कॉल से पहले हमेशा आवाज़ से पुष्टि माँगी जाएगी।</string>
     <string name="jarvis_tool_pause">रोकें</string>
     <string name="jarvis_tool_resume">जारी रखें</string>
     <string name="jarvis_tool_next">अगला गाना</string>
@@ -242,9 +224,6 @@
     <string name="jarvis_choice_accessibility">सुलभता</string>
     <string name="jarvis_choice_notifications">सूचनाएँ</string>
     <string name="tile_voice">वॉइस असिस्टेंट</string>
-    <string name="voice_listening">सुन रहा हूँ…</string>
-    <string name="voice_tap_to_finish">बोलना पूरा होने पर गोले पर टैप करें</string>
-    <string name="voice_transcribing">आपकी बात समझ रहा हूँ…</string>
     <string name="voice_thinking">सोच रहा हूँ…</string>
     <string name="voice_whisper_fallback">Whisper उपलब्ध नहीं; Android पहचान के साथ दोबारा बोलें</string>
     <string name="voice_not_heard">सुनाई नहीं दिया। फिर प्रयास करें।</string>
@@ -252,7 +231,6 @@
     <string name="voice_mic_busy">माइक इस्तेमाल नहीं हो सका (कोई और ऐप तो नहीं?)</string>
     <string name="voice_no_mic_permission">सुनने के लिए माइक की अनुमति चाहिए</string>
     <string name="voice_disabled">वॉइस असिस्टेंट बंद है। सेटिंग &gt; AI में चालू करें।</string>
-    <string name="voice_no_playlists">अभी गानों वाली कोई प्लेलिस्ट नहीं है।</string>
     <string name="voice_playlist_empty">उस प्लेलिस्ट में कोई गाना उपलब्ध नहीं।</string>
     <string name="voice_playlist_favorites">पसंदीदा</string>
     <string name="voice_close">बंद करें</string>
@@ -308,7 +286,6 @@
     <string name="voice_prompt_ex4">बोलने में थोड़ी कविता और संगीत की उपमाएँ, बिना अतिशयोक्ति।</string>
     <string name="settings_voice_memory_clear">पिछली बातचीत भूल जाएँ</string>
     <string name="settings_voice_memory_cleared">हो गया, पिछली बातें भुला दीं</string>
-    <string name="voice_draft_title">प्लेलिस्ट: %1$s</string>
     <string name="voice_draft_save">सहेजें</string>
     <string name="voice_draft_discard">रद्द करें</string>
     <string name="voice_draft_ask">मैंने “%1$s” बनाई, %2$d गानों वाली। नाम बदल सकते हैं या अनचाहे हटा सकते हैं। सहेजूँ?</string>
@@ -400,8 +377,6 @@
     <string name="wake_notif_tap_text">%1$s से बात करने के लिए टैप करें।</string>
     <string name="wake_reactivated">सुनना फिर चालू</string>
     <string name="wake_reactivate_failed">सुनना फिर चालू नहीं हुआ। सेटिंग &gt; AI से चालू करें।</string>
-    <string name="wake_badge_listening">सुन रहा है</string>
-    <string name="wake_badge_paused">रुका हुआ</string>
     <string name="wake_say_command">बोलिए…</string>
     <string name="wake_start">शुरू करें</string>
     <string name="wake_continue">जारी रखें</string>

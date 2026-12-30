@@ -24,7 +24,6 @@
     <string name="batt_health_cold">Cold</string>
     <string name="batt_health_unknown">Unknown</string>
     <string name="batt_plug_ac">Charger</string>
-    <string name="batt_plug_usb">USB</string>
     <string name="batt_plug_wireless">Wireless</string>
     <string name="anomaly_corrupt_artwork">Corrupt or unreadable cover art</string>
     <string name="anomaly_suspicious_metadata">Empty or suspicious metadata</string>

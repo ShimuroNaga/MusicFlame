@@ -2,8 +2,6 @@
 <resources>
     <string name="friends_title">الأصدقاء</string>
     <string name="friends_my_code">رمزك</string>
-    <string name="friends_phrase">عبارتك</string>
-    <string name="friends_save_phrase">حفظ العبارة</string>
     <string name="friends_share">مشاركة ما أستمع إليه</string>
     <string name="friends_lock">إشعار على شاشة القفل</string>
     <string name="friends_friend_code">رمز صديقك</string>
@@ -66,11 +64,7 @@
         <item quantity="other">عائلة منذ %d يوم</item>
     </plurals>
     <string name="pay_sec_eq_styles">أنماط المعادل</string>
-    <string name="pay_sec_eq_color">لون المعادل</string>
-    <string name="pay_sec_text_color">لون النص</string>
-    <string name="pay_sec_now_playing">لون «قيد التشغيل»</string>
     <string name="pay_sec_vinyl">أداة الأسطوانة</string>
-    <string name="pay_sec_lyrics_color">لون الكلمات</string>
     <string name="pay_sec_pro_eq">معادل PRO</string>
     <string name="pay_it_mirrored">انعكاس مزدوج</string>
     <string name="pay_it_wave">موجات الماء</string>
@@ -82,9 +76,7 @@
     <string name="pay_it_osc">راسم الذبذبات</string>
     <string name="pay_it_skyline">موجات متحدة المركز</string>
     <string name="pay_it_rain">كوكبة</string>
-    <string name="pay_it_custom">مخصص</string>
     <string name="pay_it_fight">قتال رجال العصي</string>
-    <string name="pay_it_rainbow">قوس قزح</string>
     <string name="pay_it_widget_full">الأداة الكاملة</string>
     <string name="pay_it_pro_eq">10 نطاقات + مضخم أولي وإعدادات جاهزة</string>
     <string name="shimuro_friend">صديق</string>
@@ -98,7 +90,6 @@
     <string name="main_upload_drive">رفع إلى Google Drive</string>
     <string name="main_drive_folder_error">خطأ في الوصول إلى مجلد Drive</string>
     <string name="main_link_drive_first">يرجى ربط Google Drive من الإعدادات أولاً</string>
-    <string name="main_search_youtube_hint">ابحث في YouTube...</string>
     <string name="settings_together_icon_title">أيقونة «معًا»</string>
     <string name="settings_together_icon_desc">سيراها الآخرون في الغرفة. اضغط لاختيار الصورة وضبطها.</string>
     <string name="settings_together_icon_remove">إزالة الأيقونة</string>
@@ -106,20 +97,13 @@
     <string name="settings_delete_account_title">حذف الحساب</string>
     <string name="settings_delete_account_desc">يحذف حسابك ويلغي الوصول إلى Google. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="settings_delete_account_confirm">هل تريد حذف حسابك؟ سيُلغى الوصول إلى Google ويُحذف المستخدم نهائيًا.</string>
-    <string name="glass_sidebar_no_account">لم يتم تسجيل الدخول</string>
-    <string name="glass_sidebar_google_account">حساب Google</string>
     <string name="nav_youtube">YouTube</string>
     <string name="section_youtube">YouTube</string>
-    <string name="settings_youtube_sub">تنزيلات MP3: المجلد والمرشحات والبيانات الوصفية</string>
     <string name="yt_search_hint">ابحث أو الصق فيديو/قائمة تشغيل</string>
     <string name="yt_empty">اكتب للبحث عن موسيقى في YouTube</string>
     <string name="yt_no_results">لا توجد نتائج</string>
     <string name="yt_trending">الرائج</string>
     <string name="yt_results">النتائج</string>
-    <string name="yt_subscribe">اشتراك</string>
-    <string name="yt_like">إعجاب</string>
-    <string name="yt_comment">تعليق</string>
-    <string name="yt_opens_in_youtube">تُفتح القناة والإعجاب والتعليقات في تطبيق YouTube.</string>
     <string name="yt_download">تنزيل</string>
     <string name="yt_cancel">إلغاء</string>
     <string name="yt_dl_title">تنزيل</string>
@@ -317,11 +301,9 @@
     <string name="kofi_purchases_title">مشترياتك</string>
     <string name="kofi_purchases_sub">تُكتشف المشتريات عبر البريد الذي دفعت به في Ko-fi.</string>
     <string name="kofi_none_yet">لا توجد مشتريات مستعادة على هذا الجهاز بعد.</string>
-    <string name="kofi_email_label">حساب Google المستخدم في Ko-fi</string>
     <string name="kofi_email_hint">اختر الحساب (البريد) الذي دفعت به في Ko-fi. إن لم تختر، يُستخدم الحساب المسجل دخوله.</string>
     <string name="kofi_restore">استعادة المشتريات</string>
     <string name="kofi_clear">إزالة المشتريات من هذا الجهاز</string>
-    <string name="kofi_restored">تم! فُتح: %1$s. شكرًا لدعمك.</string>
     <string name="kofi_unrecognized">وجدت مشتريات بهذا البريد لكني لا أعرف بعد ما تفتحه. أبلغ المطوّر.</string>
     <string name="kofi_nothing_found">لم أجد مشتريات بهذا الحساب. إن دفعت للتو فانتظر دقيقة وأعد المحاولة؛ وإن دفعت ببريد آخر فاختر ذلك الحساب أعلاه.</string>
     <string name="kofi_need_email">اختر حساب Google (الذي استخدمته في Ko-fi) أو سجّل الدخول باستخدام Google.</string>
@@ -329,7 +311,6 @@
     <string name="kofi_buy_pack">الشراء من Ko-fi</string>
     <string name="kofi_prod_eq_pack1">حزمة المعادلات 1</string>
     <string name="kofi_prod_eq_pack2">حزمة المعادلات 2</string>
-    <string name="kofi_prod_colors">حزمة الألوان</string>
     <string name="kofi_prod_pro_eq">EQ PRO</string>
     <string name="kofi_prod_vinyl">أداة الأسطوانة</string>
     <string name="kofi_pick_account">اختيار حساب Google</string>
@@ -369,8 +350,6 @@
     <string name="ly_verify_youtube">التحقق في YouTube</string>
     <string name="pe_paid_desc">المعادل ذو 10 نطاقات بمحرك خاص ومضخم أولي وإعدادات جاهزة ميزة مدفوعة.</string>
     <string name="pe_license_hint">اشتريت من قبل؟ استعد مشترياتك من الإعدادات ← المدفوعات.</string>
-    <string name="sg_yt_logged">فيديوهاتك المفضلة والبحث</string>
-    <string name="sg_yt_trends">الرائج والبحث في YouTube</string>
     <string name="dt_label">عنوان فرعي للعرض (في التطبيق فقط)</string>
     <string name="dt_insert_code">إدراج رمز تنسيق</string>
     <string name="dt_support">لا يعدّل ملف mp3، بل طريقة ظهوره هنا فقط</string>

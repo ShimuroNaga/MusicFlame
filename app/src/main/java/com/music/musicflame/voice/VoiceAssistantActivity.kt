@@ -411,8 +411,6 @@ class VoiceAssistantActivity : ComponentActivity() {
     private suspend fun runAct(key: String?, pm: MusicPlayerManager, a: VoiceAction.Act): ActResult {
         val ctx = applicationContext
         SongLibraryHolder.ensureLoaded(ctx)
-        // Contactos: el permiso se pide solo si una llamada o SMS nombra a un contacto. Si se niega, prepare lo dice claro.
-        if (a.calls.any { JarvisPhone.needsContactsPermission(it) }) ensurePermissions(listOf(Manifest.permission.READ_CONTACTS))
         val prepared = JarvisBrain.prepare(ctx, lang, a.calls, pm.currentSong.value?.id)
         // Varias coincidencias (apps, contactos): se pregunta cuál; sin respuesta clara no se ejecuta.
         val steps = ArrayList<JarvisStep>()
@@ -441,8 +439,6 @@ class VoiceAssistantActivity : ComponentActivity() {
         if (go) {   // permisos de llamar / SMS: solo ahora que el usuario ya confirmó
             val perms = others.filter { it.problem == null && it.target != null }.flatMap { JarvisPhone.runtimePermissions(it) }
             if (perms.isNotEmpty()) ensurePermissions(perms)
-            // Gestos y capturas actúan sobre la app de debajo: la pantalla de voz se aparta antes (el audio sigue).
-            if (others.any { it.problem == null && JarvisPhone.needsScreenFree(it.call.tool) }) { moveTaskToBack(true); delay(450) }
         }
 
         if (go && (others.isNotEmpty() || timers.isNotEmpty())) {

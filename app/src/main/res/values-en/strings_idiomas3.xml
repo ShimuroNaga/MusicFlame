@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tr_empty_confirm_msg">%1$s will be permanently deleted from the device. Playlists only lose the container, not the songs. This action can\'t be undone.</string>
-    <string name="tr_delete_song_msg">\"%1$s\" will be deleted from the device. This action can\'t be undone.</string>
     <string name="tr_playlist_songs_safe">%1$d songs (safe)</string>
     <string name="tr_empty_trash">Empty trash</string>
     <string name="tr_empty_trash_q">Empty trash?</string>
     <string name="tr_delete_all">Delete all</string>
-    <string name="tr_delete_perm_q">Delete permanently?</string>
     <string name="tr_delete">Delete</string>
     <string name="tr_selected">Selected</string>
     <string name="tr_restore">Restore</string>

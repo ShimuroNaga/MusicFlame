@@ -76,6 +76,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -236,6 +237,165 @@ private class SettingsViewModel : ViewModel() {
     }
 }
 
+/** Valores de Ajustes que la pantalla lee y modifica. */
+private class SettingsPrefs(
+    context: Context,
+    settingsRepo: SettingsRepository,
+    composeResources: android.content.res.Resources,
+    initialSection: String?,
+) {
+    val appLanguagePref = mutableStateOf(com.music.musicflame.data.LanguageManager.current(context))
+    val fullPlayerBgModePref = mutableStateOf(settingsRepo.getFullPlayerBgMode())
+    val fullPlayerBgIsGifPref = mutableStateOf(settingsRepo.isFullPlayerBgGif())
+
+    val durationMin = mutableStateOf(settingsRepo.getDurationFilterMin().toString())
+    val durationMax = mutableStateOf(settingsRepo.getDurationFilterMax().let { if (it == Int.MAX_VALUE) "" else it.toString() })
+    val filterMode = mutableStateOf(settingsRepo.getDurationFilterMode())
+
+    val appTheme = mutableStateOf(settingsRepo.getAppTheme())
+    val amoledMode = mutableStateOf(settingsRepo.isAmoledModeEnabled())
+    val useRoundCorners = mutableStateOf(settingsRepo.getUseRoundCorners())
+    val albumGridColumns = mutableStateOf(settingsRepo.getAlbumGridColumns())
+    val equalizerBarCount = mutableStateOf(settingsRepo.getEqualizerBarCount())
+    // Estilo visual del ecualizador gráfico (catálogo de personalizaciones
+    // estéticas, punto 4): barras clásicas, doble espejado, ondas de agua,
+    // círculo pulsante, partículas, barras finas o VU meter retro.
+    val equalizerStyle = mutableStateOf(settingsRepo.getEqualizerStyle())
+    // Tipo de letra global (catálogo, ideas de fuentes): aplica a TODA la
+    // app (ver MusicFlameTheme). Roboto y otras 5 son gratis, 5 son de pago.
+    val appFontPref = mutableStateOf(com.music.musicflame.ui.theme.AppFont.fromId(settingsRepo.getAppFont()))
+    val appFontSizePref = mutableStateOf(settingsRepo.getAppFontSizeSp())
+    // Color propio del ecualizador gráfico (catálogo, punto 1): "Adaptativo"
+    // (default, blanco/negro según fondo, sin cambios de comportamiento) o
+    // "Personalizado" (equalizerCustomColorHexPref). Mismo patrón que
+    // appTextColorPref/customTextColorHex de más abajo.
+    val equalizerColorModePref = mutableStateOf(settingsRepo.getEqualizerColorMode())
+    val equalizerCustomColorHexPref = mutableStateOf(settingsRepo.getEqualizerCustomColorHex())
+    // Color de las franjas de Momentos (barra de progreso del reproductor completo).
+    val momentsColorModePref = mutableStateOf(settingsRepo.getMomentsColorMode())
+    val momentsCustomColorHexPref = mutableStateOf(settingsRepo.getMomentsCustomColorHex())
+    // Color de acento de la pantalla "En compañía".
+    val togetherColorModePref = mutableStateOf(settingsRepo.getTogetherColorMode())
+    val togetherCustomColorHexPref = mutableStateOf(settingsRepo.getTogetherCustomColorHex())
+    // Color de TEXTO de "En compañía" (encabezado, botones, chat).
+    val togetherTextColorModePref = mutableStateOf(settingsRepo.getTogetherTextColorMode())
+    val togetherTextCustomColorHexPref = mutableStateOf(settingsRepo.getTogetherTextCustomColorHex())
+    // Color propio del texto de la letra sincronizada (catálogo, punto 2):
+    // "Blanco", "Negro" o "Personalizado" (lyricsCustomColorHexPref). Mismo
+    // patrón que equalizerColorModePref/equalizerCustomColorHexPref de arriba;
+    // se resuelve con resolveLyricsTextColor() en LyricsView/FullScreenPlayer.
+    val lyricsColorModePref = mutableStateOf(settingsRepo.getLyricsTextColorMode())
+    val lyricsCustomColorHexPref = mutableStateOf(settingsRepo.getLyricsCustomColorHex())
+    // Color único del "Now Playing" indicator (catálogo, punto 3): "Adaptativo"
+    // (default, blanco/negro según el fondo, sin cambios de comportamiento) o
+    // "Personalizado" (nowPlayingCustomColorHexPref). Mismo patrón que
+    // equalizerColorModePref/equalizerCustomColorHexPref de arriba; se resuelve
+    // globalmente en MusicFlameTheme vía LocalNowPlayingIndicatorColor.
+    val nowPlayingColorModePref = mutableStateOf(settingsRepo.getNowPlayingColorMode())
+    val nowPlayingCustomColorHexPref = mutableStateOf(settingsRepo.getNowPlayingCustomColorHex())
+
+    // --- NAVEGACIÓN POR SUB-PÁGINAS: null = muestra las cards de categorías, si no, muestra solo esa sección ---
+    // initialSection permite abrir una sección directamente desde GlassSettingsSidebar.
+    val activeSection = mutableStateOf<String?>(initialSection)
+    val albumArtShapePref = mutableStateOf(settingsRepo.getAlbumArtShape())
+    // --- Editor de diseños de carátula (Forma de la carátula > "+ Crear diseño") ---
+    val coverDesigns = mutableStateOf(settingsRepo.getCoverDesigns())
+    val activeCoverDesignId = mutableStateOf(settingsRepo.getActiveCoverDesignId())
+    // Selección provisional del diálogo de forma (se aplica con "Guardar"). Viven aquí,
+    // y no dentro del diálogo, para que el editor pueda dejar marcado el diseño recién guardado.
+    val shapeDialogShape = mutableStateOf(albumArtShapePref.value)
+    val shapeDialogDesignId = mutableStateOf<String?>(null)
+    val editingCoverDesign = mutableStateOf<com.music.musicflame.data.CoverDesign?>(null)
+    val coverDesignToDelete = mutableStateOf<com.music.musicflame.data.CoverDesign?>(null)
+    val iconPickerExpanded = mutableStateOf(false)
+    val selectedAppIcon = mutableStateOf(settingsRepo.getSelectedAppIcon())
+    val appIconOptions = run {
+        listOf(
+            Triple("default", "MusicFlame", R.mipmap.ic_launcher_musicflameupgrade),
+            Triple("classic", composeResources.getString(R.string.settings_original_version_anterior), R.mipmap.ic_launcher),
+            Triple("cookies", "Cookies N Cream", R.mipmap.ic_launcher_cookies),
+            Triple("remix", "RemixFlame", R.mipmap.ic_launcher_remixflame),
+            Triple("musicpika", "MusicPika", R.mipmap.ic_launcher_musicpika),
+            Triple("musicbear", "BearFlame", R.mipmap.ic_launcher_musicbear),
+            Triple("stoneflame", "StoneFlame", R.mipmap.ic_launcher_stoneflame)
+        )
+    }
+
+    // Estado de la sección "Pagos (opcional)" — se declara aquí (contexto @Composable
+    // de la función) en vez de dentro del bloque `if` de la LazyColumn, porque el
+    // lambda de contenido de LazyColumn es un LazyListScope normal, no @Composable,
+    // así que remember{} no puede invocarse ahí directamente salvo dentro de item{}.
+    //
+    // CAMBIO DE ARQUITECTURA (venta por ítem separado, ya NO todo-o-nada): ahora
+    // el usuario puede terminar con VARIAS license keys guardadas (una por cada
+    // producto que compró en Ko-fi), por eso el estado es una lista
+    // (savedLicenses) en vez de una sola key/status/productName como antes.
+    val licenseRepo = LicenseRepository(context)
+    val restoreEmailState = mutableStateOf("")
+    val purchasedState = mutableStateOf(licenseRepo.recognizedProducts())
+    val isRestoringState = mutableStateOf(false)
+    val errorMessageState = mutableStateOf<String?>(null)
+    val playInBackground = mutableStateOf(settingsRepo.getPlayInBackground())
+    val pauseOnDisconnect = mutableStateOf(settingsRepo.getPauseOnDisconnect())
+    val volumeNormalizationEnabled = mutableStateOf(settingsRepo.getVolumeNormalizationEnabled())
+    val eqPresetSelected = mutableStateOf(settingsRepo.getEqPresetSelected())
+    // Igual que en el wizard de bienvenida: "Negro" y "Blanco" se fusionaron en una sola
+    // opción "Adaptativo", porque MusicFlameTheme siempre auto-corrige el texto contra la
+    // luminancia real del fondo (nunca deja el texto invisible). Si lo guardado es un
+    // preset legado ("Negro"/"Blanco" de instalaciones previas), se muestra como
+    // "Adaptativo"; "Personalizado" y "Arcoíris" se respetan tal cual.
+    val appTextColorPref = run {
+        mutableStateOf(
+            settingsRepo.getAppTextColor().let { stored ->
+                if (stored == "Personalizado" || stored == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW) stored
+                else "Adaptativo"
+            }
+        )
+    }
+    val customTextColorHex = mutableStateOf(settingsRepo.getCustomTextColorHex())
+
+    val backgroundImageUri = mutableStateOf(settingsRepo.getBackgroundImageUri())
+    val playerGifUri = mutableStateOf(settingsRepo.getPlayerGifUri())
+
+    val backgroundBrightness = mutableStateOf(settingsRepo.getBackgroundBrightness())
+    val widgetBackgroundOpacity = mutableStateOf(settingsRepo.getWidgetBackgroundOpacity())
+
+    val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val isIgnoringBatteryState = mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
+    // --- Guardar etiquetas/carátula reales en el archivo (RealTagWriter) ---
+    val realTagWritingEnabledState = mutableStateOf(settingsRepo.isRealTagWritingEnabled())
+    val avatarRefreshKeyState = mutableIntStateOf(0)
+
+
+    val slidersValues = List(5) { index -> mutableStateOf(settingsRepo.getEqBand(index)) }
+    val bassBoost = mutableStateOf(settingsRepo.getBassBoost())
+    val virtualizer = mutableStateOf(settingsRepo.getVirtualizer())
+    val eqVolume = mutableStateOf(settingsRepo.getEqVolume())
+}
+
+private fun showLockedFeatureToast(context: Context, composeResources: android.content.res.Resources, catalogId: String) {
+    val url = LicenseRepository.checkoutUrlFor(catalogId)
+    if (url == null) {
+        Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
+        return
+    }
+    val product = LicenseRepository.productFor(catalogId)
+    Toast.makeText(
+        context,
+        composeResources.getString(
+            R.string.kofi_opening_pack,
+            product?.displayName(context) ?: "",
+            product?.let { LicenseRepository.productPriceMxn(it) } ?: 0
+        ),
+        Toast.LENGTH_SHORT
+    ).show()
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+        Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -267,223 +427,152 @@ fun SettingsScreen(
     val vm = viewModel { SettingsViewModel() }
     val context = LocalContext.current
     val settingsRepo = remember { SettingsRepository(context) }
-    val sharedPrefs = remember { com.music.musicflame.data.SettingsStore.get(context) }
+    val p = remember { SettingsPrefs(context, settingsRepo, composeResources, initialSection) }
+    val activeSection = p.activeSection
+    val licenseRepo = p.licenseRepo
 
-    val showDurationFilterDialog = vm.showDurationFilterDialog
-    val showAudioFormatsDialog = vm.showAudioFormatsDialog
-    val showSleepTimerDialog = vm.showSleepTimerDialog
-    val showThemeDialog = vm.showThemeDialog
-    val showEqualizerDialog = vm.showEqualizerDialog
-    val showProEqualizerDialog = vm.showProEqualizerDialog
-    // --- NUEVO: "Búsqueda de anomalías" (Ajustes > Canciones) ---
-    val showAnomalyScanDialog = vm.showAnomalyScanDialog
-    val showEqualizerStyleDialog = vm.showEqualizerStyleDialog
-    val showFontDialog = vm.showFontDialog
-    val showFontSizeDialog = vm.showFontSizeDialog
-    val showLanguageDialog = vm.showLanguageDialog
-    val appLanguagePref = remember { mutableStateOf(com.music.musicflame.data.LanguageManager.current(context)) }
-    val showTextColorDialog = vm.showTextColorDialog
-    val showEqualizerColorDialog = vm.showEqualizerColorDialog
-    val showMomentsColorDialog = vm.showMomentsColorDialog
-    // --- Fondo propio del reproductor expandido (independiente del fondo global) ---
-    val showFullPlayerBgDialog = vm.showFullPlayerBgDialog
-    // --- Fondo general de la app (imagen / GIF + brillo) en un solo diálogo ---
-    val showAppBgDialog = vm.showAppBgDialog
-    val fullPlayerBgModePref = remember { mutableStateOf(settingsRepo.getFullPlayerBgMode()) }
-    val fullPlayerBgIsGifPref = remember { mutableStateOf(settingsRepo.isFullPlayerBgGif()) }
-    val showTogetherColorDialog = vm.showTogetherColorDialog
-    val showTogetherTextColorDialog = vm.showTogetherTextColorDialog
-    val showLyricsColorDialog = vm.showLyricsColorDialog
-    val showNowPlayingColorDialog = vm.showNowPlayingColorDialog
+    SettingsScreenEffects(vm, p)
+    val paymentsScope = rememberCoroutineScope()
+    val hasAnyBackground = p.backgroundImageUri.value != null || p.playerGifUri.value != null
+    val settingsStyle = rememberSettingsStyle(hasAnyBackground)
+    val highEmphasis = settingsStyle.highEmphasis
 
-    val durationMin = remember { mutableStateOf(settingsRepo.getDurationFilterMin().toString()) }
-    val durationMax = remember { mutableStateOf(settingsRepo.getDurationFilterMax().let { if (it == Int.MAX_VALUE) "" else it.toString() }) }
-    val filterMode = remember { mutableStateOf(settingsRepo.getDurationFilterMode()) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
+    val pullState = rememberPullToRefreshState()
+    val (onExport, onImport) = rememberConfigBackupActions(vm, refreshScope)
 
-    val appTheme = remember { mutableStateOf(settingsRepo.getAppTheme()) }
-    val amoledMode = remember { mutableStateOf(settingsRepo.isAmoledModeEnabled()) }
-    val useRoundCorners = remember { mutableStateOf(settingsRepo.getUseRoundCorners()) }
-    val albumGridColumns = remember { mutableStateOf(settingsRepo.getAlbumGridColumns()) }
-    val equalizerBarCount = remember { mutableStateOf(settingsRepo.getEqualizerBarCount()) }
-    // Estilo visual del ecualizador gráfico (catálogo de personalizaciones
-    // estéticas, punto 4): barras clásicas, doble espejado, ondas de agua,
-    // círculo pulsante, partículas, barras finas o VU meter retro.
-    val equalizerStyle = remember { mutableStateOf(settingsRepo.getEqualizerStyle()) }
-    // Tipo de letra global (catálogo, ideas de fuentes): aplica a TODA la
-    // app (ver MusicFlameTheme). Roboto y otras 5 son gratis, 5 son de pago.
-    val appFontPref = remember { mutableStateOf(com.music.musicflame.ui.theme.AppFont.fromId(settingsRepo.getAppFont())) }
-    val appFontSizePref = remember { mutableStateOf(settingsRepo.getAppFontSizeSp()) }
-    // Color propio del ecualizador gráfico (catálogo, punto 1): "Adaptativo"
-    // (default, blanco/negro según fondo, sin cambios de comportamiento) o
-    // "Personalizado" (equalizerCustomColorHexPref). Mismo patrón que
-    // appTextColorPref/customTextColorHex de más abajo.
-    val equalizerColorModePref = remember { mutableStateOf(settingsRepo.getEqualizerColorMode()) }
-    val equalizerCustomColorHexPref = remember { mutableStateOf(settingsRepo.getEqualizerCustomColorHex()) }
-    // Color de las franjas de Momentos (barra de progreso del reproductor completo).
-    val momentsColorModePref = remember { mutableStateOf(settingsRepo.getMomentsColorMode()) }
-    val momentsCustomColorHexPref = remember { mutableStateOf(settingsRepo.getMomentsCustomColorHex()) }
-    // Color de acento de la pantalla "En compañía".
-    val togetherColorModePref = remember { mutableStateOf(settingsRepo.getTogetherColorMode()) }
-    val togetherCustomColorHexPref = remember { mutableStateOf(settingsRepo.getTogetherCustomColorHex()) }
-    // Color de TEXTO de "En compañía" (encabezado, botones, chat).
-    val togetherTextColorModePref = remember { mutableStateOf(settingsRepo.getTogetherTextColorMode()) }
-    val togetherTextCustomColorHexPref = remember { mutableStateOf(settingsRepo.getTogetherTextCustomColorHex()) }
-    // Color propio del texto de la letra sincronizada (catálogo, punto 2):
-    // "Blanco", "Negro" o "Personalizado" (lyricsCustomColorHexPref). Mismo
-    // patrón que equalizerColorModePref/equalizerCustomColorHexPref de arriba;
-    // se resuelve con resolveLyricsTextColor() en LyricsView/FullScreenPlayer.
-    val lyricsColorModePref = remember { mutableStateOf(settingsRepo.getLyricsTextColorMode()) }
-    val lyricsCustomColorHexPref = remember { mutableStateOf(settingsRepo.getLyricsCustomColorHex()) }
-    // Color único del "Now Playing" indicator (catálogo, punto 3): "Adaptativo"
-    // (default, blanco/negro según el fondo, sin cambios de comportamiento) o
-    // "Personalizado" (nowPlayingCustomColorHexPref). Mismo patrón que
-    // equalizerColorModePref/equalizerCustomColorHexPref de arriba; se resuelve
-    // globalmente en MusicFlameTheme vía LocalNowPlayingIndicatorColor.
-    val nowPlayingColorModePref = remember { mutableStateOf(settingsRepo.getNowPlayingColorMode()) }
-    val nowPlayingCustomColorHexPref = remember { mutableStateOf(settingsRepo.getNowPlayingCustomColorHex()) }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                // Degradado en el borde superior: evita la línea oscura bajo la barra superior.
+                if (hasAnyBackground) androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.background.copy(alpha = 0f),
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.80f)
+                    ),
+                    startY = 0f,
+                    endY = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() }
+                ) else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background)
+            )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides highEmphasis) {
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    isRefreshing = true
+                    p.avatarRefreshKeyState.intValue++ // fuerza a Coil a re-descargar el ícono en vez de usar el cache
+                    onRefreshUserProfile() // aquí el caller puede re-sincronizar nombre/foto reales
+                    refreshScope.launch {
+                        delay(800)
+                        isRefreshing = false
+                    }
+                },
+                state = pullState,
+                modifier = Modifier.fillMaxSize(),
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullState,
+                        isRefreshing = isRefreshing,
+                        color = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                }
+            ) {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    if (activeSection.value == null) {
+                        settingsMainMenu(settingsStyle, activeSection, licenseRepo.isRealOwnerAccount(), vm)
+                    }
 
-    // --- NAVEGACIÓN POR SUB-PÁGINAS: null = muestra las cards de categorías, si no, muestra solo esa sección ---
-    // initialSection permite abrir una sección directamente desde GlassSettingsSidebar.
-    val activeSection = remember { mutableStateOf<String?>(initialSection) }
+                    // --- ENCABEZADO DE REGRESO cuando hay una sub-página activa ---
+                    if (activeSection.value != null) {
+                        item {
+                            SettingsScreenSeccion4(activeSection, p.backgroundImageUri, p.playerGifUri)
+                        }
+                    }
+
+                    // COPIA DE SEGURIDAD (exportar/importar configuración)
+                    if (activeSection.value == "Copia de seguridad") {
+                        settingsCopySecuritySection(style = settingsStyle, onExport = onExport, onImport = onImport)
+                    }
+
+                    // CUENTA
+                    if (activeSection.value == "Cuenta") {
+                        settingsAccountSection(
+                            style = settingsStyle,
+                            isUserSignedIn = isUserSignedIn,
+                            userName = userName,
+                            userPhotoUrl = userPhotoUrl,
+                            onSignInClick = onSignInClick,
+                            onProfileClick = onProfileClick,
+                            onSignOut = onSignOut,
+                            onDeleteAccount = onDeleteAccount,
+                            isDriveLinked = isDriveLinked,
+                            onLinkDriveClick = onLinkDriveClick,
+                            context = context,
+                            avatarRefreshKeyState = p.avatarRefreshKeyState,
+                            webClientId = com.music.musicflame.data.WEB_CLIENT_ID
+                        )
+                    }
+
+                    settingsAppearanceRoute(
+                        settingsStyle, context, composeResources, settingsRepo, vm, p, p.appIconOptions,
+                        onRoundCornersChanged, onAlbumGridColumnsChanged
+                    )
+                    settingsSongsRoute(settingsStyle, context, settingsRepo, vm, p, playerManager)
+                    if (activeSection.value == "Especificaciones") {
+                        settingsEspecificacionesSection(
+                            style = settingsStyle,
+                            onCheckForUpdates = onCheckForUpdates,
+                            context = context,
+                            onOpenWrapped = onOpenWrapped,
+                            onRestartOnboarding = onRestartOnboarding
+                        )
+                    }
+
+                    settingsOtherSections(settingsStyle, context, settingsRepo, p, paymentsScope, paymentsSectionLocked = false)
+                }
+            }
+        }
+
+        SettingsGeneralDialogs(
+            settingsRepo, vm, p, settingsStyle, refreshScope, playerManager,
+            onAlbumArtShapeChanged, onCoverDesignChanged
+        )
+        SettingsColorAndBackgroundDialogs(settingsRepo, vm, p, settingsStyle, refreshScope, onBackgroundImageChanged)
+        SettingsToolDialogs(settingsRepo, vm, p, playerManager)
+    }
+}
+
+/** Efectos de la pantalla: registro de sección, botón volver y refrescos. */
+@Composable
+private fun SettingsScreenEffects(vm: SettingsViewModel, p: SettingsPrefs) {
+    val context = LocalContext.current
+    val activeSection = p.activeSection
+    val licenseRepo = p.licenseRepo
+
     // Para Ajustes > Logs: en qué sección de Ajustes se está (ver ScreenTracker).
     LaunchedEffect(activeSection.value) { com.music.musicflame.data.ScreenTracker.setSection(activeSection.value) }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.music.musicflame.data.ScreenTracker.setSection(null) } }
-
-    // Si estás dentro de una sub-sección (Cuenta, Apariencia, etc.), el botón de
-    // volver (gesto o botón físico) te regresa a la pantalla principal de
-    // Configuración en vez de salir de la pantalla/app.
+    DisposableEffect(Unit) { onDispose { com.music.musicflame.data.ScreenTracker.setSection(null) } }
+    // En una sub-sección, "volver" regresa al menú de Ajustes en vez de salir.
     BackHandler(enabled = activeSection.value != null) {
         activeSection.value = null
     }
-    val albumArtShapePref = remember { mutableStateOf(settingsRepo.getAlbumArtShape()) }
-    val showAlbumArtShapeDialog = vm.showAlbumArtShapeDialog
-    // --- Editor de diseños de carátula (Forma de la carátula > "+ Crear diseño") ---
-    val coverDesigns = remember { mutableStateOf(settingsRepo.getCoverDesigns()) }
-    val activeCoverDesignId = remember { mutableStateOf(settingsRepo.getActiveCoverDesignId()) }
-    // Selección provisional del diálogo de forma (se aplica con "Guardar"). Viven aquí,
-    // y no dentro del diálogo, para que el editor pueda dejar marcado el diseño recién guardado.
-    val shapeDialogShape = remember { mutableStateOf(albumArtShapePref.value) }
-    val shapeDialogDesignId = remember { mutableStateOf<String?>(null) }
-    val showCoverEditor = vm.showCoverEditor
-    val editingCoverDesign = remember { mutableStateOf<com.music.musicflame.data.CoverDesign?>(null) }
-    val coverDesignToDelete = remember { mutableStateOf<com.music.musicflame.data.CoverDesign?>(null) }
-    val iconPickerExpanded = remember { mutableStateOf(false) }
-    val selectedAppIcon = remember { mutableStateOf(settingsRepo.getSelectedAppIcon()) }
-    val appIconOptions = remember {
-        listOf(
-            Triple("default", "MusicFlame", R.mipmap.ic_launcher_musicflameupgrade),
-            Triple("classic", composeResources.getString(R.string.settings_original_version_anterior), R.mipmap.ic_launcher),
-            Triple("cookies", "Cookies N Cream", R.mipmap.ic_launcher_cookies),
-            Triple("remix", "RemixFlame", R.mipmap.ic_launcher_remixflame),
-            Triple("musicpika", "MusicPika", R.mipmap.ic_launcher_musicpika),
-            Triple("musicbear", "BearFlame", R.mipmap.ic_launcher_musicbear),
-            Triple("stoneflame", "StoneFlame", R.mipmap.ic_launcher_stoneflame)
-        )
-    }
 
-    // Estado de la sección "Pagos (opcional)" — se declara aquí (contexto @Composable
-    // de la función) en vez de dentro del bloque `if` de la LazyColumn, porque el
-    // lambda de contenido de LazyColumn es un LazyListScope normal, no @Composable,
-    // así que remember{} no puede invocarse ahí directamente salvo dentro de item{}.
-    //
-    // CAMBIO DE ARQUITECTURA (venta por ítem separado, ya NO todo-o-nada): ahora
-    // el usuario puede terminar con VARIAS license keys guardadas (una por cada
-    // producto que compró en Ko-fi), por eso el estado es una lista
-    // (savedLicenses) en vez de una sola key/status/productName como antes.
-    val licenseRepo = remember { LicenseRepository(context) }
-    val restoreEmailState = remember { mutableStateOf("") }
-    val purchasedState = remember { mutableStateOf(licenseRepo.recognizedProducts()) }
-    val isRestoringState = remember { mutableStateOf(false) }
-    val errorMessageState = remember { mutableStateOf<String?>(null) }
-    var errorMessage by errorMessageState
-    val paymentsScope = rememberCoroutineScope()
-    // Bandera temporal: la sección está lista en UI pero aún bloqueada
-    // para interacción (checkout/backend todavía no confirmados).
-    // Cambiar a false cuando se habilite el flujo real.
-    val paymentsSectionLocked = false
-
-    // Gatilla real de las personalizaciones de pago del catálogo (estilos de
-    // ecualizador, colores, widget vinilo, EQ Pro): true ítem por ítem, según
-    // qué compró el usuario (o si es el dueño, ver LicenseRepository.isOwnerAccount).
-    // Independiente de paymentsSectionLocked de arriba, que solo bloquea la UI de
-    // "restaurar compras" mientras no exista la tienda real.
-    // Reactivo (ver ProStatusHolder): se actualiza solo apenas se valida una
-    // key o se inicia sesión con la cuenta dueña, sin esperar a reabrir esta
-    // pantalla ni la app.
-    val unlockedIds = com.music.musicflame.data.ProStatusHolder.unlockedIds
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         com.music.musicflame.data.ProStatusHolder.refresh(context)
     }
-    // Al tocar algo bloqueado: abre en Ko-fi el producto (pack) que vende ese ítem del catálogo.
-    // Si ese producto todavía no tiene link, solo avisa que es de pago.
-    fun showLockedFeatureToast(catalogId: String) {
-        val url = LicenseRepository.checkoutUrlFor(catalogId)
-        if (url == null) {
-            Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val product = LicenseRepository.productFor(catalogId)
-        Toast.makeText(
-            context,
-            composeResources.getString(
-                R.string.kofi_opening_pack,
-                product?.displayName(context) ?: "",
-                product?.let { LicenseRepository.productPriceMxn(it) } ?: 0
-            ),
-            Toast.LENGTH_SHORT
-        ).show()
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            Toast.makeText(context, composeResources.getString(R.string.settings_locked_toast), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    // --- Almacenamiento de Supabase ("En compañía"): SOLO cuenta dueña ---
-    val supaUsage = vm.supaUsage
-    val supaLoading = vm.supaLoading
-    val supaError = vm.supaError
-    val refreshSupaUsage: () -> Unit = { vm.refreshSupaUsage() }
     LaunchedEffect(Unit) {
-        if (licenseRepo.isRealOwnerAccount()) refreshSupaUsage()
+        if (licenseRepo.isRealOwnerAccount()) vm.refreshSupaUsage()
     }
 
-    val playInBackground = remember { mutableStateOf(settingsRepo.getPlayInBackground()) }
-    val pauseOnDisconnect = remember { mutableStateOf(settingsRepo.getPauseOnDisconnect()) }
-    val volumeNormalizationEnabled = remember { mutableStateOf(settingsRepo.getVolumeNormalizationEnabled()) }
-    val eqPresetSelected = remember { mutableStateOf(settingsRepo.getEqPresetSelected()) }
-    // Igual que en el wizard de bienvenida: "Negro" y "Blanco" se fusionaron en una sola
-    // opción "Adaptativo", porque MusicFlameTheme siempre auto-corrige el texto contra la
-    // luminancia real del fondo (nunca deja el texto invisible). Si lo guardado es un
-    // preset legado ("Negro"/"Blanco" de instalaciones previas), se muestra como
-    // "Adaptativo"; "Personalizado" y "Arcoíris" se respetan tal cual.
-    val appTextColorPref = remember {
-        mutableStateOf(
-            settingsRepo.getAppTextColor().let { stored ->
-                if (stored == "Personalizado" || stored == com.music.musicflame.ui.theme.COLOR_MODE_RAINBOW) stored
-                else "Adaptativo"
-            }
-        )
-    }
-    val customTextColorHex = remember { mutableStateOf(settingsRepo.getCustomTextColorHex()) }
-
-    val backgroundImageUri = remember { mutableStateOf(settingsRepo.getBackgroundImageUri()) }
-    val playerGifUri = remember { mutableStateOf(settingsRepo.getPlayerGifUri()) }
-
-    val backgroundBrightness = remember { mutableStateOf(settingsRepo.getBackgroundBrightness()) }
-    val widgetBackgroundOpacity = remember { mutableStateOf(settingsRepo.getWidgetBackgroundOpacity()) }
-
-    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
-    val isIgnoringBatteryState = remember { mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) }
-    var isIgnoringBattery by isIgnoringBatteryState
-    // --- Guardar etiquetas/carátula reales en el archivo (RealTagWriter) ---
-    val realTagWritingEnabledState = remember { mutableStateOf(settingsRepo.isRealTagWritingEnabled()) }
-    var realTagWritingEnabled by realTagWritingEnabledState
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+                p.isIgnoringBatteryState.value = p.powerManager.isIgnoringBatteryOptimizations(context.packageName)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -491,15 +580,10 @@ fun SettingsScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
+}
 
-    val isBgPresent = backgroundImageUri.value != null
-    val isGifPresent = playerGifUri.value != null
-    val hasAnyBackground = isBgPresent || isGifPresent
-
-    val slidersValues = remember { List(5) { index -> mutableStateOf(settingsRepo.getEqBand(index)) } }
-    val bassBoost = remember { mutableStateOf(settingsRepo.getBassBoost()) }
-    val virtualizer = remember { mutableStateOf(settingsRepo.getVirtualizer()) }
-    val eqVolume = remember { mutableStateOf(settingsRepo.getEqVolume()) }
+@Composable
+private fun rememberSettingsStyle(hasAnyBackground: Boolean): SettingsStyle {
     val highEmphasis = LocalAppTextColor.current
     val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
     val trailingColor = MaterialTheme.colorScheme.primary
@@ -513,14 +597,17 @@ fun SettingsScreen(
 
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (hasAnyBackground) 0.5f else 1f)
     val groupColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (hasAnyBackground) 0.92f else 1f)
-    val settingsStyle = SettingsStyle(highEmphasis, mediumEmphasis, trailingColor, listItemColors, dividerColor, groupColor, hasAnyBackground)
+    return SettingsStyle(highEmphasis, mediumEmphasis, trailingColor, listItemColors, dividerColor, groupColor, hasAnyBackground)
+}
 
-    var isRefreshing by remember { mutableStateOf(false) }
-    val avatarRefreshKeyState = remember { mutableIntStateOf(0) }
-    var avatarRefreshKey by avatarRefreshKeyState
-    val refreshScope = rememberCoroutineScope()
-    val pullState = rememberPullToRefreshState()
-
+/** Devuelve las acciones de exportar e importar la configuración. */
+@Composable
+private fun rememberConfigBackupActions(
+    vm: SettingsViewModel,
+    refreshScope: kotlinx.coroutines.CoroutineScope,
+): Pair<() -> Unit, () -> Unit> {
+    val context = LocalContext.current
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
     // --- EXPORTAR / IMPORTAR CONFIGURACIÓN (copia de seguridad entre dispositivos) ---
     val exportConfigLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let {
@@ -550,529 +637,658 @@ fun SettingsScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                // Degradado en el borde superior: evita la línea oscura bajo la barra superior.
-                if (hasAnyBackground) androidx.compose.ui.graphics.Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.background.copy(alpha = 0f),
-                        MaterialTheme.colorScheme.background.copy(alpha = 0.80f)
-                    ),
-                    startY = 0f,
-                    endY = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() }
-                ) else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.background)
+    val onExport: () -> Unit = { exportConfigLauncher.launch("musicflame_config.json") }
+    val onImport: () -> Unit = { importConfigLauncher.launch("application/json") }
+    return onExport to onImport
+}
+
+private fun LazyListScope.settingsMainMenu(
+    settingsStyle: SettingsStyle,
+    activeSection: androidx.compose.runtime.MutableState<String?>,
+    showProjectTools: Boolean,
+    vm: SettingsViewModel,
+) {
+    item {
+        // Categorías agrupadas; cada una con su color distintivo (Material You).
+        val categoryGroups = listOf(
+            stringResource(R.string.settings_group_personalization) to listOf(
+                "Apariencia" to stringResource(R.string.settings_fondo_colores_caratula_icono),
+                "Lyrics" to stringResource(R.string.settings_velocidad_animacion_y_color_de_la),
+                "Hogar de Shimuro" to stringResource(R.string.settings_tu_mascota_interactiva)
+            ),
+            stringResource(R.string.settings_group_playback) to listOf(
+                "Canciones" to stringResource(R.string.settings_manejo_de_canciones_y_reproduccion),
+                "IA" to stringResource(R.string.settings_ai_section_sub),
+            ),
+            stringResource(R.string.settings_group_account_data) to listOf(
+                "Cuenta" to stringResource(R.string.settings_cuenta_de_google_y_sesion),
+                "Copia de seguridad" to stringResource(R.string.settings_exportar_importar_tu_configuracion)
+            ),
+            stringResource(R.string.settings_group_support) to listOf(
+                "Pagos (opcional)" to stringResource(R.string.settings_licencia_de_apoyo_y_donacion_opcio)
+            ),
+            stringResource(R.string.settings_group_about) to listOf(
+                "Especificaciones" to stringResource(R.string.settings_version_comunidad),
+                "Aviso de Uso" to stringResource(R.string.settings_redistribucion_promocion_y_termino),
+                "Licencias de terceros" to stringResource(R.string.settings_third_party_licenses_sub),
+                "Logs" to stringResource(R.string.settings_logs_sub)
             )
-    ) {
-        CompositionLocalProvider(LocalContentColor provides highEmphasis) {
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = {
-                    isRefreshing = true
-                    avatarRefreshKey++ // fuerza a Coil a re-descargar el ícono en vez de usar el cache
-                    onRefreshUserProfile() // aquí el caller puede re-sincronizar nombre/foto reales
-                    refreshScope.launch {
-                        delay(800)
-                        isRefreshing = false
-                    }
-                },
-                state = pullState,
-                modifier = Modifier.fillMaxSize(),
-                indicator = {
-                    PullToRefreshDefaults.Indicator(
-                        state = pullState,
-                        isRefreshing = isRefreshing,
-                        color = MaterialTheme.colorScheme.primary,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.align(Alignment.TopCenter)
+        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            categoryGroups.forEach { (groupTitle, entries) ->
+                SettingsSectionHeader(settingsStyle, groupTitle)
+                entries.forEach { (catKey, subtitle) ->
+                    SettingsCategoryCard(
+                        style = settingsStyle,
+                        title = settingsSectionTitle(catKey),
+                        subtitle = subtitle,
+                        icon = settingsSectionIcon(catKey),
+                        accent = settingsAccentFor(catKey),
+                        onClick = { activeSection.value = catKey }
                     )
-                }
-            ) {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-
-                    // --- LISTA DE CATEGORÍAS cuando no hay sub-página activa ---
-                    // (Ecualizador, IA y Actualizaciones ya no navegan: se muestran fijas más abajo)
-                    if (activeSection.value == null) {
-                        item {
-                            // Categorías agrupadas; cada una con su color distintivo (Material You).
-                            val categoryGroups = listOf(
-                                stringResource(R.string.settings_group_personalization) to listOf(
-                                    "Apariencia" to stringResource(R.string.settings_fondo_colores_caratula_icono),
-                                    "Lyrics" to stringResource(R.string.settings_velocidad_animacion_y_color_de_la),
-                                    "Hogar de Shimuro" to stringResource(R.string.settings_tu_mascota_interactiva)
-                                ),
-                                stringResource(R.string.settings_group_playback) to listOf(
-                                    "Canciones" to stringResource(R.string.settings_manejo_de_canciones_y_reproduccion),
-                                    "IA" to stringResource(R.string.settings_ai_section_sub),
-                                ),
-                                stringResource(R.string.settings_group_account_data) to listOf(
-                                    "Cuenta" to stringResource(R.string.settings_cuenta_de_google_y_sesion),
-                                    "Copia de seguridad" to stringResource(R.string.settings_exportar_importar_tu_configuracion)
-                                ),
-                                stringResource(R.string.settings_group_support) to listOf(
-                                    "Pagos (opcional)" to stringResource(R.string.settings_licencia_de_apoyo_y_donacion_opcio)
-                                ),
-                                stringResource(R.string.settings_group_about) to listOf(
-                                    "Especificaciones" to stringResource(R.string.settings_version_comunidad),
-                                    "Aviso de Uso" to stringResource(R.string.settings_redistribucion_promocion_y_termino),
-                                    "Licencias de terceros" to stringResource(R.string.settings_third_party_licenses_sub),
-                                    "Logs" to stringResource(R.string.settings_logs_sub)
-                                )
-                            )
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                categoryGroups.forEach { (groupTitle, entries) ->
-                                    SettingsSectionHeader(settingsStyle, groupTitle)
-                                    entries.forEach { (catKey, subtitle) ->
-                                        SettingsCategoryCard(
-                                            style = settingsStyle,
-                                            title = settingsSectionTitle(catKey),
-                                            subtitle = subtitle,
-                                            icon = settingsSectionIcon(catKey),
-                                            accent = settingsAccentFor(catKey),
-                                            onClick = { activeSection.value = catKey }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Herramienta del proyecto (solo dueño): almacenamiento de Supabase, al final de la lista.
-                        if (licenseRepo.isRealOwnerAccount()) {
-                            item { SettingsSectionHeader(settingsStyle, stringResource(R.string.settings_group_project)) }
-                            item {
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                                ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
-                                        val usage = supaUsage
-                                        val pct = ((usage?.fraction ?: 0f) * 100).toInt()
-                                        SettingsScreenSeccion2(supaUsage)
-                                        Spacer(Modifier.height(10.dp))
-                                        androidx.compose.material3.LinearProgressIndicator(
-                                            progress = { usage?.fraction ?: 0f },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(6.dp)
-                                                .clip(RoundedCornerShape(3.dp)),
-                                            // Rojo cuando ya se usó el 80% o más.
-                                            color = if (pct >= 80) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                if (usage == null) stringResource(R.string.settings_calculando) else stringResource(R.string.settings_1_s_de_1_gb, SupabaseSalas.formatSize(usage.usedBytes)),
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.Black,
-                                                color = highEmphasis
-                                            )
-                                            TextButton(onClick = refreshSupaUsage, enabled = !supaLoading) {
-                                                Text(if (supaLoading) "..." else stringResource(R.string.settings_actualizar))
-                                            }
-                                        }
-                                        SettingsScreenSeccion3(supaUsage)
-                                        Text(
-                                            stringResource(R.string.settings_solo_cuenta_lo_que_hay_en_el_bucke),
-                                            fontSize = 11.sp,
-                                            color = mediumEmphasis
-                                        )
-                                        supaError?.let {
-                                            Spacer(Modifier.height(6.dp))
-                                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // --- ENCABEZADO DE REGRESO cuando hay una sub-página activa ---
-                    if (activeSection.value != null) {
-                        item {
-                            SettingsScreenSeccion4(activeSection, backgroundImageUri, playerGifUri)
-                        }
-                    }
-
-
-                    // COPIA DE SEGURIDAD (exportar/importar configuración)
-                    if (activeSection.value == "Copia de seguridad") {
-                        settingsCopySecuritySection(
-                            style = settingsStyle,
-                            onExport = { exportConfigLauncher.launch("musicflame_config.json") },
-                            onImport = { importConfigLauncher.launch("application/json") }
-                        )
-                    }
-
-                    // CUENTA
-                    if (activeSection.value == "Cuenta") {
-                        settingsAccountSection(
-                            style = settingsStyle,
-                            isUserSignedIn = isUserSignedIn,
-                            userName = userName,
-                            userPhotoUrl = userPhotoUrl,
-                            onSignInClick = onSignInClick,
-                            onProfileClick = onProfileClick,
-                            onSignOut = onSignOut,
-                            onDeleteAccount = onDeleteAccount,
-                            isDriveLinked = isDriveLinked,
-                            onLinkDriveClick = onLinkDriveClick,
-                            context = context,
-                            avatarRefreshKeyState = avatarRefreshKeyState,
-                            webClientId = com.music.musicflame.data.WEB_CLIENT_ID
-                        )
-                    }
-                    if (activeSection.value == "Apariencia") {
-                        settingsAppearanceSection(
-                            style = settingsStyle,
-                            onRoundCornersChanged = onRoundCornersChanged,
-                            onAlbumGridColumnsChanged = onAlbumGridColumnsChanged,
-                            context = context,
-                            settingsRepo = settingsRepo,
-                            showThemeDialog = showThemeDialog,
-                            showEqualizerStyleDialog = showEqualizerStyleDialog,
-                            showFontDialog = showFontDialog,
-                            showFontSizeDialog = showFontSizeDialog,
-                            showLanguageDialog = showLanguageDialog,
-                            appLanguagePref = appLanguagePref,
-                            showTextColorDialog = showTextColorDialog,
-                            showEqualizerColorDialog = showEqualizerColorDialog,
-                            showMomentsColorDialog = showMomentsColorDialog,
-                            showFullPlayerBgDialog = showFullPlayerBgDialog,
-                            showAppBgDialog = showAppBgDialog,
-                            fullPlayerBgModePref = fullPlayerBgModePref,
-                            fullPlayerBgIsGifPref = fullPlayerBgIsGifPref,
-                            showTogetherColorDialog = showTogetherColorDialog,
-                            showTogetherTextColorDialog = showTogetherTextColorDialog,
-                            showNowPlayingColorDialog = showNowPlayingColorDialog,
-                            showLyricsColorDialog = showLyricsColorDialog,
-                            lyricsColorModePref = lyricsColorModePref,
-                            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
-                            unlockedIds = unlockedIds,
-                            showLockedFeatureToast = { id -> showLockedFeatureToast(id) },
-                            appTheme = appTheme,
-                            amoledMode = amoledMode,
-                            useRoundCorners = useRoundCorners,
-                            albumGridColumns = albumGridColumns,
-                            equalizerBarCount = equalizerBarCount,
-                            equalizerStyle = equalizerStyle,
-                            appFontPref = appFontPref,
-                            appFontSizePref = appFontSizePref,
-                            equalizerColorModePref = equalizerColorModePref,
-                            equalizerCustomColorHexPref = equalizerCustomColorHexPref,
-                            momentsColorModePref = momentsColorModePref,
-                            momentsCustomColorHexPref = momentsCustomColorHexPref,
-                            togetherColorModePref = togetherColorModePref,
-                            togetherCustomColorHexPref = togetherCustomColorHexPref,
-                            togetherTextColorModePref = togetherTextColorModePref,
-                            togetherTextCustomColorHexPref = togetherTextCustomColorHexPref,
-                            nowPlayingColorModePref = nowPlayingColorModePref,
-                            nowPlayingCustomColorHexPref = nowPlayingCustomColorHexPref,
-                            albumArtShapePref = albumArtShapePref,
-                            showAlbumArtShapeDialog = showAlbumArtShapeDialog,
-                            coverDesigns = coverDesigns,
-                            activeCoverDesignId = activeCoverDesignId,
-                            shapeDialogShape = shapeDialogShape,
-                            shapeDialogDesignId = shapeDialogDesignId,
-                            iconPickerExpanded = iconPickerExpanded,
-                            selectedAppIcon = selectedAppIcon,
-                            appIconOptions = appIconOptions,
-                            appTextColorPref = appTextColorPref,
-                            widgetBackgroundOpacity = widgetBackgroundOpacity,
-                            isBgPresent = isBgPresent,
-                            isGifPresent = isGifPresent
-                        )
-                    }
-                    if (activeSection.value == "Apariencia") {
-                        settingsFloatingPlayerSection(style = settingsStyle, settingsRepo = settingsRepo)
-                    }
-                    if (activeSection.value == "Canciones") {
-                        settingsSongsSection(
-                            style = settingsStyle,
-                            playerManager = playerManager,
-                            context = context,
-                            settingsRepo = settingsRepo,
-                            showDurationFilterDialog = showDurationFilterDialog,
-                            showAudioFormatsDialog = showAudioFormatsDialog,
-                            showSleepTimerDialog = showSleepTimerDialog,
-                            showEqualizerDialog = showEqualizerDialog,
-                            showProEqualizerDialog = showProEqualizerDialog,
-                            showAnomalyScanDialog = showAnomalyScanDialog,
-                            playInBackground = playInBackground,
-                            pauseOnDisconnect = pauseOnDisconnect,
-                            volumeNormalizationEnabled = volumeNormalizationEnabled,
-                            eqPresetSelected = eqPresetSelected,
-                            isIgnoringBatteryState = isIgnoringBatteryState,
-                            realTagWritingEnabledState = realTagWritingEnabledState
-                        )
-                    }
-                    if (activeSection.value == "Especificaciones") {
-                        settingsEspecificacionesSection(
-                            style = settingsStyle,
-                            onCheckForUpdates = onCheckForUpdates,
-                            context = context,
-                            onOpenWrapped = onOpenWrapped,
-                            onRestartOnboarding = onRestartOnboarding
-                        )
-                    }
-
-                    // LYRICS
-                    if (activeSection.value == "Lyrics") {
-                        settingsLyricsSection(
-                            context = context,
-                            settingsRepo = settingsRepo
-                        )
-                    }
-
-                    // PAGOS (OPCIONAL) — Licencia de apoyo vía Ko-fi
-                    // CAMBIO DE ARQUITECTURA (venta por ítem separado, ya NO todo-o-nada):
-                    // cada ítem (o grupo chico de 2, agrupados solo por precio mínimo de
-                    // Ko-fi) es un producto propio con su propia license key. El
-                    // usuario puede comprar solo lo que le interesa, o "TODO" de una vez.
-                    // Puede terminar con VARIAS keys guardadas — ver savedLicenses arriba.
-                    if (activeSection.value == "Pagos (opcional)") {
-                        settingsPaymentsSection(
-                            style = settingsStyle,
-                            context = context,
-                            licenseRepo = licenseRepo,
-                            restoreEmailState = restoreEmailState,
-                            purchasedState = purchasedState,
-                            isRestoringState = isRestoringState,
-                            errorMessageState = errorMessageState,
-                            paymentsScope = paymentsScope,
-                            paymentsSectionLocked = paymentsSectionLocked,
-                            unlockedIds = unlockedIds
-                        )
-                    }
-
-
-                    // AVISO DE USO
-                    if (activeSection.value == "Aviso de Uso") {
-                        settingsAvisoDeUsoSection()
-                    }
-
-                    // LICENCIAS DE TERCEROS
-                    if (activeSection.value == "Licencias de terceros") {
-                        settingsLicenseSection(settingsStyle)
-                    }
-
-                    // LOGS: errores (incluso ocultos), bloqueos y batería
-                    if (activeSection.value == "Logs") {
-                        settingsLogsSection(settingsStyle)
-                    }
-
-                    // IA (chat): API key, nombre, burbujas y fondo
-                    if (activeSection.value == "IA") {
-                        settingsAiSection(settingsStyle)
-                    }
-
-                    // HOGAR DE SHIMURO
-                    if (activeSection.value == "Hogar de Shimuro") {
-                        settingsHomeShimuroSection(settingsStyle)
-                    }
                 }
             }
         }
+    }
 
-        // DIÁLOGOS ADICIONALES ORIGINALES
+    // Herramienta del proyecto (solo dueño): almacenamiento de Supabase, al final de la lista.
+    if (showProjectTools) {
+        item { SettingsSectionHeader(settingsStyle, stringResource(R.string.settings_group_project)) }
+        item { SettingsSupabaseCard(vm) }
+    }
+}
 
-        SettingsScreenSeccion6(settingsRepo, vm, durationMin, durationMax, filterMode, refreshScope)
-        SettingsAudioFormatsDialog(
-            style = settingsStyle,
+@Composable
+private fun SettingsSupabaseCard(vm: SettingsViewModel) {
+    val supaUsage = vm.supaUsage
+    val supaLoading = vm.supaLoading
+    val supaError = vm.supaError
+    val refreshSupaUsage: () -> Unit = { vm.refreshSupaUsage() }
+    val highEmphasis = LocalAppTextColor.current
+    val mediumEmphasis = LocalAppTextColor.current.copy(alpha = 0.7f)
+Card(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 6.dp),
+    shape = RoundedCornerShape(20.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        val usage = supaUsage
+        val pct = ((usage?.fraction ?: 0f) * 100).toInt()
+        SettingsScreenSeccion2(supaUsage)
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { usage?.fraction ?: 0f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            // Rojo cuando ya se usó el 80% o más.
+            color = if (pct >= 80) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (usage == null) stringResource(R.string.settings_calculando) else stringResource(R.string.settings_1_s_de_1_gb, SupabaseSalas.formatSize(usage.usedBytes)),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+                color = highEmphasis
+            )
+            TextButton(onClick = refreshSupaUsage, enabled = !supaLoading) {
+                Text(if (supaLoading) "..." else stringResource(R.string.settings_actualizar))
+            }
+        }
+        SettingsScreenSeccion3(supaUsage)
+        Text(
+            stringResource(R.string.settings_solo_cuenta_lo_que_hay_en_el_bucke),
+            fontSize = 11.sp,
+            color = mediumEmphasis
+        )
+        supaError?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
+    }
+}
+}
+
+private fun LazyListScope.settingsAppearanceRoute(
+    style: SettingsStyle,
+    context: Context,
+    composeResources: android.content.res.Resources,
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    p: SettingsPrefs,
+    appIconOptions: List<Triple<String, String, Int>>,
+    onRoundCornersChanged: (Boolean) -> Unit,
+    onAlbumGridColumnsChanged: (Int) -> Unit,
+) {
+    val appLanguagePref = p.appLanguagePref
+    val fullPlayerBgModePref = p.fullPlayerBgModePref
+    val fullPlayerBgIsGifPref = p.fullPlayerBgIsGifPref
+    val appTheme = p.appTheme
+    val amoledMode = p.amoledMode
+    val useRoundCorners = p.useRoundCorners
+    val albumGridColumns = p.albumGridColumns
+    val equalizerBarCount = p.equalizerBarCount
+    val equalizerStyle = p.equalizerStyle
+    val appFontPref = p.appFontPref
+    val appFontSizePref = p.appFontSizePref
+    val equalizerColorModePref = p.equalizerColorModePref
+    val equalizerCustomColorHexPref = p.equalizerCustomColorHexPref
+    val momentsColorModePref = p.momentsColorModePref
+    val momentsCustomColorHexPref = p.momentsCustomColorHexPref
+    val togetherColorModePref = p.togetherColorModePref
+    val togetherCustomColorHexPref = p.togetherCustomColorHexPref
+    val togetherTextColorModePref = p.togetherTextColorModePref
+    val togetherTextCustomColorHexPref = p.togetherTextCustomColorHexPref
+    val lyricsColorModePref = p.lyricsColorModePref
+    val lyricsCustomColorHexPref = p.lyricsCustomColorHexPref
+    val nowPlayingColorModePref = p.nowPlayingColorModePref
+    val nowPlayingCustomColorHexPref = p.nowPlayingCustomColorHexPref
+    val activeSection = p.activeSection
+    val albumArtShapePref = p.albumArtShapePref
+    val coverDesigns = p.coverDesigns
+    val activeCoverDesignId = p.activeCoverDesignId
+    val shapeDialogShape = p.shapeDialogShape
+    val shapeDialogDesignId = p.shapeDialogDesignId
+    val iconPickerExpanded = p.iconPickerExpanded
+    val selectedAppIcon = p.selectedAppIcon
+    val appTextColorPref = p.appTextColorPref
+    val widgetBackgroundOpacity = p.widgetBackgroundOpacity
+    val showAlbumArtShapeDialog = vm.showAlbumArtShapeDialog
+    val showAppBgDialog = vm.showAppBgDialog
+    val showEqualizerColorDialog = vm.showEqualizerColorDialog
+    val showEqualizerStyleDialog = vm.showEqualizerStyleDialog
+    val showFontDialog = vm.showFontDialog
+    val showFontSizeDialog = vm.showFontSizeDialog
+    val showFullPlayerBgDialog = vm.showFullPlayerBgDialog
+    val showLanguageDialog = vm.showLanguageDialog
+    val showLyricsColorDialog = vm.showLyricsColorDialog
+    val showMomentsColorDialog = vm.showMomentsColorDialog
+    val showNowPlayingColorDialog = vm.showNowPlayingColorDialog
+    val showTextColorDialog = vm.showTextColorDialog
+    val showThemeDialog = vm.showThemeDialog
+    val showTogetherColorDialog = vm.showTogetherColorDialog
+    val showTogetherTextColorDialog = vm.showTogetherTextColorDialog
+    val isBgPresent = p.backgroundImageUri.value != null
+    val isGifPresent = p.playerGifUri.value != null
+    val unlockedIds = com.music.musicflame.data.ProStatusHolder.unlockedIds
+    if (activeSection.value == "Apariencia") {
+        settingsAppearanceSection(
+            style = style,
+            onRoundCornersChanged = onRoundCornersChanged,
+            onAlbumGridColumnsChanged = onAlbumGridColumnsChanged,
             context = context,
-            settingsRepo = settingsRepo,
-            showAudioFormatsDialog = showAudioFormatsDialog,
-            refreshScope = refreshScope
-        )
-
-        SettingsSleepTimerDialog(
-            playerManager = playerManager,
-            showSleepTimerDialog = showSleepTimerDialog
-        )
-
-        SettingsThemeDialog(
             settingsRepo = settingsRepo,
             showThemeDialog = showThemeDialog,
-            appTheme = appTheme
-        )
-
-        SettingsEqualizerStyleDialog(
-            settingsRepo = settingsRepo,
             showEqualizerStyleDialog = showEqualizerStyleDialog,
-            equalizerStyle = equalizerStyle,
-            unlockedIds = unlockedIds,
-            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
-        )
-
-        SettingsFontDialog(
-            settingsRepo = settingsRepo,
             showFontDialog = showFontDialog,
-            appFontPref = appFontPref
-        )
-
-        SettingsFontSizeDialog(
-            settingsRepo = settingsRepo,
             showFontSizeDialog = showFontSizeDialog,
-            appFontPref = appFontPref,
-            appFontSizePref = appFontSizePref
-        )
-
-        SettingsLanguageDialog(
-            context = context,
             showLanguageDialog = showLanguageDialog,
-            appLanguagePref = appLanguagePref
-        )
-
-        SettingsAlbumArtShapeDialog(
-            onAlbumArtShapeChanged = onAlbumArtShapeChanged,
-            onCoverDesignChanged = onCoverDesignChanged,
-            context = context,
-            settingsRepo = settingsRepo,
+            appLanguagePref = appLanguagePref,
+            showTextColorDialog = showTextColorDialog,
+            showEqualizerColorDialog = showEqualizerColorDialog,
+            showMomentsColorDialog = showMomentsColorDialog,
+            showFullPlayerBgDialog = showFullPlayerBgDialog,
+            showAppBgDialog = showAppBgDialog,
+            fullPlayerBgModePref = fullPlayerBgModePref,
+            fullPlayerBgIsGifPref = fullPlayerBgIsGifPref,
+            showTogetherColorDialog = showTogetherColorDialog,
+            showTogetherTextColorDialog = showTogetherTextColorDialog,
+            showNowPlayingColorDialog = showNowPlayingColorDialog,
+            showLyricsColorDialog = showLyricsColorDialog,
+            lyricsColorModePref = lyricsColorModePref,
+            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
+            unlockedIds = unlockedIds,
+            showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) },
+            appTheme = appTheme,
+            amoledMode = amoledMode,
+            useRoundCorners = useRoundCorners,
+            albumGridColumns = albumGridColumns,
+            equalizerBarCount = equalizerBarCount,
+            equalizerStyle = equalizerStyle,
+            appFontPref = appFontPref,
+            appFontSizePref = appFontSizePref,
+            equalizerColorModePref = equalizerColorModePref,
+            equalizerCustomColorHexPref = equalizerCustomColorHexPref,
+            momentsColorModePref = momentsColorModePref,
+            momentsCustomColorHexPref = momentsCustomColorHexPref,
+            togetherColorModePref = togetherColorModePref,
+            togetherCustomColorHexPref = togetherCustomColorHexPref,
+            togetherTextColorModePref = togetherTextColorModePref,
+            togetherTextCustomColorHexPref = togetherTextCustomColorHexPref,
+            nowPlayingColorModePref = nowPlayingColorModePref,
+            nowPlayingCustomColorHexPref = nowPlayingCustomColorHexPref,
             albumArtShapePref = albumArtShapePref,
             showAlbumArtShapeDialog = showAlbumArtShapeDialog,
             coverDesigns = coverDesigns,
             activeCoverDesignId = activeCoverDesignId,
             shapeDialogShape = shapeDialogShape,
             shapeDialogDesignId = shapeDialogDesignId,
-            showCoverEditor = showCoverEditor,
-            editingCoverDesign = editingCoverDesign,
-            coverDesignToDelete = coverDesignToDelete
-        )
-
-        // Editor de diseños (pantalla completa, con vista previa en vivo).
-        SettingsCoverEditorDialog(
-            onCoverDesignChanged = onCoverDesignChanged,
-            playerManager = playerManager,
-            context = context,
-            settingsRepo = settingsRepo,
-            albumArtShapePref = albumArtShapePref,
-            coverDesigns = coverDesigns,
-            activeCoverDesignId = activeCoverDesignId,
-            shapeDialogShape = shapeDialogShape,
-            shapeDialogDesignId = shapeDialogDesignId,
-            showCoverEditor = showCoverEditor,
-            editingCoverDesign = editingCoverDesign
-        )
-
-        // Confirmación antes de borrar un diseño.
-        SettingsCoverDesignDeleteDialog(
-            onAlbumArtShapeChanged = onAlbumArtShapeChanged,
-            onCoverDesignChanged = onCoverDesignChanged,
-            context = context,
-            settingsRepo = settingsRepo,
-            albumArtShapePref = albumArtShapePref,
-            coverDesigns = coverDesigns,
-            activeCoverDesignId = activeCoverDesignId,
-            shapeDialogShape = shapeDialogShape,
-            shapeDialogDesignId = shapeDialogDesignId,
-            coverDesignToDelete = coverDesignToDelete
-        )
-
-        SettingsTextColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showTextColorDialog = showTextColorDialog,
-            unlockedIds = unlockedIds,
-            showLockedFeatureToast = { id -> showLockedFeatureToast(id) },
+            iconPickerExpanded = iconPickerExpanded,
+            selectedAppIcon = selectedAppIcon,
+            appIconOptions = appIconOptions,
             appTextColorPref = appTextColorPref,
-            customTextColorHex = customTextColorHex
+            widgetBackgroundOpacity = widgetBackgroundOpacity,
+            isBgPresent = isBgPresent,
+            isGifPresent = isGifPresent
         )
-
-        SettingsEqualizerColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showEqualizerColorDialog = showEqualizerColorDialog,
-            equalizerColorModePref = equalizerColorModePref,
-            equalizerCustomColorHexPref = equalizerCustomColorHexPref,
-            unlockedIds = unlockedIds,
-            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
-        )
-
-        SettingsFullPlayerBgDialog(
-            style = settingsStyle,
-            context = context,
-            settingsRepo = settingsRepo,
-            showFullPlayerBgDialog = showFullPlayerBgDialog,
-            fullPlayerBgModePref = fullPlayerBgModePref,
-            fullPlayerBgIsGifPref = fullPlayerBgIsGifPref,
-            refreshScope = refreshScope
-        )
-
-        SettingsAppBgDialog(
-            style = settingsStyle,
-            onBackgroundImageChanged = onBackgroundImageChanged,
-            context = context,
-            settingsRepo = settingsRepo,
-            showAppBgDialog = showAppBgDialog,
-            backgroundImageUri = backgroundImageUri,
-            playerGifUri = playerGifUri,
-            backgroundBrightness = backgroundBrightness
-        )
-
-        SettingsMomentsColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showMomentsColorDialog = showMomentsColorDialog,
-            momentsColorModePref = momentsColorModePref,
-            momentsCustomColorHexPref = momentsCustomColorHexPref
-        )
-
-        SettingsTogetherColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showTogetherColorDialog = showTogetherColorDialog,
-            togetherColorModePref = togetherColorModePref,
-            togetherCustomColorHexPref = togetherCustomColorHexPref
-        )
-
-        SettingsTogetherTextColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showTogetherTextColorDialog = showTogetherTextColorDialog,
-            togetherTextColorModePref = togetherTextColorModePref,
-            togetherTextCustomColorHexPref = togetherTextCustomColorHexPref
-        )
-
-        SettingsLyricsColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showLyricsColorDialog = showLyricsColorDialog,
-            lyricsColorModePref = lyricsColorModePref,
-            lyricsCustomColorHexPref = lyricsCustomColorHexPref,
-            unlockedIds = unlockedIds,
-            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
-        )
-
-        SettingsNowPlayingColorDialog(
-            style = settingsStyle,
-            settingsRepo = settingsRepo,
-            showNowPlayingColorDialog = showNowPlayingColorDialog,
-            nowPlayingColorModePref = nowPlayingColorModePref,
-            nowPlayingCustomColorHexPref = nowPlayingCustomColorHexPref,
-            unlockedIds = unlockedIds,
-            showLockedFeatureToast = { id -> showLockedFeatureToast(id) }
-        )
-
-        SettingsAnomalyScanDialog(
-            playerManager = playerManager,
-            settingsRepo = settingsRepo,
-            showAnomalyScanDialog = showAnomalyScanDialog
-        )
-
-        SettingsProEqualizerDialog(
-            showProEqualizerDialog = showProEqualizerDialog
-        )
-
-        SettingsScreenSeccion5(settingsRepo, vm, eqPresetSelected, slidersValues, bassBoost, virtualizer, eqVolume)
     }
+    if (activeSection.value == "Apariencia") {
+        settingsFloatingPlayerSection(style = style, settingsRepo = settingsRepo)
+    }
+}
+
+private fun LazyListScope.settingsSongsRoute(
+    settingsStyle: SettingsStyle,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    p: SettingsPrefs,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+) {
+    val activeSection = p.activeSection
+    val playInBackground = p.playInBackground
+    val pauseOnDisconnect = p.pauseOnDisconnect
+    val volumeNormalizationEnabled = p.volumeNormalizationEnabled
+    val eqPresetSelected = p.eqPresetSelected
+    val isIgnoringBatteryState = p.isIgnoringBatteryState
+    val realTagWritingEnabledState = p.realTagWritingEnabledState
+    val showAnomalyScanDialog = vm.showAnomalyScanDialog
+    val showAudioFormatsDialog = vm.showAudioFormatsDialog
+    val showDurationFilterDialog = vm.showDurationFilterDialog
+    val showEqualizerDialog = vm.showEqualizerDialog
+    val showProEqualizerDialog = vm.showProEqualizerDialog
+    val showSleepTimerDialog = vm.showSleepTimerDialog
+
+    if (activeSection.value == "Canciones") {
+        settingsSongsSection(
+            style = settingsStyle,
+            playerManager = playerManager,
+            context = context,
+            settingsRepo = settingsRepo,
+            showDurationFilterDialog = showDurationFilterDialog,
+            showAudioFormatsDialog = showAudioFormatsDialog,
+            showSleepTimerDialog = showSleepTimerDialog,
+            showEqualizerDialog = showEqualizerDialog,
+            showProEqualizerDialog = showProEqualizerDialog,
+            showAnomalyScanDialog = showAnomalyScanDialog,
+            playInBackground = playInBackground,
+            pauseOnDisconnect = pauseOnDisconnect,
+            volumeNormalizationEnabled = volumeNormalizationEnabled,
+            eqPresetSelected = eqPresetSelected,
+            isIgnoringBatteryState = isIgnoringBatteryState,
+            realTagWritingEnabledState = realTagWritingEnabledState
+        )
+    }
+}
+
+private fun LazyListScope.settingsOtherSections(
+    settingsStyle: SettingsStyle,
+    context: Context,
+    settingsRepo: SettingsRepository,
+    p: SettingsPrefs,
+    paymentsScope: kotlinx.coroutines.CoroutineScope,
+    paymentsSectionLocked: Boolean,
+) {
+    val activeSection = p.activeSection
+    val licenseRepo = p.licenseRepo
+    val restoreEmailState = p.restoreEmailState
+    val purchasedState = p.purchasedState
+    val isRestoringState = p.isRestoringState
+    val errorMessageState = p.errorMessageState
+    val unlockedIds = com.music.musicflame.data.ProStatusHolder.unlockedIds
+
+    // LYRICS
+    if (activeSection.value == "Lyrics") {
+        settingsLyricsSection(
+            context = context,
+            settingsRepo = settingsRepo
+        )
+    }
+
+    // PAGOS (OPCIONAL) — Licencia de apoyo vía Ko-fi
+    // CAMBIO DE ARQUITECTURA (venta por ítem separado, ya NO todo-o-nada):
+    // cada ítem (o grupo chico de 2, agrupados solo por precio mínimo de
+    // Ko-fi) es un producto propio con su propia license key. El
+    // usuario puede comprar solo lo que le interesa, o "TODO" de una vez.
+    // Puede terminar con VARIAS keys guardadas — ver savedLicenses arriba.
+    if (activeSection.value == "Pagos (opcional)") {
+        settingsPaymentsSection(
+            style = settingsStyle,
+            context = context,
+            licenseRepo = licenseRepo,
+            restoreEmailState = restoreEmailState,
+            purchasedState = purchasedState,
+            isRestoringState = isRestoringState,
+            errorMessageState = errorMessageState,
+            paymentsScope = paymentsScope,
+            paymentsSectionLocked = paymentsSectionLocked,
+            unlockedIds = unlockedIds
+        )
+    }
+
+
+    // AVISO DE USO
+    if (activeSection.value == "Aviso de Uso") {
+        settingsAvisoDeUsoSection()
+    }
+
+    // LICENCIAS DE TERCEROS
+    if (activeSection.value == "Licencias de terceros") {
+        settingsLicenseSection(settingsStyle)
+    }
+
+    // LOGS: errores (incluso ocultos), bloqueos y batería
+    if (activeSection.value == "Logs") {
+        settingsLogsSection(settingsStyle)
+    }
+
+    // IA (chat): API key, nombre, burbujas y fondo
+    if (activeSection.value == "IA") {
+        settingsAiSection(settingsStyle)
+    }
+
+    // HOGAR DE SHIMURO
+    if (activeSection.value == "Hogar de Shimuro") {
+        settingsHomeShimuroSection(settingsStyle)
+    }
+}
+
+@Composable
+private fun SettingsGeneralDialogs(
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    p: SettingsPrefs,
+    settingsStyle: SettingsStyle,
+    refreshScope: kotlinx.coroutines.CoroutineScope,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+    onAlbumArtShapeChanged: (com.music.musicflame.AlbumArtShapeType) -> Unit,
+    onCoverDesignChanged: (com.music.musicflame.data.CoverDesign?) -> Unit,
+) {
+    val context = LocalContext.current
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
+    val appLanguagePref = p.appLanguagePref
+    val durationMin = p.durationMin
+    val durationMax = p.durationMax
+    val filterMode = p.filterMode
+    val appTheme = p.appTheme
+    val equalizerStyle = p.equalizerStyle
+    val appFontPref = p.appFontPref
+    val appFontSizePref = p.appFontSizePref
+    val albumArtShapePref = p.albumArtShapePref
+    val coverDesigns = p.coverDesigns
+    val activeCoverDesignId = p.activeCoverDesignId
+    val shapeDialogShape = p.shapeDialogShape
+    val shapeDialogDesignId = p.shapeDialogDesignId
+    val editingCoverDesign = p.editingCoverDesign
+    val coverDesignToDelete = p.coverDesignToDelete
+    val showAlbumArtShapeDialog = vm.showAlbumArtShapeDialog
+    val showAudioFormatsDialog = vm.showAudioFormatsDialog
+    val showCoverEditor = vm.showCoverEditor
+    val showEqualizerStyleDialog = vm.showEqualizerStyleDialog
+    val showFontDialog = vm.showFontDialog
+    val showFontSizeDialog = vm.showFontSizeDialog
+    val showLanguageDialog = vm.showLanguageDialog
+    val showSleepTimerDialog = vm.showSleepTimerDialog
+    val showThemeDialog = vm.showThemeDialog
+    val unlockedIds = com.music.musicflame.data.ProStatusHolder.unlockedIds
+
+    // DIÁLOGOS ADICIONALES ORIGINALES
+
+    SettingsScreenSeccion6(settingsRepo, vm, durationMin, durationMax, filterMode, refreshScope)
+    SettingsAudioFormatsDialog(
+        style = settingsStyle,
+        context = context,
+        settingsRepo = settingsRepo,
+        showAudioFormatsDialog = showAudioFormatsDialog,
+        refreshScope = refreshScope
+    )
+
+    SettingsSleepTimerDialog(
+        playerManager = playerManager,
+        showSleepTimerDialog = showSleepTimerDialog
+    )
+
+    SettingsThemeDialog(
+        settingsRepo = settingsRepo,
+        showThemeDialog = showThemeDialog,
+        appTheme = appTheme
+    )
+
+    SettingsEqualizerStyleDialog(
+        settingsRepo = settingsRepo,
+        showEqualizerStyleDialog = showEqualizerStyleDialog,
+        equalizerStyle = equalizerStyle,
+        unlockedIds = unlockedIds,
+        showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) }
+    )
+
+    SettingsFontDialog(
+        settingsRepo = settingsRepo,
+        showFontDialog = showFontDialog,
+        appFontPref = appFontPref
+    )
+
+    SettingsFontSizeDialog(
+        settingsRepo = settingsRepo,
+        showFontSizeDialog = showFontSizeDialog,
+        appFontPref = appFontPref,
+        appFontSizePref = appFontSizePref
+    )
+
+    SettingsLanguageDialog(
+        context = context,
+        showLanguageDialog = showLanguageDialog,
+        appLanguagePref = appLanguagePref
+    )
+
+    SettingsAlbumArtShapeDialog(
+        onAlbumArtShapeChanged = onAlbumArtShapeChanged,
+        onCoverDesignChanged = onCoverDesignChanged,
+        context = context,
+        settingsRepo = settingsRepo,
+        albumArtShapePref = albumArtShapePref,
+        showAlbumArtShapeDialog = showAlbumArtShapeDialog,
+        coverDesigns = coverDesigns,
+        activeCoverDesignId = activeCoverDesignId,
+        shapeDialogShape = shapeDialogShape,
+        shapeDialogDesignId = shapeDialogDesignId,
+        showCoverEditor = showCoverEditor,
+        editingCoverDesign = editingCoverDesign,
+        coverDesignToDelete = coverDesignToDelete
+    )
+
+    // Editor de diseños (pantalla completa, con vista previa en vivo).
+    SettingsCoverEditorDialog(
+        onCoverDesignChanged = onCoverDesignChanged,
+        playerManager = playerManager,
+        context = context,
+        settingsRepo = settingsRepo,
+        albumArtShapePref = albumArtShapePref,
+        coverDesigns = coverDesigns,
+        activeCoverDesignId = activeCoverDesignId,
+        shapeDialogShape = shapeDialogShape,
+        shapeDialogDesignId = shapeDialogDesignId,
+        showCoverEditor = showCoverEditor,
+        editingCoverDesign = editingCoverDesign
+    )
+
+    // Confirmación antes de borrar un diseño.
+    SettingsCoverDesignDeleteDialog(
+        onAlbumArtShapeChanged = onAlbumArtShapeChanged,
+        onCoverDesignChanged = onCoverDesignChanged,
+        context = context,
+        settingsRepo = settingsRepo,
+        albumArtShapePref = albumArtShapePref,
+        coverDesigns = coverDesigns,
+        activeCoverDesignId = activeCoverDesignId,
+        shapeDialogShape = shapeDialogShape,
+        shapeDialogDesignId = shapeDialogDesignId,
+        coverDesignToDelete = coverDesignToDelete
+    )
+}
+
+@Composable
+private fun SettingsColorAndBackgroundDialogs(
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    p: SettingsPrefs,
+    settingsStyle: SettingsStyle,
+    refreshScope: kotlinx.coroutines.CoroutineScope,
+    onBackgroundImageChanged: () -> Unit,
+) {
+    val context = LocalContext.current
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
+    val fullPlayerBgModePref = p.fullPlayerBgModePref
+    val fullPlayerBgIsGifPref = p.fullPlayerBgIsGifPref
+    val equalizerColorModePref = p.equalizerColorModePref
+    val equalizerCustomColorHexPref = p.equalizerCustomColorHexPref
+    val momentsColorModePref = p.momentsColorModePref
+    val momentsCustomColorHexPref = p.momentsCustomColorHexPref
+    val togetherColorModePref = p.togetherColorModePref
+    val togetherCustomColorHexPref = p.togetherCustomColorHexPref
+    val togetherTextColorModePref = p.togetherTextColorModePref
+    val togetherTextCustomColorHexPref = p.togetherTextCustomColorHexPref
+    val lyricsColorModePref = p.lyricsColorModePref
+    val lyricsCustomColorHexPref = p.lyricsCustomColorHexPref
+    val nowPlayingColorModePref = p.nowPlayingColorModePref
+    val nowPlayingCustomColorHexPref = p.nowPlayingCustomColorHexPref
+    val appTextColorPref = p.appTextColorPref
+    val customTextColorHex = p.customTextColorHex
+    val backgroundImageUri = p.backgroundImageUri
+    val playerGifUri = p.playerGifUri
+    val backgroundBrightness = p.backgroundBrightness
+    val showAppBgDialog = vm.showAppBgDialog
+    val showEqualizerColorDialog = vm.showEqualizerColorDialog
+    val showFullPlayerBgDialog = vm.showFullPlayerBgDialog
+    val showLyricsColorDialog = vm.showLyricsColorDialog
+    val showMomentsColorDialog = vm.showMomentsColorDialog
+    val showNowPlayingColorDialog = vm.showNowPlayingColorDialog
+    val showTextColorDialog = vm.showTextColorDialog
+    val showTogetherColorDialog = vm.showTogetherColorDialog
+    val showTogetherTextColorDialog = vm.showTogetherTextColorDialog
+    val unlockedIds = com.music.musicflame.data.ProStatusHolder.unlockedIds
+
+    SettingsTextColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showTextColorDialog = showTextColorDialog,
+        unlockedIds = unlockedIds,
+        showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) },
+        appTextColorPref = appTextColorPref,
+        customTextColorHex = customTextColorHex
+    )
+
+    SettingsEqualizerColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showEqualizerColorDialog = showEqualizerColorDialog,
+        equalizerColorModePref = equalizerColorModePref,
+        equalizerCustomColorHexPref = equalizerCustomColorHexPref,
+        unlockedIds = unlockedIds,
+        showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) }
+    )
+
+    SettingsFullPlayerBgDialog(
+        style = settingsStyle,
+        context = context,
+        settingsRepo = settingsRepo,
+        showFullPlayerBgDialog = showFullPlayerBgDialog,
+        fullPlayerBgModePref = fullPlayerBgModePref,
+        fullPlayerBgIsGifPref = fullPlayerBgIsGifPref,
+        refreshScope = refreshScope
+    )
+
+    SettingsAppBgDialog(
+        style = settingsStyle,
+        onBackgroundImageChanged = onBackgroundImageChanged,
+        context = context,
+        settingsRepo = settingsRepo,
+        showAppBgDialog = showAppBgDialog,
+        backgroundImageUri = backgroundImageUri,
+        playerGifUri = playerGifUri,
+        backgroundBrightness = backgroundBrightness
+    )
+
+    SettingsMomentsColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showMomentsColorDialog = showMomentsColorDialog,
+        momentsColorModePref = momentsColorModePref,
+        momentsCustomColorHexPref = momentsCustomColorHexPref
+    )
+
+    SettingsTogetherColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showTogetherColorDialog = showTogetherColorDialog,
+        togetherColorModePref = togetherColorModePref,
+        togetherCustomColorHexPref = togetherCustomColorHexPref
+    )
+
+    SettingsTogetherTextColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showTogetherTextColorDialog = showTogetherTextColorDialog,
+        togetherTextColorModePref = togetherTextColorModePref,
+        togetherTextCustomColorHexPref = togetherTextCustomColorHexPref
+    )
+
+    SettingsLyricsColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showLyricsColorDialog = showLyricsColorDialog,
+        lyricsColorModePref = lyricsColorModePref,
+        lyricsCustomColorHexPref = lyricsCustomColorHexPref,
+        unlockedIds = unlockedIds,
+        showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) }
+    )
+
+    SettingsNowPlayingColorDialog(
+        style = settingsStyle,
+        settingsRepo = settingsRepo,
+        showNowPlayingColorDialog = showNowPlayingColorDialog,
+        nowPlayingColorModePref = nowPlayingColorModePref,
+        nowPlayingCustomColorHexPref = nowPlayingCustomColorHexPref,
+        unlockedIds = unlockedIds,
+        showLockedFeatureToast = { id -> showLockedFeatureToast(context, composeResources, id) }
+    )
+}
+
+@Composable
+private fun SettingsToolDialogs(
+    settingsRepo: SettingsRepository,
+    vm: SettingsViewModel,
+    p: SettingsPrefs,
+    playerManager: com.music.musicflame.data.MusicPlayerManager,
+) {
+    val eqPresetSelected = p.eqPresetSelected
+    val slidersValues = p.slidersValues
+    val bassBoost = p.bassBoost
+    val virtualizer = p.virtualizer
+    val eqVolume = p.eqVolume
+    val showAnomalyScanDialog = vm.showAnomalyScanDialog
+    val showProEqualizerDialog = vm.showProEqualizerDialog
+
+    SettingsAnomalyScanDialog(
+        playerManager = playerManager,
+        settingsRepo = settingsRepo,
+        showAnomalyScanDialog = showAnomalyScanDialog
+    )
+
+    SettingsProEqualizerDialog(
+        showProEqualizerDialog = showProEqualizerDialog
+    )
+
+    SettingsScreenSeccion5(settingsRepo, vm, eqPresetSelected, slidersValues, bassBoost, virtualizer, eqVolume)
 }
 
 @Composable

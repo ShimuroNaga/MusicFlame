@@ -400,4 +400,8 @@
     <string name="jp_scrolled_up">تم التمرير للأعلى</string>
     <string name="jp_scrolled_down">تم التمرير للأسفل</string>
     <string name="jp_done_i_tapped_it">تم، نقرت هناك</string>
+    <string name="jp_sms_unconfirmed">تعذّر تأكيد إرسال الرسالة إلى %1$s. تحقّق من تطبيق الرسائل قبل إعادة المحاولة.</string>
+    <string name="jp_sms_radio_off">لم تُرسل الرسالة: شبكة الهاتف متوقفة (وضع الطيران؟).</string>
+    <string name="jp_sms_no_service">لم تُرسل الرسالة: لا توجد إشارة.</string>
+    <string name="jp_sms_failed">لم تُرسل الرسالة (خطأ %1$s). تحقّق من رصيدك وباقتك وشريحة الرسائل.</string>
 </resources>

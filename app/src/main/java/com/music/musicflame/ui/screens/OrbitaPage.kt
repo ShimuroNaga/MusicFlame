@@ -527,7 +527,6 @@ private fun OrbitaSpace(
     } else {
         floatState = remember { mutableStateOf(0f) }
     }
-    val floatT by floatState
     var tapFraction by remember { mutableStateOf<Offset?>(null) }   // posición tocada (fracciones 0..1)
     val showAskState = remember { mutableStateOf<Boolean>(false) }
     var showAsk by showAskState
@@ -544,24 +543,7 @@ private fun OrbitaSpace(
     val savedMsg = stringResource(R.string.orbita_export_saved)
     val failMsg = stringResource(R.string.orbita_export_failed)
 
-    val saveLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri ->
-        val file = exportFile
-        if (uri != null && file != null) {
-            scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    try {
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            file.inputStream().use { it.copyTo(out) }
-                        } != null
-                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
-                }
-                Toast.makeText(context, if (ok) savedMsg else failMsg, Toast.LENGTH_SHORT).show()
-                if (ok) exportFile = null
-            }
-        }
-    }
+    val saveLauncher = rememberOrbitaSaveLauncher(exportFileState, savedMsg, failMsg)
 
     fun addSong(song: Song) {
         scope.launch {
@@ -606,111 +588,14 @@ private fun OrbitaSpace(
                     val hPx = constraints.maxHeight.toFloat()
                     val density = LocalDensity.current.density
 
-                    // Capa de toque en espacio vacío (los nodos, al estar encima, consumen sus toques).
-                    Box(
-                        Modifier.fillMaxSize().pointerInput(editable, wPx, hPx) {
-                            if (!editable) return@pointerInput
-                            detectTapGestures { off ->
-                                val sz = 56f * density
-                                tapFraction = Offset(
-                                    ((off.x - sz / 2f) / (wPx - sz).coerceAtLeast(1f)).coerceIn(0f, 1f),
-                                    ((off.y - sz / 2f) / (hPx - sz).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                                )
-                                showAsk = true
-                            }
-                        }
-                    )
+                    OrbitaTapLayer(editable, wPx, hPx, onTap = { tapFraction = it; showAsk = true })
 
-                    // Constelación: líneas punteadas entre nodos cercanos (máx. 3 por nodo).
-                    Canvas(Modifier.fillMaxSize()) {
-                        // Anillos orbitales tenues al centro: dan sensación de órbita.
-                        val ringDash = PathEffect.dashPathEffect(floatArrayOf(4f * density, 14f * density))
-                        for (i in 1..3) {
-                            val rx = size.width * 0.17f * i
-                            val ry = size.height * 0.12f * i
-                            drawOval(
-                                color = accent.copy(alpha = 0.07f),
-                                topLeft = Offset(size.width / 2f - rx, size.height / 2f - ry),
-                                size = Size(rx * 2f, ry * 2f),
-                                style = Stroke(width = 1f * density, pathEffect = ringDash)
-                            )
-                        }
-                        val items = songs.mapNotNull { s ->
-                            val p = live[s.id] ?: return@mapNotNull null
-                            val sz = nodeSizeDp(s.id) * density
-                            Triple(s.id, Offset(p.x * (size.width - sz) + sz / 2f, p.y * (size.height - sz) + sz / 2f), sz)
-                        }
-                        val maxDist = LINK_MAX_DISTANCE_FRACTION * minOf(size.width, size.height)
-                        val degree = HashMap<Long, Int>()
-                        val drawn = HashSet<Pair<Long, Long>>()
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(8f * density, 10f * density))
-                        for (a in items) {
-                            val near = items.asSequence()
-                                .filter { it.first != a.first }
-                                .map { it to hypot(it.second.x - a.second.x, it.second.y - a.second.y) }
-                                .filter { it.second <= maxDist }
-                                .sortedBy { it.second }
-                                .take(LINK_NEAREST_TRIED)
-                            for ((b, _) in near) {
-                                val key = if (a.first < b.first) a.first to b.first else b.first to a.first
-                                if (key in drawn) continue
-                                if ((degree[a.first] ?: 0) >= LINK_MAX_PER_NODE || (degree[b.first] ?: 0) >= LINK_MAX_PER_NODE) continue
-                                drawn.add(key)
-                                degree[a.first] = (degree[a.first] ?: 0) + 1
-                                degree[b.first] = (degree[b.first] ?: 0) + 1
-                                drawLine(
-                                    color = accent.copy(alpha = 0.22f),
-                                    start = a.second, end = b.second,
-                                    strokeWidth = 1f * density,
-                                    pathEffect = dash
-                                )
-                            }
-                        }
-                    }
+                    OrbitaLinks(songs, live, accent)
 
                     // Nodos
                     songs.forEach { s ->
                         key(s.id) {
-                            val sizeDp = nodeSizeDp(s.id)
-                            val sizePx = sizeDp * density
-                            Box(
-                                Modifier
-                                    .offset {
-                                        val p = live[s.id] ?: Offset(s.posX, s.posY)
-                                        IntOffset(
-                                            (p.x * (wPx - sizePx).coerceAtLeast(0f)).roundToInt(),
-                                            (p.y * (hPx - sizePx).coerceAtLeast(0f)).roundToInt()
-                                        )
-                                    }
-                                    .graphicsLayer {
-                                        translationY = sin(floatT + s.id * 1.3f) * 3.5f * density
-                                    }
-                                    .pointerInput(s.id) {
-                                        detectTapGestures(
-                                            onTap = { selectedNodeId = s.id },
-                                            onLongPress = { selectedNodeId = s.id }
-                                        )
-                                    }
-                                    .pointerInput(s.id, wPx, hPx, editable) {
-                                        if (!editable) return@pointerInput
-                                        val commit = {
-                                            live[s.id]?.let { p -> scope.launch { repo.movePos(s.id, p.x, p.y) } }
-                                            Unit
-                                        }
-                                        detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, drag ->
-                                            change.consume()
-                                            val spanX = (wPx - sizePx).coerceAtLeast(1f)
-                                            val spanY = (hPx - sizePx).coerceAtLeast(1f)
-                                            val cur = live[s.id] ?: Offset(s.posX, s.posY)
-                                            live[s.id] = Offset(
-                                                (cur.x + drag.x / spanX).coerceIn(0f, 1f),
-                                                (cur.y + drag.y / spanY).coerceIn(0f, 1f)
-                                            )
-                                        }
-                                    }
-                            ) {
-                                OrbitaNodeView(s, sizeDp, accent, repo)
-                            }
+                            OrbitaDraggableNode(s, live, wPx, hPx, editable, accent, floatState, repo, onSelect = { selectedNodeId = it })
                         }
                     }
                 }
@@ -747,45 +632,12 @@ private fun OrbitaSpace(
     }
 
     // --- Popup del nodo ---
-    val node = songs.firstOrNull { it.id == selectedNodeId }
-    if (node != null) {
-        OrbitaNodeSheet(
-            node = node,
-            editable = editable,
-            accent = accent,
-            repo = repo,
-            onDismiss = { selectedNodeId = null },
-            onNoteSaved = { id, nota ->
-                scope.launch { repo.setNota(id, nota); songs = songs.map { if (it.id == id) it.copy(nota = nota.trim()) else it } }
-            },
-            onRemove = { id ->
-                scope.launch { repo.removeSong(id); selectedNodeId = null; reload++ }
-            },
-            onPlay = { selectedNodeId = null; onPlaySong(it) }
-        )
+    songs.firstOrNull { it.id == selectedNodeId }?.let { node ->
+        OrbitaNodePopup(node, editable, accent, repo, songsState, onDismiss = { selectedNodeId = null }, onRemoved = { selectedNodeId = null; reload++ }, onPlaySong = onPlaySong)
     }
 
     // --- Exportación lista: guardar o compartir ---
-    val file = exportFile
-    if (file != null) {
-        ModalBottomSheet(onDismissRequest = { exportFile = null }, containerColor = OrbitaPanel) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-                Text(stringResource(R.string.orbita_export_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(file.name, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { saveLauncher.launch(file.name) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF03130A))
-                ) {
-                    Icon(Icons.Filled.Save, null); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.orbita_export_save))
-                }
-                Spacer(Modifier.height(8.dp))
-                OrbitaSpaceSeccion3(exportFile, failMsg)
-            }
-        }
-    }
+    OrbitaExportSheet(exportFileState, accent, failMsg, onSave = { saveLauncher.launch(it) })
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -1248,5 +1100,223 @@ private fun OrbitaImportDialog(
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.orbita_import_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.orbita_cancel)) } }
+    )
+}
+
+@Composable
+private fun OrbitaLinks(songs: List<OrbitaSongEntity>, live: Map<Long, Offset>, accent: Color) {
+    val density = LocalDensity.current.density
+    // Constelación: líneas punteadas entre nodos cercanos (máx. 3 por nodo).
+    Canvas(Modifier.fillMaxSize()) {
+        // Anillos orbitales tenues al centro: dan sensación de órbita.
+        val ringDash = PathEffect.dashPathEffect(floatArrayOf(4f * density, 14f * density))
+        for (i in 1..3) {
+            val rx = size.width * 0.17f * i
+            val ry = size.height * 0.12f * i
+            drawOval(
+                color = accent.copy(alpha = 0.07f),
+                topLeft = Offset(size.width / 2f - rx, size.height / 2f - ry),
+                size = Size(rx * 2f, ry * 2f),
+                style = Stroke(width = 1f * density, pathEffect = ringDash)
+            )
+        }
+        val items = songs.mapNotNull { s ->
+            val p = live[s.id] ?: return@mapNotNull null
+            val sz = nodeSizeDp(s.id) * density
+            Triple(s.id, Offset(p.x * (size.width - sz) + sz / 2f, p.y * (size.height - sz) + sz / 2f), sz)
+        }
+        val maxDist = LINK_MAX_DISTANCE_FRACTION * minOf(size.width, size.height)
+        val degree = HashMap<Long, Int>()
+        val drawn = HashSet<Pair<Long, Long>>()
+        val dash = PathEffect.dashPathEffect(floatArrayOf(8f * density, 10f * density))
+        for (a in items) {
+            val near = items.asSequence()
+                .filter { it.first != a.first }
+                .map { it to hypot(it.second.x - a.second.x, it.second.y - a.second.y) }
+                .filter { it.second <= maxDist }
+                .sortedBy { it.second }
+                .take(LINK_NEAREST_TRIED)
+            for ((b, _) in near) {
+                val key = if (a.first < b.first) a.first to b.first else b.first to a.first
+                if (key in drawn) continue
+                if ((degree[a.first] ?: 0) >= LINK_MAX_PER_NODE || (degree[b.first] ?: 0) >= LINK_MAX_PER_NODE) continue
+                drawn.add(key)
+                degree[a.first] = (degree[a.first] ?: 0) + 1
+                degree[b.first] = (degree[b.first] ?: 0) + 1
+                drawLine(
+                    color = accent.copy(alpha = 0.22f),
+                    start = a.second, end = b.second,
+                    strokeWidth = 1f * density,
+                    pathEffect = dash
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrbitaDraggableNode(
+    s: OrbitaSongEntity,
+    live: androidx.compose.runtime.snapshots.SnapshotStateMap<Long, Offset>,
+    wPx: Float,
+    hPx: Float,
+    editable: Boolean,
+    accent: Color,
+    floatState: State<Float>,
+    repo: OrbitaRepository,
+    onSelect: (Long) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current.density
+    val floatT by floatState
+    val sizeDp = nodeSizeDp(s.id)
+    val sizePx = sizeDp * density
+    Box(
+        Modifier
+            .offset {
+                val p = live[s.id] ?: Offset(s.posX, s.posY)
+                IntOffset(
+                    (p.x * (wPx - sizePx).coerceAtLeast(0f)).roundToInt(),
+                    (p.y * (hPx - sizePx).coerceAtLeast(0f)).roundToInt()
+                )
+            }
+            .graphicsLayer {
+                translationY = sin(floatT + s.id * 1.3f) * 3.5f * density
+            }
+            .pointerInput(s.id) {
+                detectTapGestures(
+                    onTap = { onSelect(s.id) },
+                    onLongPress = { onSelect(s.id) }
+                )
+            }
+            .pointerInput(s.id, wPx, hPx, editable) {
+                if (!editable) return@pointerInput
+                val commit = {
+                    live[s.id]?.let { p -> scope.launch { repo.movePos(s.id, p.x, p.y) } }
+                    Unit
+                }
+                detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, drag ->
+                    change.consume()
+                    val spanX = (wPx - sizePx).coerceAtLeast(1f)
+                    val spanY = (hPx - sizePx).coerceAtLeast(1f)
+                    val cur = live[s.id] ?: Offset(s.posX, s.posY)
+                    live[s.id] = Offset(
+                        (cur.x + drag.x / spanX).coerceIn(0f, 1f),
+                        (cur.y + drag.y / spanY).coerceIn(0f, 1f)
+                    )
+                }
+            }
+    ) {
+        OrbitaNodeView(s, sizeDp, accent, repo)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OrbitaExportSheet(
+    exportFileState: androidx.compose.runtime.MutableState<File?>,
+    accent: Color,
+    failMsg: String,
+    onSave: (String) -> Unit,
+) {
+    // --- Exportación lista: guardar o compartir ---
+    var exportFile by exportFileState
+    val file = exportFile
+    if (file != null) {
+        ModalBottomSheet(onDismissRequest = { exportFile = null }, containerColor = OrbitaPanel) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+                Text(stringResource(R.string.orbita_export_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(file.name, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = { onSave(file.name) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF03130A))
+                ) {
+                    Icon(Icons.Filled.Save, null); Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.orbita_export_save))
+                }
+                Spacer(Modifier.height(8.dp))
+                OrbitaSpaceSeccion3(exportFile, failMsg)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberOrbitaSaveLauncher(
+    exportFileState: androidx.compose.runtime.MutableState<File?>,
+    savedMsg: String,
+    failMsg: String,
+): androidx.activity.compose.ManagedActivityResultLauncher<String, android.net.Uri?> {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exportFile by exportFileState
+    return rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val file = exportFile
+        if (uri != null && file != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            file.inputStream().use { it.copyTo(out) }
+                        } != null
+                    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
+                }
+                Toast.makeText(context, if (ok) savedMsg else failMsg, Toast.LENGTH_SHORT).show()
+                if (ok) exportFile = null
+            }
+        }
+    }
+}
+
+/** Capa de toque en espacio vacío (los nodos, al estar encima, consumen sus toques). */
+@Composable
+private fun OrbitaTapLayer(editable: Boolean, wPx: Float, hPx: Float, onTap: (Offset) -> Unit) {
+    val density = LocalDensity.current.density
+    Box(
+        Modifier.fillMaxSize().pointerInput(editable, wPx, hPx) {
+            if (!editable) return@pointerInput
+            detectTapGestures { off ->
+                val sz = 56f * density
+                onTap(
+                    Offset(
+                        ((off.x - sz / 2f) / (wPx - sz).coerceAtLeast(1f)).coerceIn(0f, 1f),
+                        ((off.y - sz / 2f) / (hPx - sz).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    )
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun OrbitaNodePopup(
+    node: OrbitaSongEntity,
+    editable: Boolean,
+    accent: Color,
+    repo: OrbitaRepository,
+    songsState: androidx.compose.runtime.MutableState<List<OrbitaSongEntity>>,
+    onDismiss: () -> Unit,
+    onRemoved: () -> Unit,
+    onPlaySong: (Song) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var songs by songsState
+    OrbitaNodeSheet(
+        node = node,
+        editable = editable,
+        accent = accent,
+        repo = repo,
+        onDismiss = onDismiss,
+        onNoteSaved = { id, nota ->
+            scope.launch { repo.setNota(id, nota); songs = songs.map { if (it.id == id) it.copy(nota = nota.trim()) else it } }
+        },
+        onRemove = { id ->
+            scope.launch { repo.removeSong(id); onRemoved() }
+        },
+        onPlay = { onDismiss(); onPlaySong(it) }
     )
 }

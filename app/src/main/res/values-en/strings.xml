@@ -593,4 +593,8 @@
     <string name="jp_scrolled_up">Scrolled up</string>
     <string name="jp_scrolled_down">Scrolled down</string>
     <string name="jp_done_i_tapped_it">Done, I tapped it</string>
+    <string name="jp_sms_unconfirmed">I couldn\'t confirm that the text to %1$s was sent. Check your messaging app before trying again.</string>
+    <string name="jp_sms_radio_off">The text wasn\'t sent: the phone radio is off (airplane mode?).</string>
+    <string name="jp_sms_no_service">The text wasn\'t sent: there\'s no signal.</string>
+    <string name="jp_sms_failed">The text wasn\'t sent (error %1$s). Check your balance, your plan and the SMS SIM.</string>
 </resources>

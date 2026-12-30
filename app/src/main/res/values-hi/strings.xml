@@ -400,4 +400,8 @@
     <string name="jp_scrolled_up">ऊपर स्क्रॉल किया</string>
     <string name="jp_scrolled_down">नीचे स्क्रॉल किया</string>
     <string name="jp_done_i_tapped_it">हो गया, टैप कर दिया</string>
+    <string name="jp_sms_unconfirmed">%1$s को SMS भेजे जाने की पुष्टि नहीं हो पाई। दोबारा भेजने से पहले मैसेजिंग ऐप देखें।</string>
+    <string name="jp_sms_radio_off">SMS नहीं भेजा गया: फ़ोन का रेडियो बंद है (हवाई जहाज़ मोड?)।</string>
+    <string name="jp_sms_no_service">SMS नहीं भेजा गया: सिग्नल नहीं है।</string>
+    <string name="jp_sms_failed">SMS नहीं भेजा गया (त्रुटि %1$s)। अपना बैलेंस, प्लान और SMS वाला SIM जाँचें।</string>
 </resources>

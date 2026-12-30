@@ -52,6 +52,52 @@ internal fun TogetherManager.attach(code: String, uid: String) {
     myPresenceRef = myRef
     reportedMissing = null
 
+    attachMeta(code)
+
+    // Función local que adjunta todos los listeners que requieren members/$uid.
+    // Se llama desde registerPresence (éxito del primer updateChildren) y también
+    // desde el listener de .info/connected cuando Firebase reconecta.
+    // La bandera listenersAttached evita adjuntar duplicados si Firebase reconecta
+    // mientras ya estaban activos (p. ej. reconexión rápida sin llegar a detach).
+    var listenersAttached = false
+    fun attachMemberDependentListeners() {
+        if (listenersAttached) return
+        listenersAttached = true
+
+        attachMembers(code, uid)
+        attachOwners(code, uid)
+        attachQueue(code)
+        attachVotes(code)
+        attachChat(code)
+        attachState(code)
+
+        startPublishing()
+    }
+
+    // Registra presencia y adjunta los listeners dependientes solo cuando members/$uid
+    // se haya escrito con éxito (callback onRegistered).
+    registerPresence(myRef, onRegistered = { attachMemberDependentListeners() })
+
+    // Listener de reconexión: cuando Firebase vuelve a conectar después de una caída,
+    // se re-registra presencia (el nodo de onDisconnect ya se ejecutó y online=false).
+    // Si los listeners ya están activos, NO se adjuntan de nuevo (la bandera lo evita);
+    // si se habían caído por un detach intermedio, attachMemberDependentListeners() los recrea.
+    connectedRef = db.getReference(".info/connected").also { ref ->
+        connectedListener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                if (s.getValue(Boolean::class.java) != true) return
+                // Tras reconectar hay que volver a avisar si me falta la canción.
+                reportedMissing = null
+                // Re-registra presencia; el callback adjunta listeners solo si aún no están.
+                registerPresence(myRef, onRegistered = { attachMemberDependentListeners() })
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        }
+        ref.addValueEventListener(requireNotNull(connectedListener) { "connectedListener es null" })
+    }
+}
+
+private fun TogetherManager.attachMeta(code: String) {
     // 2) Meta: se adjunta ANTES del registerPresence porque su .read solo exige auth != null.
     // Si la sala desaparece, el anfitrión la cerró. También trae quién es el anfitrión
     // actual (puede cambiar por traspaso o ascenso) y quién tiene el control de la música.
@@ -94,234 +140,211 @@ internal fun TogetherManager.attach(code: String, uid: String) {
         }
         ref.addValueEventListener(requireNotNull(metaListener) { "metaListener es null" })
     }
+}
 
-    // Función local que adjunta todos los listeners que requieren members/$uid.
-    // Se llama desde registerPresence (éxito del primer updateChildren) y también
-    // desde el listener de .info/connected cuando Firebase reconecta.
-    // La bandera listenersAttached evita adjuntar duplicados si Firebase reconecta
-    // mientras ya estaban activos (p. ej. reconexión rápida sin llegar a detach).
-    var listenersAttached = false
-    fun attachMemberDependentListeners() {
-        if (listenersAttached) return
-        listenersAttached = true
-
-        // 3) Miembros.
-        membersRef = db.getReference("rooms/$code/members").also { ref ->
-            membersListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val online = c.child("online").getValue(Boolean::class.java) ?: false
-                        // Los nodos viejos con online=false son fantasmas de versiones anteriores: se ignoran.
-                        if (!online) return@mapNotNull null
-                        Member(
-                            uid = id,
-                            name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
-                            online = true,
-                            isHost = id == hostUid,
-                            missing = c.child("missing").getValue(String::class.java),
-                            avatar = c.child("avatar").getValue(String::class.java),
-                            look = c.child("look").getValue(String::class.java),
-                            joinedAt = (c.child("joinedAt").value as? Number)?.toLong() ?: 0L
-                        )
-                    }.sortedWith(compareByDescending<Member> { it.isHost }.thenBy { it.name.lowercase() })
-                    members.clear(); members.addAll(list)
-                    list.forEach { m -> m.avatar?.let { a -> chatAvatars[m.uid] = a } }
-                    // Tope de MAX_MEMBERS conectados: sobran los que entraron al final (el anfitrión nunca).
-                    val over = TogetherQueueLogic.overflowUids(
-                        list.map { TogetherQueueLogic.OnlineEntry(it.uid, it.joinedAt, it.isHost) }, MAX_MEMBERS
-                    )
-                    if (over.isNotEmpty()) {
-                        if (uid in over) {
-                            scope.launch {
-                                toast(appContext.getString(R.string.tgm_room_full, MAX_MEMBERS))
-                                leaveInternal(removeRemote = true)
-                            }
-                            return
-                        }
-                        // Respaldo: quien cumple las reglas se sale solo (arriba). Si pasado un margen sigue
-                        // sobrando alguien (cliente modificado), el anfitrión lo saca y lo bloquea.
-                        if (isHost) scheduleOverflowEnforcement(code)
-                    }
-                    if (status == Status.CONNECTING) {
-                        status = Status.CONNECTED; statusDetail = ""
-                    }
-                    evaluateMissing()
-                    evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {
-                    scope.launch { handleMembersCancelled(code, uid, e) }
-                }
-            }
-            ref.addValueEventListener(requireNotNull(membersListener) { "membersListener es null" })
-        }
-
-        // 4) Propietarios.
-        ownersRef = db.getReference("rooms/$code/owners").also { ref ->
-            ownersListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        Owner(
-                            uid = id,
-                            name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
-                            since = (c.child("since").value as? Number)?.toLong() ?: 0L
-                        )
-                    }.sortedWith(compareBy<Owner>({ it.since }, { it.uid }))
-                    owners.clear(); owners.addAll(list)
-                    // Salas creadas con la versión anterior: el anfitrión aún no figura como propietario.
-                    if (hostUid == uid && list.none { it.uid == uid }) {
-                        db.getReference("rooms/$code/owners/$uid")
-                            .setValue(mapOf("name" to displayName(), "since" to ServerValue.TIMESTAMP))
-                    }
-                    evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(requireNotNull(ownersListener) { "ownersListener es null" })
-        }
-
-        // 5) Lista de espera.
-        queueRef = db.getReference("rooms/$code/queue").also { ref ->
-            queueListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val title = c.child("title").getValue(String::class.java) ?: return@mapNotNull null
-                        QueueItem(
-                            id = id,
-                            title = title,
-                            artist = c.child("artist").getValue(String::class.java) ?: "",
-                            duration = (c.child("duration").value as? Number)?.toLong() ?: 0L,
-                            addedBy = c.child("addedBy").getValue(String::class.java) ?: return@mapNotNull null,
-                            addedByName = c.child("addedByName").getValue(String::class.java) ?: "",
-                            pos = (c.child("pos").value as? Number)?.toDouble() ?: 0.0
-                        )
-                    }.sortedWith(compareBy<QueueItem>({ it.pos }, { it.id }))
-                    queue.clear(); queue.addAll(list)
-                    myQueuedSongs.keys.retainAll(list.map { it.id }.toSet())
-                    evaluateIdle()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(requireNotNull(queueListener) { "queueListener es null" })
-        }
-
-        // 6) Votos para saltar.
-        votesRef = db.getReference("rooms/$code/skipVotes").also { ref ->
-            votesListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    voteMap.clear()
-                    s.children.forEach { c ->
-                        val id = c.key ?: return@forEach
-                        c.getValue(String::class.java)?.let { voteMap[id] = it }
-                    }
-                    recomputeVotes()
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(requireNotNull(votesListener) { "votesListener es null" })
-        }
-
-        // 6b) Chat de la sala: últimos CHAT_LIMIT mensajes + lista de expulsados del chat.
-        chatBaselineDone = false
-        chatQuery = db.getReference("rooms/$code/chat").limitToLast(CHAT_LIMIT).also { q ->
-            chatListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val me = myUid()
-                    val list = s.children.mapNotNull { c ->
-                        val id = c.key ?: return@mapNotNull null
-                        val sender = c.child("uid").getValue(String::class.java) ?: return@mapNotNull null
-                        val text = c.child("text").getValue(String::class.java) ?: return@mapNotNull null
-                        ChatMessage(
-                            id = id,
-                            uid = sender,
-                            name = c.child("name").getValue(String::class.java) ?: "",
-                            text = text,
-                            at = (c.child("at").value as? Number)?.toLong() ?: serverNow(),
-                            isSystem = c.child("type").getValue(String::class.java) == "sys",
-                            event = c.child("event").getValue(String::class.java),
-                            replyId = c.child("replyId").getValue(String::class.java),
-                            replyUid = c.child("replyUid").getValue(String::class.java),
-                            replyName = c.child("replyName").getValue(String::class.java),
-                            replyText = c.child("replyText").getValue(String::class.java)
-                        )
-                    }
-                    val known = chat.map { it.id }.toHashSet()
-                    // El primer snapshot es el historial: no cuenta como "nuevo".
-                    val fresh = if (chatBaselineDone) list.filter { it.id !in known && !it.isSystem && it.uid != me } else emptyList()
-                    chat.clear(); chat.addAll(list)
-                    chatBaselineDone = true
-                    if (fresh.isNotEmpty() && !chatVisible) onChatArrived(fresh)
-                }
-                override fun onCancelled(e: DatabaseError) {
-                    Log.w(TAG, "chat cancelled: ${e.message}")
-                }
-            }
-            q.addValueEventListener(requireNotNull(chatListener) { "chatListener es null" })
-        }
-        chatMutedRef = db.getReference("rooms/$code/chatMuted").also { ref ->
-            chatMutedListener = object : ValueEventListener {
-                override fun onDataChange(s: DataSnapshot) {
-                    val wasMuted = iAmChatMuted
-                    val ids = s.children.mapNotNull { it.key }
-                    chatMutedUids.clear(); chatMutedUids.addAll(ids)
-                    if (!wasMuted && iAmChatMuted) toast(appContext.getString(R.string.tgc_you_muted))
-                }
-                override fun onCancelled(e: DatabaseError) {}
-            }
-            ref.addValueEventListener(requireNotNull(chatMutedListener) { "chatMutedListener es null" })
-        }
-
-        // 7) Estado de reproducción. Todos lo escuchan; solo el controlador lo publica.
-        stateRef = db.getReference("rooms/$code/state")
-        stateListener = object : ValueEventListener {
+private fun TogetherManager.attachMembers(code: String, uid: String) {
+    // 3) Miembros.
+    membersRef = db.getReference("rooms/$code/members").also { ref ->
+        membersListener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                if (isController) return // soy yo quien publica; no me sigo a mí mismo
-                val st = parseState(s)
-                if (st == null) {
-                    // Sala libre: nadie está reproduciendo.
-                    latestHostState = null
-                    nowPlayingText = null; nowAddedByName = null; missingSongText = null
-                    reportMissing(null)
-                    recomputeVotes()
-                    return
+                val list = s.children.mapNotNull { c ->
+                    val id = c.key ?: return@mapNotNull null
+                    val online = c.child("online").getValue(Boolean::class.java) ?: false
+                    // Los nodos viejos con online=false son fantasmas de versiones anteriores: se ignoran.
+                    if (!online) return@mapNotNull null
+                    Member(
+                        uid = id,
+                        name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
+                        online = true,
+                        isHost = id == hostUid,
+                        missing = c.child("missing").getValue(String::class.java),
+                        avatar = c.child("avatar").getValue(String::class.java),
+                        look = c.child("look").getValue(String::class.java),
+                        joinedAt = (c.child("joinedAt").value as? Number)?.toLong() ?: 0L
+                    )
+                }.sortedWith(compareByDescending<Member> { it.isHost }.thenBy { it.name.lowercase() })
+                members.clear(); members.addAll(list)
+                list.forEach { m -> m.avatar?.let { a -> chatAvatars[m.uid] = a } }
+                // Tope de MAX_MEMBERS conectados: sobran los que entraron al final (el anfitrión nunca).
+                val over = TogetherQueueLogic.overflowUids(
+                    list.map { TogetherQueueLogic.OnlineEntry(it.uid, it.joinedAt, it.isHost) }, MAX_MEMBERS
+                )
+                if (over.isNotEmpty()) {
+                    if (uid in over) {
+                        scope.launch {
+                            toast(appContext.getString(R.string.tgm_room_full, MAX_MEMBERS))
+                            leaveInternal(removeRemote = true)
+                        }
+                        return
+                    }
+                    // Respaldo: quien cumple las reglas se sale solo (arriba). Si pasado un margen sigue
+                    // sobrando alguien (cliente modificado), el anfitrión lo saca y lo bloquea.
+                    if (isHost) scheduleOverflowEnforcement(code)
                 }
-                latestHostState = st
-                nowAddedByName = st.addedByName
-                recomputeVotes()
-                scope.launch { applyHostState(st) }
+                if (status == Status.CONNECTING) {
+                    status = Status.CONNECTED; statusDetail = ""
+                }
+                evaluateMissing()
+                evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
             }
             override fun onCancelled(e: DatabaseError) {
-                Log.w(TAG, "state cancelled: ${e.message}")
+                scope.launch { handleMembersCancelled(code, uid, e) }
             }
         }
-        requireNotNull(stateRef) { "stateRef es null" }.addValueEventListener(requireNotNull(stateListener) { "stateListener es null" })
-
-        startPublishing()
+        ref.addValueEventListener(requireNotNull(membersListener) { "membersListener es null" })
     }
+}
 
-    // Registra presencia y adjunta los listeners dependientes solo cuando members/$uid
-    // se haya escrito con éxito (callback onRegistered).
-    registerPresence(myRef, onRegistered = { attachMemberDependentListeners() })
-
-    // Listener de reconexión: cuando Firebase vuelve a conectar después de una caída,
-    // se re-registra presencia (el nodo de onDisconnect ya se ejecutó y online=false).
-    // Si los listeners ya están activos, NO se adjuntan de nuevo (la bandera lo evita);
-    // si se habían caído por un detach intermedio, attachMemberDependentListeners() los recrea.
-    connectedRef = db.getReference(".info/connected").also { ref ->
-        connectedListener = object : ValueEventListener {
+private fun TogetherManager.attachOwners(code: String, uid: String) {
+    // 4) Propietarios.
+    ownersRef = db.getReference("rooms/$code/owners").also { ref ->
+        ownersListener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                if (s.getValue(Boolean::class.java) != true) return
-                // Tras reconectar hay que volver a avisar si me falta la canción.
-                reportedMissing = null
-                // Re-registra presencia; el callback adjunta listeners solo si aún no están.
-                registerPresence(myRef, onRegistered = { attachMemberDependentListeners() })
+                val list = s.children.mapNotNull { c ->
+                    val id = c.key ?: return@mapNotNull null
+                    Owner(
+                        uid = id,
+                        name = c.child("name").getValue(String::class.java) ?: appContext.getString(R.string.tgm_guest),
+                        since = (c.child("since").value as? Number)?.toLong() ?: 0L
+                    )
+                }.sortedWith(compareBy<Owner>({ it.since }, { it.uid }))
+                owners.clear(); owners.addAll(list)
+                // Salas creadas con la versión anterior: el anfitrión aún no figura como propietario.
+                if (hostUid == uid && list.none { it.uid == uid }) {
+                    db.getReference("rooms/$code/owners/$uid")
+                        .setValue(mapOf("name" to displayName(), "since" to ServerValue.TIMESTAMP))
+                }
+                evaluateIdle(); evaluateTakeover(); evaluatePromotion(); recomputeVotes()
             }
             override fun onCancelled(e: DatabaseError) {}
         }
-        ref.addValueEventListener(requireNotNull(connectedListener) { "connectedListener es null" })
+        ref.addValueEventListener(requireNotNull(ownersListener) { "ownersListener es null" })
     }
+}
+
+private fun TogetherManager.attachQueue(code: String) {
+    // 5) Lista de espera.
+    queueRef = db.getReference("rooms/$code/queue").also { ref ->
+        queueListener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                val list = s.children.mapNotNull { c ->
+                    val id = c.key ?: return@mapNotNull null
+                    val title = c.child("title").getValue(String::class.java) ?: return@mapNotNull null
+                    QueueItem(
+                        id = id,
+                        title = title,
+                        artist = c.child("artist").getValue(String::class.java) ?: "",
+                        duration = (c.child("duration").value as? Number)?.toLong() ?: 0L,
+                        addedBy = c.child("addedBy").getValue(String::class.java) ?: return@mapNotNull null,
+                        addedByName = c.child("addedByName").getValue(String::class.java) ?: "",
+                        pos = (c.child("pos").value as? Number)?.toDouble() ?: 0.0
+                    )
+                }.sortedWith(compareBy<QueueItem>({ it.pos }, { it.id }))
+                queue.clear(); queue.addAll(list)
+                myQueuedSongs.keys.retainAll(list.map { it.id }.toSet())
+                evaluateIdle()
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        }
+        ref.addValueEventListener(requireNotNull(queueListener) { "queueListener es null" })
+    }
+}
+
+private fun TogetherManager.attachVotes(code: String) {
+    // 6) Votos para saltar.
+    votesRef = db.getReference("rooms/$code/skipVotes").also { ref ->
+        votesListener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                voteMap.clear()
+                s.children.forEach { c ->
+                    val id = c.key ?: return@forEach
+                    c.getValue(String::class.java)?.let { voteMap[id] = it }
+                }
+                recomputeVotes()
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        }
+        ref.addValueEventListener(requireNotNull(votesListener) { "votesListener es null" })
+    }
+}
+
+private fun TogetherManager.attachChat(code: String) {
+    // 6b) Chat de la sala: últimos CHAT_LIMIT mensajes + lista de expulsados del chat.
+    chatBaselineDone = false
+    chatQuery = db.getReference("rooms/$code/chat").limitToLast(CHAT_LIMIT).also { q ->
+        chatListener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                val me = myUid()
+                val list = s.children.mapNotNull { c ->
+                    val id = c.key ?: return@mapNotNull null
+                    val sender = c.child("uid").getValue(String::class.java) ?: return@mapNotNull null
+                    val text = c.child("text").getValue(String::class.java) ?: return@mapNotNull null
+                    ChatMessage(
+                        id = id,
+                        uid = sender,
+                        name = c.child("name").getValue(String::class.java) ?: "",
+                        text = text,
+                        at = (c.child("at").value as? Number)?.toLong() ?: serverNow(),
+                        isSystem = c.child("type").getValue(String::class.java) == "sys",
+                        event = c.child("event").getValue(String::class.java),
+                        replyId = c.child("replyId").getValue(String::class.java),
+                        replyUid = c.child("replyUid").getValue(String::class.java),
+                        replyName = c.child("replyName").getValue(String::class.java),
+                        replyText = c.child("replyText").getValue(String::class.java)
+                    )
+                }
+                val known = chat.map { it.id }.toHashSet()
+                // El primer snapshot es el historial: no cuenta como "nuevo".
+                val fresh = if (chatBaselineDone) list.filter { it.id !in known && !it.isSystem && it.uid != me } else emptyList()
+                chat.clear(); chat.addAll(list)
+                chatBaselineDone = true
+                if (fresh.isNotEmpty() && !chatVisible) onChatArrived(fresh)
+            }
+            override fun onCancelled(e: DatabaseError) {
+                Log.w(TAG, "chat cancelled: ${e.message}")
+            }
+        }
+        q.addValueEventListener(requireNotNull(chatListener) { "chatListener es null" })
+    }
+    chatMutedRef = db.getReference("rooms/$code/chatMuted").also { ref ->
+        chatMutedListener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                val wasMuted = iAmChatMuted
+                val ids = s.children.mapNotNull { it.key }
+                chatMutedUids.clear(); chatMutedUids.addAll(ids)
+                if (!wasMuted && iAmChatMuted) toast(appContext.getString(R.string.tgc_you_muted))
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        }
+        ref.addValueEventListener(requireNotNull(chatMutedListener) { "chatMutedListener es null" })
+    }
+}
+
+private fun TogetherManager.attachState(code: String) {
+    // 7) Estado de reproducción. Todos lo escuchan; solo el controlador lo publica.
+    stateRef = db.getReference("rooms/$code/state")
+    stateListener = object : ValueEventListener {
+        override fun onDataChange(s: DataSnapshot) {
+            if (isController) return // soy yo quien publica; no me sigo a mí mismo
+            val st = parseState(s)
+            if (st == null) {
+                // Sala libre: nadie está reproduciendo.
+                latestHostState = null
+                nowPlayingText = null; nowAddedByName = null; missingSongText = null
+                reportMissing(null)
+                recomputeVotes()
+                return
+            }
+            latestHostState = st
+            nowAddedByName = st.addedByName
+            recomputeVotes()
+            scope.launch { applyHostState(st) }
+        }
+        override fun onCancelled(e: DatabaseError) {
+            Log.w(TAG, "state cancelled: ${e.message}")
+        }
+    }
+    requireNotNull(stateRef) { "stateRef es null" }.addValueEventListener(requireNotNull(stateListener) { "stateListener es null" })
 }
 
 internal fun TogetherManager.detach() {

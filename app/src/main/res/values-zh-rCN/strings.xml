@@ -400,4 +400,8 @@
     <string name="jp_scrolled_up">已向上滚动</string>
     <string name="jp_scrolled_down">已向下滚动</string>
     <string name="jp_done_i_tapped_it">好了，已点击</string>
+    <string name="jp_sms_unconfirmed">无法确认发给 %1$s 的短信是否已发送。重试前请先在短信应用中查看。</string>
+    <string name="jp_sms_radio_off">短信未发送：手机无线网络已关闭（飞行模式？）。</string>
+    <string name="jp_sms_no_service">短信未发送：没有信号。</string>
+    <string name="jp_sms_failed">短信未发送（错误 %1$s）。请检查余额、套餐和用于短信的 SIM 卡。</string>
 </resources>

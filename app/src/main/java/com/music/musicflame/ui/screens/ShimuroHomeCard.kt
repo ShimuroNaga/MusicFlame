@@ -175,22 +175,31 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
         }
     }
 
-    // Al SALIR de la card (se destruye la composición), despedida por nombre.
-    DisposableEffect(Unit) {
-        onDispose {
-            val farewell = if (timeOfDay == ShimuroTimeOfDay.DAY) {
-                composeResources.getString(R.string.shimuro_farewell_day, userFirstName)
-            } else {
-                composeResources.getString(R.string.shimuro_farewell_night, userFirstName)
-            }
-            Toast.makeText(context, farewell, Toast.LENGTH_SHORT).show()
-        }
-    }
+    ShimuroFarewell(timeOfDay, userFirstName)
 
     fun playPop() {
         scope.launch {
             popScale.animateTo(1.03f, animationSpec = tween(90))
             popScale.animateTo(1f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        }
+    }
+
+    // Secuencia única: se levanta de la silla, se pone de pie, sonríe y dice [line].
+    fun standUp(line: String) {
+        isAnimatingStandUp = true
+        bubbleVisible = false
+        scope.launch {
+            dayVisual = DayVisual.ALONE
+            delay(380)
+            dayVisual = DayVisual.STANDING_CALM
+            delay(380)
+            dayVisual = DayVisual.STANDING_SMILE
+            delay(320)
+            dayVisual = DayVisual.STANDING_TALK
+            bubbleText = line
+            bubbleVisible = true
+            hasStoodUp = true
+            isAnimatingStandUp = false
         }
     }
 
@@ -208,21 +217,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
             ShimuroTimeOfDay.DAY -> {
                 if (!hasStoodUp) {
                     // Secuencia única: se levanta de la silla, se pone de pie, sonríe y habla.
-                    isAnimatingStandUp = true
-                    bubbleVisible = false
-                    scope.launch {
-                        dayVisual = DayVisual.ALONE
-                        delay(380)
-                        dayVisual = DayVisual.STANDING_CALM
-                        delay(380)
-                        dayVisual = DayVisual.STANDING_SMILE
-                        delay(320)
-                        dayVisual = DayVisual.STANDING_TALK
-                        bubbleText = composeResources.getString(R.string.shimuro_default_line)
-                        bubbleVisible = true
-                        hasStoodUp = true
-                        isAnimatingStandUp = false
-                    }
+                    standUp(composeResources.getString(R.string.shimuro_default_line))
                 } else {
                     // Ya de pie: solo alterna calma <-> hablando, siempre diciendo lo mismo.
                     dayVisual = if (dayVisual == DayVisual.STANDING_TALK) DayVisual.STANDING_CALM else DayVisual.STANDING_TALK
@@ -246,21 +241,7 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
             }
             ShimuroTimeOfDay.DAY -> {
                 if (!hasStoodUp) {
-                    isAnimatingStandUp = true
-                    bubbleVisible = false
-                    scope.launch {
-                        dayVisual = DayVisual.ALONE
-                        delay(380)
-                        dayVisual = DayVisual.STANDING_CALM
-                        delay(380)
-                        dayVisual = DayVisual.STANDING_SMILE
-                        delay(320)
-                        dayVisual = DayVisual.STANDING_TALK
-                        hasStoodUp = true
-                        isAnimatingStandUp = false
-                        bubbleText = composeResources.getString(faq.answer)
-                        bubbleVisible = true
-                    }
+                    standUp(composeResources.getString(faq.answer))
                 } else {
                     dayVisual = DayVisual.STANDING_TALK
                     bubbleText = composeResources.getString(faq.answer)
@@ -283,142 +264,14 @@ fun ShimuroHomeCard(modifier: Modifier = Modifier) {
             // Sin título propio acá: SettingsScreen ya muestra "Hogar de Shimuro"
             // como encabezado de la sección (sectionHeader), se veía duplicado.
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Volvió a 3:2 (casi idéntico a la proporción real de las
-                    // fotos, 1541x1020 ≈ 1.51:1) para no recortar de más el
-                    // cuarto al hacer Crop.
-                    .aspectRatio(if (timeOfDay == ShimuroTimeOfDay.DAY) 3f / 2f else 16f / 9f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .graphicsLayer {
-                        scaleX = popScale.value
-                        scaleY = popScale.value
-                    }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onTap() },
-                contentAlignment = Alignment.BottomStart
-            ) {
-                when (timeOfDay) {
-                    ShimuroTimeOfDay.DAY -> {
-                        Crossfade(
-                            targetState = dayVisual,
-                            animationSpec = tween(220),
-                            label = "shimuro_home_day_visual"
-                        ) { visual ->
-                            when (visual) {
-                                DayVisual.SITTING -> {
-                                    // Foto plana: Shimuro ya sentado en el cuarto.
-                                    Image(
-                                        painter = painterResource(id = R.drawable.mascot_room_day),
-                                        contentDescription = stringResource(R.string.shimuro_cd_sitting),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                DayVisual.ALONE -> {
-                                    // Foto plana: la silla sola, paso intermedio de la animación.
-                                    Image(
-                                        painter = painterResource(id = R.drawable.mascot_room_day_alone),
-                                        contentDescription = stringResource(R.string.shimuro_cd_standing),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                else -> {
-                                    // De pie: el cuarto vacío queda FIJO de fondo, y el sticker de
-                                    // Shimuro (calma/sonríe/habla) se compone encima, parado, tocando
-                                    // el borde superior e inferior del recuadro (ver nota de scale abajo).
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RectangleShape)
-                                    ) {
-                                        Image(
-                                            painter = painterResource(id = R.drawable.mascot_room_day_alone),
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                        val stickerRes = standingStickerFor(visual)
-                                        if (stickerRes != null) {
-                                            // Box propio con contentAlignment explícito: más confiable
-                                            // para centrar que encadenar .align() con otros modifiers.
-                                            Box(
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentAlignment = Alignment.BottomCenter
-                                            ) {
-                                                Image(
-                                                    painter = painterResource(id = stickerRes),
-                                                    contentDescription = when (visual) {
-                                                        DayVisual.STANDING_SMILE -> stringResource(R.string.shimuro_cd_smiling)
-                                                        DayVisual.STANDING_TALK -> stringResource(R.string.shimuro_cd_talking)
-                                                        else -> stringResource(R.string.shimuro_cd_standing_up)
-                                                    },
-                                                    contentScale = ContentScale.Fit,
-                                                    modifier = Modifier
-                                                        .fillMaxHeight(1f)
-                                                        .graphicsLayer {
-                                                            // Los 3 PNG (mascot_day/smile_day/talk_day)
-                                                            // traen ~3% de margen blanco horneado arriba
-                                                            // y ~2.5% abajo. Con origen en el CENTRO (no
-                                                            // abajo: eso empujaba el margen inferior hacia
-                                                            // ADENTRO en vez de sacarlo), este zoom empuja
-                                                            // ambos márgenes fuera del recuadro parejo, y
-                                                            // el .clip de arriba los recorta.
-                                                            scaleX = 1.07f
-                                                            scaleY = 1.07f
-                                                        }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    ShimuroTimeOfDay.NIGHT -> {
-                        ShimuroHomeCardSeccion3(nightTalking)
-                    }
-                }
-
-                ShimuroHomeCardSeccion2(bubbleVisible, bubbleText)
-            }
+            ShimuroStage(timeOfDay, popScale, dayVisual, nightTalking, bubbleVisible, bubbleText, onTap = { onTap() })
 
             // --- Preguntas frecuentes, en la voz de Shimuro ---
             // Ya no se despliegan solas: son botones/filas seleccionables que
             // hacen que Shimuro responda arriba, en su bubble (solo la
             // respuesta, sin repetir la pregunta).
             ShimuroHomeCardSeccion1()
-            shimuroFaq.forEachIndexed { index, faq ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectFaq(faq) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(faq.question),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.shimuro_cd_ask),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (index != shimuroFaq.lastIndex) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                }
-            }
+            ShimuroFaqList(onSelect = { onSelectFaq(it) })
             Spacer(Modifier.padding(bottom = 4.dp))
         }
     }
@@ -480,4 +333,172 @@ private fun ShimuroHomeCardSeccion1(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
     )
 
+}
+
+@Composable
+private fun ShimuroFarewell(timeOfDay: ShimuroTimeOfDay, userFirstName: String) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    // Al SALIR de la card (se destruye la composición), despedida por nombre.
+    DisposableEffect(Unit) {
+        onDispose {
+            val farewell = if (timeOfDay == ShimuroTimeOfDay.DAY) {
+                composeResources.getString(R.string.shimuro_farewell_day, userFirstName)
+            } else {
+                composeResources.getString(R.string.shimuro_farewell_night, userFirstName)
+            }
+            Toast.makeText(context, farewell, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+private fun ShimuroDayScene(dayVisual: DayVisual) {
+    Crossfade(
+        targetState = dayVisual,
+        animationSpec = tween(220),
+        label = "shimuro_home_day_visual"
+    ) { visual ->
+        when (visual) {
+            DayVisual.SITTING -> {
+                // Foto plana: Shimuro ya sentado en el cuarto.
+                Image(
+                    painter = painterResource(id = R.drawable.mascot_room_day),
+                    contentDescription = stringResource(R.string.shimuro_cd_sitting),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            DayVisual.ALONE -> {
+                // Foto plana: la silla sola, paso intermedio de la animación.
+                Image(
+                    painter = painterResource(id = R.drawable.mascot_room_day_alone),
+                    contentDescription = stringResource(R.string.shimuro_cd_standing),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            else -> {
+                // De pie: el cuarto vacío queda FIJO de fondo, y el sticker de
+                // Shimuro (calma/sonríe/habla) se compone encima, parado, tocando
+                // el borde superior e inferior del recuadro (ver nota de scale abajo).
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.mascot_room_day_alone),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    val stickerRes = standingStickerFor(visual)
+                    if (stickerRes != null) {
+                        // Box propio con contentAlignment explícito: más confiable
+                        // para centrar que encadenar .align() con otros modifiers.
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Image(
+                                painter = painterResource(id = stickerRes),
+                                contentDescription = when (visual) {
+                                    DayVisual.STANDING_SMILE -> stringResource(R.string.shimuro_cd_smiling)
+                                    DayVisual.STANDING_TALK -> stringResource(R.string.shimuro_cd_talking)
+                                    else -> stringResource(R.string.shimuro_cd_standing_up)
+                                },
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxHeight(1f)
+                                    .graphicsLayer {
+                                        // Los 3 PNG (mascot_day/smile_day/talk_day)
+                                        // traen ~3% de margen blanco horneado arriba
+                                        // y ~2.5% abajo. Con origen en el CENTRO (no
+                                        // abajo: eso empujaba el margen inferior hacia
+                                        // ADENTRO en vez de sacarlo), este zoom empuja
+                                        // ambos márgenes fuera del recuadro parejo, y
+                                        // el .clip de arriba los recorta.
+                                        scaleX = 1.07f
+                                        scaleY = 1.07f
+                                    }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShimuroFaqList(onSelect: (ShimuroFaq) -> Unit) {
+    shimuroFaq.forEachIndexed { index, faq ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onSelect(faq) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(faq.question),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.shimuro_cd_ask),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (index != shimuroFaq.lastIndex) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        }
+    }
+}
+
+@Composable
+private fun ShimuroStage(
+    timeOfDay: ShimuroTimeOfDay,
+    popScale: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    dayVisual: DayVisual,
+    nightTalking: Boolean,
+    bubbleVisible: Boolean,
+    bubbleText: String,
+    onTap: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Volvió a 3:2 (casi idéntico a la proporción real de las
+            // fotos, 1541x1020 ≈ 1.51:1) para no recortar de más el
+            // cuarto al hacer Crop.
+            .aspectRatio(if (timeOfDay == ShimuroTimeOfDay.DAY) 3f / 2f else 16f / 9f)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onTap() },
+        contentAlignment = Alignment.BottomStart
+    ) {
+        when (timeOfDay) {
+            ShimuroTimeOfDay.DAY -> {
+                ShimuroDayScene(dayVisual)
+            }
+
+            ShimuroTimeOfDay.NIGHT -> {
+                ShimuroHomeCardSeccion3(nightTalking)
+            }
+        }
+
+        ShimuroHomeCardSeccion2(bubbleVisible, bubbleText)
+    }
 }

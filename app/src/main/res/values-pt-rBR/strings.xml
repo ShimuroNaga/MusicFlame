@@ -588,4 +588,8 @@
     <string name="jp_scrolled_up">Rolado para cima</string>
     <string name="jp_scrolled_down">Rolado para baixo</string>
     <string name="jp_done_i_tapped_it">Pronto, toquei</string>
+    <string name="jp_sms_unconfirmed">Não consegui confirmar o envio do SMS para %1$s. Veja no app de mensagens antes de tentar de novo.</string>
+    <string name="jp_sms_radio_off">O SMS não foi enviado: a rede do telefone está desligada (modo avião?).</string>
+    <string name="jp_sms_no_service">O SMS não foi enviado: não há sinal.</string>
+    <string name="jp_sms_failed">O SMS não foi enviado (erro %1$s). Verifique seu saldo, seu plano e o chip de SMS.</string>
 </resources>

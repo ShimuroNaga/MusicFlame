@@ -593,4 +593,8 @@
     <string name="jp_scrolled_up">Desplazado hacia arriba</string>
     <string name="jp_scrolled_down">Desplazado hacia abajo</string>
     <string name="jp_done_i_tapped_it">Listo, toqué ahí</string>
+    <string name="jp_sms_unconfirmed">No pude confirmar que el SMS a %1$s se enviara. Revísalo en tu app de mensajes antes de repetirlo.</string>
+    <string name="jp_sms_radio_off">No se envió el SMS: la red del teléfono está apagada (¿modo avión?).</string>
+    <string name="jp_sms_no_service">No se envió el SMS: no hay señal.</string>
+    <string name="jp_sms_failed">No se envió el SMS (error %1$s). Revisa tu saldo, tu plan y la SIM para SMS.</string>
 </resources>

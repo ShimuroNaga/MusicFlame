@@ -1,9 +1,13 @@
 package com.music.musicflame.data
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
@@ -16,9 +20,11 @@ import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.SmsManager
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import com.music.musicflame.R
 import com.music.musicflame.voice.JarvisAccessibilityService
 import com.music.musicflame.voice.VoiceSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -250,10 +256,13 @@ object JarvisPhone {
                     val text = a["text"] ?: return@withContext PhoneResult(false, missingText(ctx, c.tool, lang))
                     if (!granted(ctx, Manifest.permission.SEND_SMS))
                         return@withContext no(R.string.jp_i_don_t_have_permission_2)
-                    val sms = ctx.getSystemService(SmsManager::class.java)
-                    val parts = sms.divideMessage(text)
-                    if (parts.size > 1) sms.sendMultipartTextMessage(num, null, parts, null, null) else sms.sendTextMessage(num, null, text, null, null)
-                    ok(R.string.jp_i_sent_the_text_to, s.label)
+                    when (val code = sendSms(ctx, num, text)) {
+                        Activity.RESULT_OK -> ok(R.string.jp_i_sent_the_text_to, s.label)
+                        null -> no(R.string.jp_sms_unconfirmed, s.label)
+                        SmsManager.RESULT_ERROR_RADIO_OFF -> no(R.string.jp_sms_radio_off)
+                        SmsManager.RESULT_ERROR_NO_SERVICE -> no(R.string.jp_sms_no_service)
+                        else -> no(R.string.jp_sms_failed, code)
+                    }
                 }
                 JarvisTool.OPEN_SETTINGS -> {
                     val page = a["page"] ?: return@withContext PhoneResult(false, missingText(ctx, c.tool, lang))
@@ -318,6 +327,39 @@ object JarvisPhone {
             throw e
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
             PhoneResult(false, s(ctx, lang, R.string.jp_something_failed_with_that_action, e.javaClass.simpleName))
+        }
+    }
+
+    /**
+     * Manda el SMS y espera lo que responda Android por cada parte.
+     * Devuelve [Activity.RESULT_OK] si salieron todas, el código del primer error, o null si no hubo
+     * respuesta a tiempo. "Enviado" significa que salió del teléfono, no que el destinatario lo recibió.
+     */
+    private suspend fun sendSms(ctx: Context, num: String, text: String): Int? {
+        val app = ctx.applicationContext
+        val sms = app.getSystemService(SmsManager::class.java)
+        val parts = sms.divideMessage(text)
+        // Acción única por envío: una respuesta atrasada de otro SMS no puede contar para este.
+        val action = "${app.packageName}.SMS_SENT.${System.nanoTime()}"
+        val result = CompletableDeferred<Int>()
+        var pendingParts = parts.size
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (resultCode != Activity.RESULT_OK) result.complete(resultCode)
+                else if (--pendingParts == 0) result.complete(Activity.RESULT_OK)
+            }
+        }
+        ContextCompat.registerReceiver(app, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+        try {
+            val sent = ArrayList<PendingIntent>(parts.size)
+            for (i in 0 until parts.size) {
+                sent.add(PendingIntent.getBroadcast(app, i, Intent(action).setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE))
+            }
+            if (parts.size > 1) sms.sendMultipartTextMessage(num, null, parts, sent, null)
+            else sms.sendTextMessage(num, null, text, sent[0], null)
+            return withTimeoutOrNull(30_000) { result.await() }
+        } finally {
+            app.unregisterReceiver(receiver)
         }
     }
 

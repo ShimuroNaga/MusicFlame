@@ -4,8 +4,9 @@ import android.content.Context
 import android.util.Log
 import org.json.JSONArray
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Exporta/importa la configuración de MusicFlame (Ajustes) como un archivo
@@ -65,7 +66,7 @@ object ConfigExportRepository {
         "volume_normalization_status"
     )
 
-    fun exportToJson(context: Context): String {
+    suspend fun exportToJson(context: Context): String {
         val prefs = SettingsStore.get(context)
         val entries = JSONObject()
 
@@ -96,8 +97,9 @@ object ConfigExportRepository {
         // Órbita propia (Room, no SharedPreferences). Los nodos se vuelven a enlazar con la
         // biblioteca al restaurar (ruta o título+artista), porque los ids de MediaStore no viajan.
         try {
-            runBlocking(Dispatchers.IO) { OrbitaRepository(context).exportOwnForBackup() }
+            withContext(Dispatchers.IO) { OrbitaRepository(context).exportOwnForBackup() }
                 ?.let { root.put("orbita", it) }
+        } catch (e: CancellationException) { throw e
         } catch (_err: Exception) { com.music.musicflame.data.AppLog.caught(_err); /* un fallo aquí no debe impedir exportar los ajustes */ }
         return root.toString(2)
     }
@@ -108,7 +110,7 @@ object ConfigExportRepository {
      * pensado para mostrarse tal cual en un Toast) si el archivo no tiene el
      * formato esperado.
      */
-    fun importFromJson(context: Context, json: String): Int {
+    suspend fun importFromJson(context: Context, json: String): Int {
         val root = try {
             JSONObject(json)
         } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
@@ -148,7 +150,8 @@ object ConfigExportRepository {
 
         editor.apply()
         root.optJSONArray("orbita")?.let { arr ->
-            try { runBlocking(Dispatchers.IO) { OrbitaRepository(context).restoreOwnFromBackup(arr) } }
+            try { withContext(Dispatchers.IO) { OrbitaRepository(context).restoreOwnFromBackup(arr) } }
+            catch (e: CancellationException) { throw e }
             catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); Log.w("ConfigExport", "No se pudo restaurar el respaldo de Órbita", e) }
         }
         return applied

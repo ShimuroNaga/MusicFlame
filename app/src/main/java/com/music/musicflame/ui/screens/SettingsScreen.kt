@@ -2,6 +2,7 @@ package com.music.musicflame.ui.screens
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.Equalizer
@@ -202,6 +203,37 @@ private class SettingsViewModel : ViewModel() {
     val showNowPlayingColorDialog = mutableStateOf(false)
     val showAlbumArtShapeDialog = mutableStateOf(false)
     val showCoverEditor = mutableStateOf(false)
+
+    var supaUsage by mutableStateOf<SupabaseSalas.Usage?>(null)
+    var supaLoading by mutableStateOf(false)
+    var supaError by mutableStateOf<String?>(null)
+
+    fun refreshSupaUsage() {
+        if (supaLoading) return
+        supaLoading = true
+        supaError = null
+        viewModelScope.launch {
+            try {
+                supaUsage = SupabaseSalas.usage()
+            } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t)
+                supaError = t.message ?: t.javaClass.simpleName
+            } finally {
+                supaLoading = false
+            }
+        }
+    }
+
+    suspend fun exportConfig(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            out.write(com.music.musicflame.data.ConfigExportRepository.exportToJson(context).toByteArray())
+        }
+    }
+
+    /** Devuelve cuántos ajustes se aplicaron. */
+    suspend fun importConfig(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
+        val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+        com.music.musicflame.data.ConfigExportRepository.importFromJson(context, text)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -408,25 +440,10 @@ fun SettingsScreen(
     }
 
     // --- Almacenamiento de Supabase ("En compañía"): SOLO cuenta dueña ---
-    var supaUsage by remember { mutableStateOf<SupabaseSalas.Usage?>(null) }
-    var supaLoading by remember { mutableStateOf(false) }
-    var supaError by remember { mutableStateOf<String?>(null) }
-    val supaScope = rememberCoroutineScope()
-    val refreshSupaUsage: () -> Unit = {
-        if (!supaLoading) {
-            supaLoading = true
-            supaError = null
-            supaScope.launch {
-                try {
-                    supaUsage = SupabaseSalas.usage()
-                } catch (t: Throwable) { com.music.musicflame.data.AppLog.caught(t);
-                    supaError = t.message ?: t.javaClass.simpleName
-                } finally {
-                    supaLoading = false
-                }
-            }
-        }
-    }
+    val supaUsage = vm.supaUsage
+    val supaLoading = vm.supaLoading
+    val supaError = vm.supaError
+    val refreshSupaUsage: () -> Unit = { vm.refreshSupaUsage() }
     LaunchedEffect(Unit) {
         if (licenseRepo.isRealOwnerAccount()) refreshSupaUsage()
     }
@@ -507,14 +524,9 @@ fun SettingsScreen(
     // --- EXPORTAR / IMPORTAR CONFIGURACIÓN (copia de seguridad entre dispositivos) ---
     val exportConfigLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let {
-            // exportToJson usa Room (runBlocking): se ejecuta en IO para no bloquear la UI.
             refreshScope.launch {
                 try {
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(it)?.use { out ->
-                            out.write(com.music.musicflame.data.ConfigExportRepository.exportToJson(context).toByteArray())
-                        }
-                    }
+                    vm.exportConfig(context, it)
                     Toast.makeText(context, composeResources.getString(R.string.settings_configuracion_exportada), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, composeResources.getString(R.string.settings_no_se_pudo_exportar_1_s, e.message), Toast.LENGTH_LONG).show()
@@ -527,10 +539,7 @@ fun SettingsScreen(
         uri?.let {
             refreshScope.launch {
                 try {
-                    val applied = withContext(Dispatchers.IO) {
-                        val text = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() } ?: ""
-                        com.music.musicflame.data.ConfigExportRepository.importFromJson(context, text)
-                    }
+                    val applied = vm.importConfig(context, it)
                     Toast.makeText(context, composeResources.getString(R.string.settings_se_aplicaron_1_s_ajustes_reinicia, applied), Toast.LENGTH_LONG).show()
                 } catch (e: IllegalArgumentException) { com.music.musicflame.data.AppLog.caught(e);
                     Toast.makeText(context, e.message ?: composeResources.getString(R.string.settings_archivo_invalido), Toast.LENGTH_LONG).show()

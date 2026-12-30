@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.music.musicflame.ui.icons.Icon
 import android.app.Activity
 import android.content.ClipData
@@ -123,6 +124,334 @@ private class AiChatViewModel : ViewModel() {
     var pendingPlaylist by mutableStateOf<PendingPlaylist?>(null)
     var pendingQuiz by mutableStateOf<PendingQuiz?>(null)
     var stats by mutableStateOf<Map<Long, SongStat>>(emptyMap())
+
+    private val persistLock = Mutex()
+
+    /** Guarda el historial en IO; el candado evita que dos escrituras se pisen. */
+    suspend fun saveHistory(settings: AiChatSettings, snapshot: List<AiMessage>) =
+        withContext(Dispatchers.IO) { persistLock.withLock { settings.saveHistory(snapshot) } }
+
+    suspend fun loadStats(context: Context) {
+        stats = withContext(Dispatchers.IO) { StatsRepository(context).getAllStats() }
+    }
+
+    suspend fun createPlaylist(context: Context, pending: PendingPlaylist) = withContext(Dispatchers.IO) {
+        PlaylistRepository(context).createPlaylistWithSongs(pending.name, pending.songs.map { it.id })
+    }
+
+    val messages = androidx.compose.runtime.mutableStateListOf<AiMessage>()
+    var isThinking by mutableStateOf(false)
+        private set
+
+    /** Lee el historial guardado al crear la pantalla, salvo que haya una respuesta en curso. */
+    fun reloadHistory(settings: AiChatSettings) {
+        if (isThinking) return
+        messages.clear()
+        messages.addAll(settings.loadHistory())
+    }
+
+    private fun persist(env: AiChatEnv) {
+        with(env) {
+            val snapshot = messages.toList()
+            viewModelScope.launch(Dispatchers.IO) { saveHistory(settings, snapshot) }
+        }
+    }
+
+    fun upsertReply(replyId: Long, text: String, error: Boolean = false, songIds: List<Long>? = null) {
+        val i = messages.indexOfFirst { it.id == replyId }
+        if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
+        else messages[i] = messages[i].copy(text = text, isError = error, songIds = songIds ?: messages[i].songIds)
+    }
+
+    fun runCommand(env: AiChatEnv, text: String, preselected: List<Song>?) {
+        with(env) {
+            pendingPlaylist = null; pendingQuiz = null
+            messages.add(AiMessage(System.nanoTime(), true, text))
+            persist(env)
+            val replyId = System.nanoTime()
+            val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
+            val parsed = AiCommands.parse(text)
+            if (parsed == null) {
+                upsertReply(replyId, context.getString(R.string.ai_cmd_unknown, AiCommands.labels(lang)))
+                persist(env); return
+            }
+            if (!onlineMode) {
+                upsertReply(replyId, context.getString(R.string.ai_cmd_online_only))
+                persist(env); return
+            }
+            val library = SongLibraryHolder.songs
+            val statsSnapshot = stats
+            val nowId = nowPlayingSongId
+            val aiName = name
+            val args = parsed.args
+            val needsLibrary = parsed.cmd in setOf(AiCommand.ANALYZE, AiCommand.OPINION, AiCommand.PLAYLIST, AiCommand.WRAPPED, AiCommand.ROAST, AiCommand.QUIZ)
+            if (library.isEmpty() && needsLibrary) {
+                upsertReply(replyId, context.getString(R.string.ai_cmd_no_library))
+                persist(env); return
+            }
+            isThinking = true
+            val lastUi = AtomicLong(0L)
+            fun streamTo(partial: String) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastUi.get() >= 45L) {
+                    lastUi.set(now)
+                    viewModelScope.launch(Dispatchers.Main.immediate) { upsertReply(replyId, partial) }
+                }
+            }
+            viewModelScope.launch {
+                try {
+                    when (parsed.cmd) {
+                        AiCommand.ANALYZE, AiCommand.OPINION -> {
+                            val res = if (preselected != null) AiCommands.Resolved(preselected.take(AiCommands.MAX_SONGS), emptyList(), false)
+                            else withContext(Dispatchers.Default) { AiCommands.resolveSongs(args, library) }
+                            if (res.songs.isEmpty()) {
+                                val extra = if (res.notFound.isNotEmpty()) "\n" + context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", ")) else ""
+                                upsertReply(replyId, context.getString(R.string.ai_cmd_need_songs) + extra, error = true)
+                                return@launch
+                            }
+                            val req = if (parsed.cmd == AiCommand.ANALYZE) AiCommands.analyze(aiName, lang, res.songs, statsSnapshot)
+                            else AiCommands.opinion(aiName, lang, res.songs, statsSnapshot)
+                            val answer = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo)
+                            val notes = ArrayList<String>(2)
+                            if (res.notFound.isNotEmpty()) notes += context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", "))
+                            if (res.truncated) notes += context.getString(R.string.ai_cmd_too_many, AiCommands.MAX_SONGS)
+                            upsertReply(replyId, (listOf(answer) + notes).joinToString("\n\n"))
+                        }
+                        AiCommand.TELL -> {
+                            val subject = AiCommands.tellSubject(args, library, statsSnapshot, nowId, lang)
+                            subject.song?.let { upsertReply(replyId, "", songIds = listOf(it.id)) }
+                            val req = AiCommands.tell(aiName, lang, subject)
+                            upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                        }
+                        AiCommand.WRAPPED, AiCommand.ROAST -> {
+                            val data = withContext(Dispatchers.Default) { AiCommands.wrappedData(library, statsSnapshot, lang) }
+                            if (parsed.cmd == AiCommand.WRAPPED && !data.hasPlays) {
+                                upsertReply(replyId, context.getString(R.string.ai_cmd_wrapped_empty))
+                                return@launch
+                            }
+                            val req = if (parsed.cmd == AiCommand.WRAPPED) {
+                                upsertReply(replyId, "", songIds = data.topSongs.map { it.id })
+                                AiCommands.wrapped(aiName, lang, data)
+                            } else {
+                                val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(library, statsSnapshot, lang) }
+                                AiCommands.roast(aiName, lang, summary, data)
+                            }
+                            upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                        }
+                        AiCommand.DUEL -> {
+                            val pair = AiCommands.splitDuel(args)
+                            if (pair == null) {
+                                upsertReply(replyId, context.getString(R.string.ai_cmd_duel_need), error = true)
+                                return@launch
+                            }
+                            val sides = withContext(Dispatchers.Default) {
+                                AiCommands.duelSide(pair.first, library, statsSnapshot, lang) to AiCommands.duelSide(pair.second, library, statsSnapshot, lang)
+                            }
+                            val ids = (sides.first.songs + sides.second.songs).map { it.id }
+                            if (ids.isNotEmpty()) upsertReply(replyId, "", songIds = ids)
+                            val req = AiCommands.duel(aiName, lang, sides.first, sides.second)
+                            upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
+                        }
+                        AiCommand.PLAYLIST -> {
+                            val cands = withContext(Dispatchers.Default) { AiCommands.playlistCandidates(args, library, statsSnapshot) }
+                            val req = AiCommands.playlist(aiName, lang, args, cands)
+                            val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
+                            val result = AiCommands.parsePlaylist(raw, cands)
+                            if (result == null) {
+                                upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
+                                return@launch
+                            }
+                            upsertReply(
+                                replyId,
+                                context.getString(R.string.ai_cmd_playlist_ready, result.name, result.songs.size, result.why).trim(),
+                                songIds = result.songs.map { it.id }
+                            )
+                            pendingPlaylist = PendingPlaylist(result.name, result.songs)   // se pregunta antes de guardar nada
+                        }
+                        AiCommand.QUIZ -> {
+                            val req = AiCommands.quiz(aiName, lang, library, statsSnapshot)
+                            val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
+                            val quiz = AiCommands.parseQuiz(raw)
+                            if (quiz == null) {
+                                upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
+                                return@launch
+                            }
+                            upsertReply(replyId, quiz.question)
+                            pendingQuiz = PendingQuiz(quiz.options, quiz.correct, quiz.why)
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
+                    val why = if (e is OnlineAiException) onlineErrorText(context, e)
+                    else context.getString(R.string.ai_error_message, e.message?.take(140) ?: e.javaClass.simpleName)
+                    val existing = messages.firstOrNull { it.id == replyId }
+                    if (existing == null || existing.text.isBlank()) upsertReply(replyId, why, error = true)
+                    else upsertReply(replyId, existing.text + "\n\n" + why)   // se conserva lo que ya había llegado
+                } finally {
+                    isThinking = false
+                    persist(env)
+                }
+            }
+        }
+    }
+
+    fun answerQuiz(env: AiChatEnv, i: Int) {
+        with(env) {
+            val q = pendingQuiz ?: return
+            pendingQuiz = null
+            val now = System.nanoTime()
+            messages.add(AiMessage(now, true, "${'A' + i}) ${q.options[i]}"))
+            val head = if (i == q.correct) context.getString(R.string.ai_cmd_quiz_correct)
+            else context.getString(R.string.ai_cmd_quiz_wrong, "${'A' + q.correct}) ${q.options[q.correct]}")
+            val body = listOfNotNull(head, q.why.takeIf { it.isNotBlank() }, context.getString(R.string.ai_cmd_quiz_again)).joinToString("\n\n")
+            messages.add(AiMessage(now + 1, false, body))
+            persist(env)
+        }
+    }
+
+    fun savePendingPlaylist(env: AiChatEnv) {
+        with(env) {
+            val p = pendingPlaylist ?: return
+            pendingPlaylist = null
+            viewModelScope.launch {
+                val created = createPlaylist(context, p)
+                messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_saved, created.name, created.songIds.size)))
+                persist(env)
+                onPlaylistsChanged()
+            }
+        }
+    }
+
+    fun discardPendingPlaylist(env: AiChatEnv) {
+        with(env) {
+            pendingPlaylist = null
+            messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_discarded)))
+            persist(env)
+        }
+    }
+
+    /** Toca un comando del menú: abre el selector, lo ejecuta o lo deja escrito para completar el argumento. */
+    fun pickCommand(env: AiChatEnv, cmd: AiCommand, send: (String) -> Unit) {
+        with(env) {
+            val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
+            slashOpen = false
+            if (!onlineMode) {
+                input = ""
+                Toast.makeText(context, context.getString(R.string.ai_cmd_online_only), Toast.LENGTH_LONG).show()
+                return
+            }
+            when {
+                cmd.usesPicker -> { input = ""; pickerFor = cmd }
+                cmd.runsAlone -> { input = ""; send("/" + cmd.label(lang)) }
+                else -> input = "/" + cmd.label(lang) + " "
+            }
+        }
+    }
+
+    fun send(env: AiChatEnv, override: String? = null) {
+        with(env) {
+            val text = AiCommands.normalizeSlash((override ?: input).trim())
+            if (text.isEmpty() || isThinking) return
+            if (!activeTermsAccepted) return
+            if (text.startsWith("/")) {
+                val parsedCmd = AiCommands.parse(text)
+                input = ""; slashOpen = false
+                // /analiza y /opinion sin canciones: se abre el selector en vez de mandar un mensaje vacío.
+                if (parsedCmd != null && parsedCmd.cmd.usesPicker && parsedCmd.args.isBlank() && onlineMode) pickerFor = parsedCmd.cmd
+                else runCommand(env, text, null)
+                return
+            }
+            pendingPlaylist = null; pendingQuiz = null
+            if (override == null) input = ""
+            messages.add(AiMessage(System.nanoTime(), true, text))
+            persist(env)
+            isThinking = true
+            val replyId = System.nanoTime()
+            fun upsert(text: String, error: Boolean = false, songIds: List<Long>? = null) {
+                val i = messages.indexOfFirst { it.id == replyId }
+                if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
+                else messages[i] = messages[i].copy(text = text, isError = error)
+            }
+            val lastUiUpdate = AtomicLong(0L)
+            val librarySnapshot = SongLibraryHolder.songs
+            val lang = com.music.musicflame.data.JarvisLang.chatLang(context)   // idioma de la app
+            val statsSnapshot = stats
+            viewModelScope.launch {
+                var fallbackText: String? = null
+                try {
+                    // 1) Búsqueda en la biblioteca REAL (sin IA, instantánea): las tarjetas aparecen YA,
+                    //    sin esperar al modelo, y la IA solo comenta datos verdaderos en vez de adivinar.
+                    val lib = withContext(Dispatchers.Default) {
+                        AiLibraryContext.build(text, librarySnapshot, statsSnapshot, nowPlayingSongId)
+                    }
+                    // Resumen fijo (cuántas canciones, artistas y géneros top): la IA siempre conoce la biblioteca.
+                    val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(librarySnapshot, statsSnapshot, lang) }
+                    fallbackText = lib.fallbackText
+                    if (lib.picks.isNotEmpty()) upsert("", songIds = lib.picks.map { it.id })
+
+                    if (!onlineMode && !LocalLlm.isReady(context)) {
+                        val hint = context.getString(R.string.ai_no_model_message)
+                        if (lib.picks.isNotEmpty()) upsert(listOfNotNull(lib.fallbackText, hint).joinToString("\n\n"))
+                        else upsert(hint, error = true)
+                        return@launch
+                    }
+
+                    // 2) El modelo redacta el comentario con esos datos (online o local según el modo elegido).
+                    val history = messages.toList()
+                    var prefix = ""   // aviso que se antepone si la IA online falla y responde la offline de respaldo
+                    fun onPartial(partial: String) {
+                        // callback desde hilo de fondo: se limita a ~22 fps y se pasa al hilo principal
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastUiUpdate.get() >= 45L) {
+                            lastUiUpdate.set(now)
+                            val shown = prefix + partial
+                            viewModelScope.launch(Dispatchers.Main.immediate) { upsert(shown) }
+                        }
+                    }
+                    val answer = if (onlineMode) {
+                        try {
+                            OnlineLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                        } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
+                            // Sin internet, cuota agotada o Groq caído: si hay modelo offline descargado, responde ese.
+                            val canFallBack = e.kind in setOf(OnlineErrorKind.RATE_LIMIT, OnlineErrorKind.NETWORK, OnlineErrorKind.SERVER) &&
+                                LocalLlm.isReady(context)
+                            if (!canFallBack) throw e
+                            prefix = context.getString(R.string.ai_online_fallback_notice) + "\n\n"
+                            upsert(prefix.trim())
+                            LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                        }
+                    } else {
+                        LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
+                    }
+                    upsert(prefix + answer)   // texto final completo, siempre
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
+                    val existing = messages.firstOrNull { it.id == replyId }
+                    if (e is OnlineAiException) {
+                        // Error de la IA online: se explica con un texto claro (y se conservan las tarjetas si las hay).
+                        if (existing == null || existing.text.isBlank()) {
+                            val why = onlineErrorText(context, e)
+                            val fb = fallbackText
+                            if (existing != null && fb != null) upsert(listOf(fb, why).joinToString("\n\n"))
+                            else upsert(why, error = true)
+                        }
+                    } else if (existing == null || existing.text.isBlank()) {
+                        val fb = fallbackText
+                        if (existing != null && fb != null) upsert(fb)   // hay tarjetas: se conservan con un texto simple
+                        else {
+                            val reason = e.message?.take(140) ?: e.javaClass.simpleName
+                            upsert(context.getString(R.string.ai_error_message, reason), error = true)
+                        }
+                    }
+                } finally {
+                    isThinking = false
+                    persist(env)
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -151,7 +480,6 @@ fun AiChatScreen(
     val vm = viewModel { AiChatViewModel() }
     val context = LocalContext.current
     val settings = remember { AiChatSettings(context).also { it.purgeLegacyBackground() } }
-    val scope = rememberCoroutineScope()
 
     // --- Ajustes en vivo: Ajustes > IA escribe en SharedPreferences y esto se entera solo ---
     var name by remember { mutableStateOf(settings.getName()) }
@@ -181,10 +509,9 @@ fun AiChatScreen(
         onDispose { settings.prefs.unregisterOnChangeListener(listener) }
     }
 
-    val messages = remember { mutableStateListOf<AiMessage>().apply { addAll(settings.loadHistory()) } }
+    val messages = remember { vm.reloadHistory(settings); vm.messages }
     var input by vm::input
-    val isThinkingState = remember { mutableStateOf(false) }
-    val isThinking by isThinkingState
+    val isThinking = vm.isThinking
     val listState = rememberLazyListState()
     // --- Comandos "/": menú, selector de canciones y acciones que esperan una respuesta del usuario ---
     var slashOpen by vm::slashOpen
@@ -199,7 +526,6 @@ fun AiChatScreen(
     // adjustResize (sin pan, solo insets) y al salir se restaura el modo anterior para no afectar otras pantallas.
     val librarySongs = SongLibraryHolder.songs
     val songsById = remember(librarySongs) { librarySongs.associateBy { it.id } }
-    val persistLock = remember { Mutex() }
 
     // Puntos animados solo mientras no haya llegado ningún trozo de la respuesta
     val showTyping = isThinking && messages.lastOrNull()?.fromUser != false
@@ -211,7 +537,7 @@ fun AiChatScreen(
     val scheme = MaterialTheme.colorScheme
     val customColor = remember(bubbleHex) { parseCustomTextColor(bubbleHex) }
 
-    val session = AiChatSession(context, scope, vm, messages, settings, persistLock, isThinkingState, name, onlineMode, activeTermsAccepted, nowPlayingLabel, nowPlayingSongId, onPlaylistsChanged)
+    val session = AiChatSession(vm, AiChatEnv(context, settings, name, onlineMode, activeTermsAccepted, nowPlayingLabel, nowPlayingSongId, onPlaylistsChanged))
 
     AiChatDialogs(vm, settings, isActive, onlineMode, activeTermsAccepted, termsAcceptedState, onlineTermsAcceptedState, session)
 
@@ -558,318 +884,26 @@ private fun onlineErrorText(context: Context, e: OnlineAiException): String = wh
     OnlineErrorKind.OTHER -> context.getString(R.string.ai_online_err_other, e.message?.take(140) ?: "")
 }
 
-/** Comandos "/", quiz, playlists pendientes y envío de mensajes del chat de IA. Se crea en cada recomposición. */
-private class AiChatSession(
-    private val context: Context,
-    private val scope: kotlinx.coroutines.CoroutineScope,
-    private val vm: AiChatViewModel,
-    private val messages: androidx.compose.runtime.snapshots.SnapshotStateList<AiMessage>,
-    private val settings: AiChatSettings,
-    private val persistLock: Mutex,
-    isThinkingState: androidx.compose.runtime.MutableState<Boolean>,
-    private val name: String,
-    private val onlineMode: Boolean,
-    private val activeTermsAccepted: Boolean,
-    private val nowPlayingLabel: String?,
-    private val nowPlayingSongId: Long?,
-    private val onPlaylistsChanged: () -> Unit,
-) {
-    private var isThinking by isThinkingState
-    private var input by vm::input
-    private var slashOpen by vm::slashOpen
-    private var pickerFor by vm::pickerFor
-    private var pendingPlaylist by vm::pendingPlaylist
-    private var pendingQuiz by vm::pendingQuiz
-    private val stats by vm::stats
+/** Datos de la pantalla que las acciones del chat necesitan en el momento de usarse. */
+private class AiChatEnv(
+    val context: Context,
+    val settings: AiChatSettings,
+    val name: String,
+    val onlineMode: Boolean,
+    val activeTermsAccepted: Boolean,
+    val nowPlayingLabel: String?,
+    val nowPlayingSongId: Long?,
+    val onPlaylistsChanged: () -> Unit,
+)
 
-    private fun persist() {
-        val snapshot = messages.toList()
-        scope.launch(Dispatchers.IO) { persistLock.withLock { settings.saveHistory(snapshot) } }   // nunca escribir a disco en el hilo principal
-    }
-
-    fun upsertReply(replyId: Long, text: String, error: Boolean = false, songIds: List<Long>? = null) {
-        val i = messages.indexOfFirst { it.id == replyId }
-        if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
-        else messages[i] = messages[i].copy(text = text, isError = error, songIds = songIds ?: messages[i].songIds)
-    }
-
-    fun runCommand(text: String, preselected: List<Song>?) {
-        pendingPlaylist = null; pendingQuiz = null
-        messages.add(AiMessage(System.nanoTime(), true, text))
-        persist()
-        val replyId = System.nanoTime()
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
-        val parsed = AiCommands.parse(text)
-        if (parsed == null) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_unknown, AiCommands.labels(lang)))
-            persist(); return
-        }
-        if (!onlineMode) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_online_only))
-            persist(); return
-        }
-        val library = SongLibraryHolder.songs
-        val statsSnapshot = stats
-        val nowId = nowPlayingSongId
-        val aiName = name
-        val args = parsed.args
-        val needsLibrary = parsed.cmd in setOf(AiCommand.ANALYZE, AiCommand.OPINION, AiCommand.PLAYLIST, AiCommand.WRAPPED, AiCommand.ROAST, AiCommand.QUIZ)
-        if (library.isEmpty() && needsLibrary) {
-            upsertReply(replyId, context.getString(R.string.ai_cmd_no_library))
-            persist(); return
-        }
-        isThinking = true
-        val lastUi = AtomicLong(0L)
-        fun streamTo(partial: String) {
-            val now = SystemClock.uptimeMillis()
-            if (now - lastUi.get() >= 45L) {
-                lastUi.set(now)
-                scope.launch(Dispatchers.Main.immediate) { upsertReply(replyId, partial) }
-            }
-        }
-        scope.launch {
-            try {
-                when (parsed.cmd) {
-                    AiCommand.ANALYZE, AiCommand.OPINION -> {
-                        val res = if (preselected != null) AiCommands.Resolved(preselected.take(AiCommands.MAX_SONGS), emptyList(), false)
-                        else withContext(Dispatchers.Default) { AiCommands.resolveSongs(args, library) }
-                        if (res.songs.isEmpty()) {
-                            val extra = if (res.notFound.isNotEmpty()) "\n" + context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", ")) else ""
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_need_songs) + extra, error = true)
-                            return@launch
-                        }
-                        val req = if (parsed.cmd == AiCommand.ANALYZE) AiCommands.analyze(aiName, lang, res.songs, statsSnapshot)
-                        else AiCommands.opinion(aiName, lang, res.songs, statsSnapshot)
-                        val answer = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo)
-                        val notes = ArrayList<String>(2)
-                        if (res.notFound.isNotEmpty()) notes += context.getString(R.string.ai_cmd_not_found, res.notFound.joinToString(", "))
-                        if (res.truncated) notes += context.getString(R.string.ai_cmd_too_many, AiCommands.MAX_SONGS)
-                        upsertReply(replyId, (listOf(answer) + notes).joinToString("\n\n"))
-                    }
-                    AiCommand.TELL -> {
-                        val subject = AiCommands.tellSubject(args, library, statsSnapshot, nowId, lang)
-                        subject.song?.let { upsertReply(replyId, "", songIds = listOf(it.id)) }
-                        val req = AiCommands.tell(aiName, lang, subject)
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.WRAPPED, AiCommand.ROAST -> {
-                        val data = withContext(Dispatchers.Default) { AiCommands.wrappedData(library, statsSnapshot, lang) }
-                        if (parsed.cmd == AiCommand.WRAPPED && !data.hasPlays) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_wrapped_empty))
-                            return@launch
-                        }
-                        val req = if (parsed.cmd == AiCommand.WRAPPED) {
-                            upsertReply(replyId, "", songIds = data.topSongs.map { it.id })
-                            AiCommands.wrapped(aiName, lang, data)
-                        } else {
-                            val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(library, statsSnapshot, lang) }
-                            AiCommands.roast(aiName, lang, summary, data)
-                        }
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.DUEL -> {
-                        val pair = AiCommands.splitDuel(args)
-                        if (pair == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_duel_need), error = true)
-                            return@launch
-                        }
-                        val sides = withContext(Dispatchers.Default) {
-                            AiCommands.duelSide(pair.first, library, statsSnapshot, lang) to AiCommands.duelSide(pair.second, library, statsSnapshot, lang)
-                        }
-                        val ids = (sides.first.songs + sides.second.songs).map { it.id }
-                        if (ids.isNotEmpty()) upsertReply(replyId, "", songIds = ids)
-                        val req = AiCommands.duel(aiName, lang, sides.first, sides.second)
-                        upsertReply(replyId, OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature, ::streamTo))
-                    }
-                    AiCommand.PLAYLIST -> {
-                        val cands = withContext(Dispatchers.Default) { AiCommands.playlistCandidates(args, library, statsSnapshot) }
-                        val req = AiCommands.playlist(aiName, lang, args, cands)
-                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
-                        val result = AiCommands.parsePlaylist(raw, cands)
-                        if (result == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
-                            return@launch
-                        }
-                        upsertReply(
-                            replyId,
-                            context.getString(R.string.ai_cmd_playlist_ready, result.name, result.songs.size, result.why).trim(),
-                            songIds = result.songs.map { it.id }
-                        )
-                        pendingPlaylist = PendingPlaylist(result.name, result.songs)   // se pregunta antes de guardar nada
-                    }
-                    AiCommand.QUIZ -> {
-                        val req = AiCommands.quiz(aiName, lang, library, statsSnapshot)
-                        val raw = OnlineLlm.command(context, req.system, req.user, req.maxTokens, req.temperature)
-                        val quiz = AiCommands.parseQuiz(raw)
-                        if (quiz == null) {
-                            upsertReply(replyId, context.getString(R.string.ai_cmd_parse_fail), error = true)
-                            return@launch
-                        }
-                        upsertReply(replyId, quiz.question)
-                        pendingQuiz = PendingQuiz(quiz.options, quiz.correct, quiz.why)
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);
-                val why = if (e is OnlineAiException) onlineErrorText(context, e)
-                else context.getString(R.string.ai_error_message, e.message?.take(140) ?: e.javaClass.simpleName)
-                val existing = messages.firstOrNull { it.id == replyId }
-                if (existing == null || existing.text.isBlank()) upsertReply(replyId, why, error = true)
-                else upsertReply(replyId, existing.text + "\n\n" + why)   // se conserva lo que ya había llegado
-            } finally {
-                isThinking = false
-                persist()
-            }
-        }
-    }
-
-    fun answerQuiz(i: Int) {
-        val q = pendingQuiz ?: return
-        pendingQuiz = null
-        val now = System.nanoTime()
-        messages.add(AiMessage(now, true, "${'A' + i}) ${q.options[i]}"))
-        val head = if (i == q.correct) context.getString(R.string.ai_cmd_quiz_correct)
-        else context.getString(R.string.ai_cmd_quiz_wrong, "${'A' + q.correct}) ${q.options[q.correct]}")
-        val body = listOfNotNull(head, q.why.takeIf { it.isNotBlank() }, context.getString(R.string.ai_cmd_quiz_again)).joinToString("\n\n")
-        messages.add(AiMessage(now + 1, false, body))
-        persist()
-    }
-
-    fun savePendingPlaylist() {
-        val p = pendingPlaylist ?: return
-        pendingPlaylist = null
-        scope.launch {
-            val created = withContext(Dispatchers.IO) { PlaylistRepository(context).createPlaylistWithSongs(p.name, p.songs.map { it.id }) }
-            messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_saved, created.name, created.songIds.size)))
-            persist()
-            onPlaylistsChanged()
-        }
-    }
-
-    fun discardPendingPlaylist() {
-        pendingPlaylist = null
-        messages.add(AiMessage(System.nanoTime(), false, context.getString(R.string.ai_cmd_playlist_discarded)))
-        persist()
-    }
-
-    /** Toca un comando del menú: abre el selector, lo ejecuta o lo deja escrito para completar el argumento. */
-    fun pickCommand(cmd: AiCommand, send: (String) -> Unit) {
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)
-        slashOpen = false
-        if (!onlineMode) {
-            input = ""
-            Toast.makeText(context, context.getString(R.string.ai_cmd_online_only), Toast.LENGTH_LONG).show()
-            return
-        }
-        when {
-            cmd.usesPicker -> { input = ""; pickerFor = cmd }
-            cmd.runsAlone -> { input = ""; send("/" + cmd.label(lang)) }
-            else -> input = "/" + cmd.label(lang) + " "
-        }
-    }
-
-    fun send(override: String? = null) {
-        val text = AiCommands.normalizeSlash((override ?: input).trim())
-        if (text.isEmpty() || isThinking) return
-        if (!activeTermsAccepted) return
-        if (text.startsWith("/")) {
-            val parsedCmd = AiCommands.parse(text)
-            input = ""; slashOpen = false
-            // /analiza y /opinion sin canciones: se abre el selector en vez de mandar un mensaje vacío.
-            if (parsedCmd != null && parsedCmd.cmd.usesPicker && parsedCmd.args.isBlank() && onlineMode) pickerFor = parsedCmd.cmd
-            else runCommand(text, null)
-            return
-        }
-        pendingPlaylist = null; pendingQuiz = null
-        if (override == null) input = ""
-        messages.add(AiMessage(System.nanoTime(), true, text))
-        persist()
-        isThinking = true
-        val replyId = System.nanoTime()
-        fun upsert(text: String, error: Boolean = false, songIds: List<Long>? = null) {
-            val i = messages.indexOfFirst { it.id == replyId }
-            if (i < 0) messages.add(AiMessage(replyId, false, text, isError = error, songIds = songIds ?: emptyList()))
-            else messages[i] = messages[i].copy(text = text, isError = error)
-        }
-        val lastUiUpdate = AtomicLong(0L)
-        val librarySnapshot = SongLibraryHolder.songs
-        val lang = com.music.musicflame.data.JarvisLang.chatLang(context)   // idioma de la app
-        val statsSnapshot = stats
-        scope.launch {
-            var fallbackText: String? = null
-            try {
-                // 1) Búsqueda en la biblioteca REAL (sin IA, instantánea): las tarjetas aparecen YA,
-                //    sin esperar al modelo, y la IA solo comenta datos verdaderos en vez de adivinar.
-                val lib = withContext(Dispatchers.Default) {
-                    AiLibraryContext.build(text, librarySnapshot, statsSnapshot, nowPlayingSongId)
-                }
-                // Resumen fijo (cuántas canciones, artistas y géneros top): la IA siempre conoce la biblioteca.
-                val summary = withContext(Dispatchers.Default) { AiLibraryContext.summary(librarySnapshot, statsSnapshot, lang) }
-                fallbackText = lib.fallbackText
-                if (lib.picks.isNotEmpty()) upsert("", songIds = lib.picks.map { it.id })
-
-                if (!onlineMode && !LocalLlm.isReady(context)) {
-                    val hint = context.getString(R.string.ai_no_model_message)
-                    if (lib.picks.isNotEmpty()) upsert(listOfNotNull(lib.fallbackText, hint).joinToString("\n\n"))
-                    else upsert(hint, error = true)
-                    return@launch
-                }
-
-                // 2) El modelo redacta el comentario con esos datos (online o local según el modo elegido).
-                val history = messages.toList()
-                var prefix = ""   // aviso que se antepone si la IA online falla y responde la offline de respaldo
-                fun onPartial(partial: String) {
-                    // callback desde hilo de fondo: se limita a ~22 fps y se pasa al hilo principal
-                    val now = SystemClock.uptimeMillis()
-                    if (now - lastUiUpdate.get() >= 45L) {
-                        lastUiUpdate.set(now)
-                        val shown = prefix + partial
-                        scope.launch(Dispatchers.Main.immediate) { upsert(shown) }
-                    }
-                }
-                val answer = if (onlineMode) {
-                    try {
-                        OnlineLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                    } catch (e: OnlineAiException) { com.music.musicflame.data.AppLog.caught(e);
-                        // Sin internet, cuota agotada o Groq caído: si hay modelo offline descargado, responde ese.
-                        val canFallBack = e.kind in setOf(OnlineErrorKind.RATE_LIMIT, OnlineErrorKind.NETWORK, OnlineErrorKind.SERVER) &&
-                            LocalLlm.isReady(context)
-                        if (!canFallBack) throw e
-                        prefix = context.getString(R.string.ai_online_fallback_notice) + "\n\n"
-                        upsert(prefix.trim())
-                        LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                    }
-                } else {
-                    LocalLlm.reply(context, name, nowPlayingLabel, history, lib.promptBlock, lang, librarySummary = summary, onPartial = ::onPartial)
-                }
-                upsert(prefix + answer)   // texto final completo, siempre
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) { com.music.musicflame.data.AppLog.caught(e);   // Throwable: un modelo local puede fallar por falta de RAM (OutOfMemoryError)
-                val existing = messages.firstOrNull { it.id == replyId }
-                if (e is OnlineAiException) {
-                    // Error de la IA online: se explica con un texto claro (y se conservan las tarjetas si las hay).
-                    if (existing == null || existing.text.isBlank()) {
-                        val why = onlineErrorText(context, e)
-                        val fb = fallbackText
-                        if (existing != null && fb != null) upsert(listOf(fb, why).joinToString("\n\n"))
-                        else upsert(why, error = true)
-                    }
-                } else if (existing == null || existing.text.isBlank()) {
-                    val fb = fallbackText
-                    if (existing != null && fb != null) upsert(fb)   // hay tarjetas: se conservan con un texto simple
-                    else {
-                        val reason = e.message?.take(140) ?: e.javaClass.simpleName
-                        upsert(context.getString(R.string.ai_error_message, reason), error = true)
-                    }
-                }
-            } finally {
-                isThinking = false
-                persist()
-            }
-        }
-    }
+/** Acciones que usa la interfaz; la lógica vive en [AiChatViewModel]. */
+private class AiChatSession(private val vm: AiChatViewModel, private val env: AiChatEnv) {
+    fun runCommand(text: String, preselected: List<Song>?) = vm.runCommand(env, text, preselected)
+    fun answerQuiz(i: Int) = vm.answerQuiz(env, i)
+    fun savePendingPlaylist() = vm.savePendingPlaylist(env)
+    fun discardPendingPlaylist() = vm.discardPendingPlaylist(env)
+    fun pickCommand(cmd: AiCommand, send: (String) -> Unit) = vm.pickCommand(env, cmd, send)
+    fun send(override: String? = null) = vm.send(env, override)
 }
 
 @Composable
@@ -883,7 +917,6 @@ private fun AiChatEffects(
     showTyping: Boolean,
 ) {
     val context = LocalContext.current
-    var stats by vm::stats
     val pendingPlaylist by vm::pendingPlaylist
     val pendingQuiz by vm::pendingQuiz
     DisposableEffect(isActive) {
@@ -897,7 +930,7 @@ private fun AiChatEffects(
     // (el modelo ocupa >1.6 GB de RAM; dejarlo cargado mientras suena música ralentizaba toda la app).
     LaunchedEffect(isActive, onlineMode) {
         if (isActive) {
-            stats = withContext(Dispatchers.IO) { StatsRepository(context).getAllStats() }
+            vm.loadStats(context)
             // En modo online el modelo local no hace falta: se libera su RAM y solo se vuelve a cargar si se usa de respaldo.
             if (onlineMode) LocalLlm.unloadWhenIdle() else LocalLlm.preload(context)
         } else {

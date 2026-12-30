@@ -91,6 +91,99 @@ private class YoutubeMusicViewModel : ViewModel() {
     var albumError by mutableStateOf<String?>(null)
     var target by mutableStateOf<MusicDownloadTarget?>(null)
     var preview by mutableStateOf<Item?>(null)
+
+    suspend fun refresh(
+        queryState: androidx.compose.runtime.MutableState<String>,
+        kindIndexState: androidx.compose.runtime.MutableState<Int>,
+    ): Boolean = try {
+        val query by queryState
+        val kind = if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM
+        var popularAlbums by this::popularAlbums
+        var home by this::home
+        var homeError by this::homeError
+        var results by this::results
+        var error by this::error
+        if (query.isBlank()) {
+            val fresh = YouTubeMusicRepository.home(force = true)
+            if (kind == Kind.ALBUM) {
+                popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = true).take(20)
+            }
+            if (fresh.isEmpty() && popularAlbums.isEmpty()) false else { if (fresh.isNotEmpty()) home = fresh; homeError = null; true }
+        } else {
+            val q = query
+            val k = kind
+            val fresh = YouTubeMusicRepository.search(q, k, force = true)
+            if (q == query && k == (if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM)) { results = fresh; error = null }
+            true
+        }
+    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_refresh"), e)
+        false
+    }
+
+    suspend fun loadHome(resources: android.content.res.Resources) {
+        homeError = null
+        try {
+            home = YouTubeMusicRepository.home(force = homeRetry > 0)
+            if (home.isEmpty()) homeError = resources.getString(R.string.ytm_no_results)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            homeError = resources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
+        }
+    }
+
+    suspend fun loadPopularAlbums() {
+        try {
+            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = homeRetry > 0).take(20)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_popular"), e)
+        }
+    }
+
+    suspend fun loadAlbumTracks(album: Item, resources: android.content.res.Resources) {
+        albumTracks = emptyList(); albumError = null
+        try {
+            albumTracks = YouTubeMusicRepository.albumTracks(album)
+            if (albumTracks.isEmpty()) albumError = resources.getString(R.string.ytm_album_empty)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            albumError = resources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
+        }
+    }
+
+    /** Búsqueda con debounce: el LaunchedEffect de la pantalla la cancela al cambiar el texto. */
+    suspend fun searchAsTyped(query: String, hasLink: Boolean, kind: Kind, searchingState: androidx.compose.runtime.MutableState<Boolean>, resources: android.content.res.Resources) {
+        var searching by searchingState
+        if (query.isBlank() || hasLink) {
+            searching = false; error = null; results = emptyList()
+            return
+        }
+        searching = true
+        delay(500)
+        try {
+            error = null
+            results = YouTubeMusicRepository.search(query, kind)
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            results = emptyList()
+            error = resources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
+        }
+        searching = false
+    }
+
+    suspend fun suggestAsTyped(query: String, hasLink: Boolean) {
+        if (query.isBlank() || hasLink || query == pickedSuggestion) {
+            suggestions = emptyList()
+            return
+        }
+        delay(300)
+        suggestions = YouTubeSuggestRepository.suggest(query)
+    }
 }
 
 /**
@@ -210,7 +303,7 @@ fun YoutubeMusicScreen(
                     if (!refreshing) scope.launch {
                         refreshing = true
                         try {
-                            val ok = refreshYoutubeMusic(vm, queryState, kindIndexState)
+                            val ok = vm.refresh(queryState, kindIndexState)
                             if (ok) {
                                 if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
                             } else {
@@ -654,10 +747,6 @@ private fun YoutubeMusicEffects(
     val context = LocalContext.current
     val query by queryState
     val kind = if (kindIndex == 0) Kind.SONG else Kind.ALBUM
-    var results by vm::results
-    var error by vm::error
-    var suggestions by vm::suggestions
-    val pickedSuggestion by vm::pickedSuggestion
     var home by vm::home
     var homeError by vm::homeError
     val homeRetry by vm::homeRetry
@@ -665,42 +754,19 @@ private fun YoutubeMusicEffects(
     val openAlbum by vm::openAlbum
     var albumTracks by vm::albumTracks
     var albumError by vm::albumError
-    var searching by searchingState
     var homeLoading by homeLoadingState
     var albumsLoading by albumsLoadingState
     var albumLoading by albumLoadingState
     // Búsqueda con debounce.
     LaunchedEffect(query, kindIndex) {
-        if (query.isBlank() || hasLink) {
-            searching = false; error = null; results = emptyList()
-            return@LaunchedEffect
-        }
-        searching = true
-        delay(500)
-        try {
-            error = null
-            results = YouTubeMusicRepository.search(query, kind)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            results = emptyList()
-            error = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_search"), e)
-        }
-        searching = false
+        vm.searchAsTyped(query, hasLink, kind, searchingState, composeResources)
     }
 
     // Portada: se carga al entrar a la pestaña (y al reintentar).
     LaunchedEffect(isActive, homeRetry) {
         if (!isActive || (home.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
-        homeLoading = true; homeError = null
-        try {
-            home = YouTubeMusicRepository.home(force = homeRetry > 0)
-            if (home.isEmpty()) homeError = composeResources.getString(R.string.ytm_no_results)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            homeError = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_home"), e)
-        }
+        homeLoading = true
+        vm.loadHome(composeResources)
         homeLoading = false
     }
 
@@ -708,37 +774,20 @@ private fun YoutubeMusicEffects(
     LaunchedEffect(isActive, kindIndex, homeRetry) {
         if (!isActive || kindIndex != 1 || (popularAlbums.isNotEmpty() && homeRetry == 0)) return@LaunchedEffect
         albumsLoading = true
-        try {
-            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = homeRetry > 0).take(20)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_popular"), e)
-        }
+        vm.loadPopularAlbums()
         albumsLoading = false
     }
 
     // Autocompletar (mismo endpoint de sugerencias que la pestaña YouTube).
     LaunchedEffect(query) {
-        if (query.isBlank() || hasLink || query == pickedSuggestion) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        delay(300)
-        suggestions = YouTubeSuggestRepository.suggest(query)
+        vm.suggestAsTyped(query, hasLink)
     }
 
     // Pistas del álbum abierto.
     LaunchedEffect(openAlbum) {
         val album = openAlbum ?: return@LaunchedEffect
-        albumTracks = emptyList(); albumError = null; albumLoading = true
-        try {
-            albumTracks = YouTubeMusicRepository.albumTracks(album)
-            if (albumTracks.isEmpty()) albumError = composeResources.getString(R.string.ytm_album_empty)
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            albumError = composeResources.getString(R.string.ytm_error, e.message ?: e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_album"), e)
-        }
+        albumLoading = true
+        vm.loadAlbumTracks(album, composeResources)
         albumLoading = false
     }
 }
@@ -1065,36 +1114,6 @@ private fun YoutubeMusicOverlays(
 }
 
 /** Pull to refresh: portada (sin búsqueda) o la búsqueda actual sin usar la caché. Si falla conserva lo que había. */
-private suspend fun refreshYoutubeMusic(
-    vm: YoutubeMusicViewModel,
-    queryState: androidx.compose.runtime.MutableState<String>,
-    kindIndexState: androidx.compose.runtime.MutableState<Int>,
-): Boolean = try {
-    val query by queryState
-    val kind = if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM
-    var popularAlbums by vm::popularAlbums
-    var home by vm::home
-    var homeError by vm::homeError
-    var results by vm::results
-    var error by vm::error
-    if (query.isBlank()) {
-        val fresh = YouTubeMusicRepository.home(force = true)
-        if (kind == Kind.ALBUM) {
-            popularAlbums = YouTubeMusicRepository.search("best albums", Kind.ALBUM, force = true).take(20)
-        }
-        if (fresh.isEmpty() && popularAlbums.isEmpty()) false else { if (fresh.isNotEmpty()) home = fresh; homeError = null; true }
-    } else {
-        val q = query
-        val k = kind
-        val fresh = YouTubeMusicRepository.search(q, k, force = true)
-        if (q == query && k == (if (kindIndexState.value == 0) Kind.SONG else Kind.ALBUM)) { results = fresh; error = null }
-        true
-    }
-} catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-    if (e is kotlinx.coroutines.CancellationException) throw e
-    com.music.musicflame.data.AppLog.e("YOUTUBE_MUSIC", com.music.musicflame.data.LogText.of("e_refresh"), e)
-    false
-}
 
 private fun playMusicDownload(
     context: android.content.Context,

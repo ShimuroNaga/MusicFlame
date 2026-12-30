@@ -152,6 +152,148 @@ private class YoutubeViewModel : ViewModel() {
     var selected by mutableStateOf<YtVideo?>(null)
     var downloadTarget by mutableStateOf<YtVideo?>(null)
     var channel by mutableStateOf<Pair<String, String>?>(null)
+
+    val trendingLoadingState = mutableStateOf(false)
+
+    suspend fun loadFeed(
+        context: android.content.Context,
+        loggedInState: androidx.compose.runtime.MutableState<Boolean>,
+        feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
+        feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
+        feedLoadingState: androidx.compose.runtime.MutableState<Boolean>,
+        avatarUrlState: androidx.compose.runtime.MutableState<String?>,
+        untitled: String,
+        unknown: String,
+    ): Boolean {
+        var loggedIn by loggedInState
+        var feed by feedState
+        var feedStale by feedStaleState
+        var feedLoading by feedLoadingState
+        var avatarUrl by avatarUrlState
+        var feedContinuation by this::feedContinuation
+        var feedFailed by this::feedFailed
+        // Ya hay una carga en curso (p. ej. la de al entrar a la pestaña): se espera su resultado en vez de
+        // devolver false, que mostraba el aviso de "revisa tu conexión" aunque todo estuviera bien.
+        if (feedLoading) {
+            while (feedLoading) delay(100)
+            return feed.isNotEmpty()
+        }
+        feedLoading = true
+        val hadFeed = feed.isNotEmpty()
+        if (!hadFeed) feedFailed = false
+        try {
+            val page = YoutubeAccountFeed.fetch()
+            if (page.videos.isEmpty()) {
+                if (!hadFeed) feedFailed = true
+                return false
+            }
+            feed = page.videos.map { it.toYt(untitled, unknown) }
+            feedContinuation = page.continuation
+            avatarUrl = page.avatar ?: avatarUrl
+            feedFailed = false
+            feedStale = false
+            YoutubeFeedCache.save(context, page.videos, avatarUrl)
+            return true
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
+            if (e is YoutubeAccountFeed.NotLoggedInException) {
+                loggedIn = false
+                feed = emptyList()
+                feedContinuation = null
+                YoutubeFeedCache.clear(context)
+            } else if (!hadFeed) {
+                feedFailed = true
+            }
+            return false
+        } finally {
+            feedLoading = false
+        }
+    }
+
+    /** Tendencias. true si hubo contenido nuevo; si falla conserva lo que había. */
+    suspend fun loadTrending(
+        untitled: String,
+        unknown: String,
+    ): Boolean {
+        var trendingLoading by trendingLoadingState
+        var trending by this::trending
+        if (trendingLoading) {
+            while (trendingLoading) delay(100)
+            return trending.isNotEmpty()
+        }
+        trendingLoading = true
+        try {
+            val response = RetrofitClient.instance.getPopularMusicVideos()
+            val fresh = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
+            if (fresh.isEmpty()) return false
+            trending = fresh
+            return true
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.music.musicflame.data.AppLog.e("YOUTUBE_API", com.music.musicflame.data.LogText.of("e_yt_trending"), e)
+            return false
+        } finally {
+            trendingLoading = false
+        }
+    }
+
+    /** Repite la búsqueda actual sin esqueleto ni debounce. */
+    suspend fun refreshSearch(
+        queryState: androidx.compose.runtime.MutableState<String>,
+        untitled: String,
+        unknown: String,
+    ): Boolean {
+        val query by queryState
+        var results by this::results
+        var error by this::error
+        val q = query
+        return try {
+            val response = YouTubeRepository.search(q)
+            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
+            if (q == query) {
+                results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
+                error = null
+            }
+            true
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_refresh_search"), e)
+            false
+        }
+    }
+
+    /** Búsqueda con debounce: el LaunchedEffect de la pantalla la cancela al cambiar el texto. */
+    suspend fun searchAsTyped(query: String, hasLink: Boolean, untitled: String, unknown: String, searchingState: androidx.compose.runtime.MutableState<Boolean>, resources: android.content.res.Resources) {
+        var searching by searchingState
+        if (query.isBlank() || hasLink) {
+            searching = false; error = null; results = emptyList()
+            return
+        }
+        searching = true
+        delay(500)
+        try {
+            error = null
+            val response = YouTubeRepository.search(query)
+            // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
+            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
+            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
+        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            error = resources.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
+            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
+        }
+        searching = false
+    }
+
+    suspend fun suggestAsTyped(query: String, hasLink: Boolean) {
+        if (query.isBlank() || hasLink || query == pickedSuggestion) {
+            suggestions = emptyList()
+            return
+        }
+        delay(300)
+        suggestions = YouTubeSuggestRepository.suggest(query)
+    }
 }
 
 /**
@@ -192,7 +334,7 @@ fun YoutubeScreen(
     val query by queryState
     val link = remember(query) { com.music.musicflame.data.YoutubeLink.parse(query) }
     var trending by vm::trending
-    val trendingLoadingState = remember { mutableStateOf(false) }
+    val trendingLoadingState = vm.trendingLoadingState
     val trendingLoading by trendingLoadingState
     var results by vm::results
     val searchingState = remember { mutableStateOf(false) }
@@ -230,7 +372,7 @@ fun YoutubeScreen(
     val pullState = rememberPullToRefreshState()
     val listState = remember(query.isBlank()) { LazyListState() }
 
-    YoutubeFeedEffects(vm, query, link != null, isActive, loggedInState, feedState, feedStaleState, searchingState, untitled, unknown, { loadYoutubeFeed(context, vm, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown) }, { loadYoutubeTrending(vm, trendingLoadingState, untitled, unknown) })
+    YoutubeFeedEffects(vm, query, link != null, isActive, loggedInState, feedState, feedStaleState, searchingState, untitled, unknown, { vm.loadFeed(context, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown) }, { vm.loadTrending(untitled, unknown) })
 
     BackHandler(enabled = isActive && selected != null) { selected = null }
     BackHandler(enabled = isActive && channel != null && selected == null) { channel = null }
@@ -254,9 +396,9 @@ fun YoutubeScreen(
                         refreshing = true
                         try {
                             val ok = when {
-                                query.isNotBlank() -> refreshYoutubeSearch(vm, queryState, untitled, unknown)
-                                loggedIn -> loadYoutubeFeed(context, vm, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown)
-                                else -> loadYoutubeTrending(vm, trendingLoadingState, untitled, unknown)
+                                query.isNotBlank() -> vm.refreshSearch(queryState, untitled, unknown)
+                                loggedIn -> vm.loadFeed(context, loggedInState, feedState, feedStaleState, feedLoadingState, avatarUrlState, untitled, unknown)
+                                else -> vm.loadTrending(untitled, unknown)
                             }
                             if (ok) {
                                 // Solo si la lista está en pantalla: animar sobre un LazyColumn sin componer se quedaría esperando.
@@ -615,12 +757,7 @@ private fun YoutubeFeedEffects(
     var loggedIn by loggedInState
     val feed by feedState
     val feedStale by feedStaleState
-    var searching by searchingState
     val trending by vm::trending
-    var results by vm::results
-    var error by vm::error
-    var suggestions by vm::suggestions
-    val pickedSuggestion by vm::pickedSuggestion
     // Recomendaciones de la cuenta: se cargan al ENTRAR a la pestaña. Si se abrió con la caché, se
     // refrescan en segundo plano (la lista vieja se queda visible hasta que llega la nueva).
     LaunchedEffect(isActive, loggedIn) {
@@ -636,34 +773,12 @@ private fun YoutubeFeedEffects(
 
     // Búsqueda con debounce (no satura la cuota de la API).
     LaunchedEffect(query) {
-        if (query.isBlank() || hasLink) {
-            searching = false; error = null; results = emptyList()
-            return@LaunchedEffect
-        }
-        searching = true
-        delay(500)
-        try {
-            error = null
-            val response = YouTubeRepository.search(query)
-            // search.list no trae duración ni vistas: se piden aparte (1 sola llamada, 1 unidad de cuota).
-            val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
-            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
-        } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            error = composeResources.getString(R.string.song_youtube_error_type, e.javaClass.simpleName)
-            com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_generic"), e)
-        }
-        searching = false
+        vm.searchAsTyped(query, hasLink, untitled, unknown, searchingState, composeResources)
     }
 
     // Autocompletar: debounce de 300 ms; no se muestra justo después de elegir una sugerencia.
     LaunchedEffect(query) {
-        if (query.isBlank() || hasLink || query == pickedSuggestion) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        delay(300)
-        suggestions = YouTubeSuggestRepository.suggest(query)
+        vm.suggestAsTyped(query, hasLink)
     }
 }
 
@@ -956,114 +1071,5 @@ private fun YoutubeOverlays(
 }
 
 /** Pide la primera página del feed. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
-private suspend fun loadYoutubeFeed(
-    context: android.content.Context,
-    vm: YoutubeViewModel,
-    loggedInState: androidx.compose.runtime.MutableState<Boolean>,
-    feedState: androidx.compose.runtime.MutableState<List<YtVideo>>,
-    feedStaleState: androidx.compose.runtime.MutableState<Boolean>,
-    feedLoadingState: androidx.compose.runtime.MutableState<Boolean>,
-    avatarUrlState: androidx.compose.runtime.MutableState<String?>,
-    untitled: String,
-    unknown: String,
-): Boolean {
-    var loggedIn by loggedInState
-    var feed by feedState
-    var feedStale by feedStaleState
-    var feedLoading by feedLoadingState
-    var avatarUrl by avatarUrlState
-    var feedContinuation by vm::feedContinuation
-    var feedFailed by vm::feedFailed
-    // Ya hay una carga en curso (p. ej. la de al entrar a la pestaña): se espera su resultado en vez de
-    // devolver false, que mostraba el aviso de "revisa tu conexión" aunque todo estuviera bien.
-    if (feedLoading) {
-        while (feedLoading) delay(100)
-        return feed.isNotEmpty()
-    }
-    feedLoading = true
-    val hadFeed = feed.isNotEmpty()
-    if (!hadFeed) feedFailed = false
-    try {
-        val page = YoutubeAccountFeed.fetch()
-        if (page.videos.isEmpty()) {
-            if (!hadFeed) feedFailed = true
-            return false
-        }
-        feed = page.videos.map { it.toYt(untitled, unknown) }
-        feedContinuation = page.continuation
-        avatarUrl = page.avatar ?: avatarUrl
-        feedFailed = false
-        feedStale = false
-        YoutubeFeedCache.save(context, page.videos, avatarUrl)
-        return true
-    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        if (!com.music.musicflame.data.AppLog.isNoNetwork(e)) com.music.musicflame.data.AppLog.e("YOUTUBE_FEED", com.music.musicflame.data.LogText.of("e_yt_account"), e)
-        if (e is YoutubeAccountFeed.NotLoggedInException) {
-            loggedIn = false
-            feed = emptyList()
-            feedContinuation = null
-            YoutubeFeedCache.clear(context)
-        } else if (!hadFeed) {
-            feedFailed = true
-        }
-        return false
-    } finally {
-        feedLoading = false
-    }
-}
 
-/** Pide las tendencias. Devuelve true si hubo contenido nuevo; si falla conserva lo que había. */
-private suspend fun loadYoutubeTrending(
-    vm: YoutubeViewModel,
-    trendingLoadingState: androidx.compose.runtime.MutableState<Boolean>,
-    untitled: String,
-    unknown: String,
-): Boolean {
-    var trendingLoading by trendingLoadingState
-    var trending by vm::trending
-    if (trendingLoading) {
-        while (trendingLoading) delay(100)
-        return trending.isNotEmpty()
-    }
-    trendingLoading = true
-    try {
-        val response = RetrofitClient.instance.getPopularMusicVideos()
-        val fresh = response.items.mapNotNull { it.toYtVideo(untitled, unknown) }
-        if (fresh.isEmpty()) return false
-        trending = fresh
-        return true
-    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        com.music.musicflame.data.AppLog.e("YOUTUBE_API", com.music.musicflame.data.LogText.of("e_yt_trending"), e)
-        return false
-    } finally {
-        trendingLoading = false
-    }
-}
 
-/** Vuelve a lanzar la búsqueda actual sin pasar por el esqueleto ni el debounce. */
-private suspend fun refreshYoutubeSearch(
-    vm: YoutubeViewModel,
-    queryState: androidx.compose.runtime.MutableState<String>,
-    untitled: String,
-    unknown: String,
-): Boolean {
-    val query by queryState
-    var results by vm::results
-    var error by vm::error
-    val q = query
-    return try {
-        val response = YouTubeRepository.search(q)
-        val details = YouTubeRepository.details(response.items.mapNotNull { it.id?.videoId })
-        if (q == query) {
-            results = response.items.mapNotNull { it.toYtVideo(untitled, unknown, details) }
-            error = null
-        }
-        true
-    } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e);
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        com.music.musicflame.data.AppLog.e("YOUTUBE_DEBUG", com.music.musicflame.data.LogText.of("e_refresh_search"), e)
-        false
-    }
-}

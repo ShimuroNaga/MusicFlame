@@ -189,8 +189,6 @@ fun SongsScreen(
     var songs by songsState
     var displaySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
 
-    val isRefreshing = remember { mutableStateOf(false) }
-    val pullState = rememberPullToRefreshState()
     val sortType = remember { mutableStateOf(SortType.DATE_CREATED) }
     val showSortMenu = remember { mutableStateOf(false) }
 
@@ -211,30 +209,10 @@ fun SongsScreen(
 
     // --- Mostrar/ocultar los botones inferiores según la dirección del scroll ---
     // Scroll down (hacia abajo) = se ocultan. Scroll up (hacia arriba) = reaparecen.
-    var bottomButtonsVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        var previousIndex = listState.firstVisibleItemIndex
-        var previousOffset = listState.firstVisibleItemScrollOffset
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-            .collect { (index, offset) ->
-                val scrollingUp = if (index != previousIndex) index < previousIndex else offset < previousOffset
-                val scrollingDown = if (index != previousIndex) index > previousIndex else offset > previousOffset
-                if (scrollingDown) bottomButtonsVisible = false
-                if (scrollingUp) bottomButtonsVisible = true
-                previousIndex = index
-                previousOffset = offset
-            }
-    }
+    val bottomButtonsVisible by rememberBottomButtonsVisible(listState)
 
     val isSelectionMode = selectedSongs.isNotEmpty() || selectionModeActive
 
-    val isRounded = LocalUseRoundCorners.current
-    val albumArtShape = LocalAlbumArtShape.current
-    val cardRadius = if (isRounded) 16.dp else 0.dp
-    val albumRadius = if (isRounded) 8.dp else 0.dp
-
-    // Color de texto normal para toda la pantalla, controlado desde Ajustes > Color de texto.
-    val normalTextColor = LocalAppTextColor.current
 
     // Sube cada vez que la lista local se vuelve a copiar de la librería, para que el
     // efecto de orden/filtros se reejecute aunque el tamaño no cambie (ej. llegan los géneros).
@@ -259,6 +237,246 @@ fun SongsScreen(
         refreshSongs()
     }
 
+    val lyricsAvailableIds = rememberLyricsAvailableIds(songsState, lyricsRefreshTrigger, scope, refreshSongs)
+
+    // Aplica los cambios de carátula/nombre/artista/álbum directo sobre la lista en memoria
+    // (instantáneo, sin volver a consultar MediaStore). Se dispara solo cuando patchTrigger cambia.
+    LaunchedEffect(patchTrigger) {
+        if (patchTrigger > 0 && pendingPatches.isNotEmpty()) {
+            songs = applySongPatches(songs, pendingPatches)
+        }
+    }
+
+    SongQueryEffect(
+        searchQuery, sortType, songsState, filterArtistState, filterAlbumState,
+        filterYearState, filterGenreState
+    ) { displaySongs = it }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(), containerColor = Color.Transparent,
+        // Este Scaffold vive DENTRO del Scaffold principal (que ya reserva status bar
+        // y nav bar). Sin esto, por defecto reserva la status bar OTRA VEZ y deja un
+        // hueco vacío arriba de las cards.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+
+            // INTERFAZ LOCAL ORIGINAL
+            SongsList(
+                displaySongs, listState, scope, refreshSongs, selectedSongs, isSelectionMode,
+                currentPlayingSongId, favoriteIds, lyricsAvailableIds, syncedFileNames,
+                hasBackgroundImage, onSongClick, onToggleSelection, onToggleFavorite
+            )
+
+            AnimatedVisibility(
+                visible = !isSelectionMode && bottomButtonsVisible,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            ) {
+                SongsBottomButtons(
+                    hasBackgroundImage, activeFilterCount, showFilterSheetState,
+                    showSortMenu, sortType, onToggleSelectionModeButton
+                )
+            }
+
+            // --- NUEVO: hoja inferior con los filtros de Artista / Álbum / Año / Género ---
+            if (showFilterSheet) {
+                SongsScreenSeccion5(showFilterSheetState, filterArtistState, filterAlbumState, filterYearState, filterGenreState, songsState, songsVersion)
+            }
+        }
+    }
+}
+
+/** Recalcula la lista visible cuando cambian el orden, las canciones, la búsqueda o los filtros. */
+@Composable
+private fun SongQueryEffect(
+    searchQuery: String,
+    sortType: MutableState<SortType>,
+    songsState: MutableState<List<Song>>,
+    filterArtistState: MutableState<String?>,
+    filterAlbumState: MutableState<String?>,
+    filterYearState: MutableState<Int?>,
+    filterGenreState: MutableState<String?>,
+    onResult: (List<Song>) -> Unit
+) {
+    val songs by songsState
+    val filterArtist by filterArtistState
+    val filterAlbum by filterAlbumState
+    val filterYear by filterYearState
+    val filterGenre by filterGenreState
+
+    // searchQuery llega como parámetro (no es State): lo envolvemos para que snapshotFlow lo observe.
+    val searchQueryState = rememberUpdatedState(searchQuery)
+
+    // MODO LOCAL: un solo flujo con TODOS los insumos agrupados (orden, lista, texto y FilterState).
+    // snapshotFlow solo emite cuando algo cambia de verdad y collectLatest cancela el cálculo anterior,
+    // en vez de relanzar un LaunchedEffect de 11 claves (incluido songs.size).
+    LaunchedEffect(Unit) {
+            snapshotFlow {
+                LocalListQuery(
+                    sort = sortType.value,
+                    songs = songs,
+                    text = searchQueryState.value,
+                    filters = FilterState(filterArtist, filterAlbum, filterYear, filterGenre)
+                )
+            }.collectLatest { q ->
+                // Debounce: cada tecla cancela el cálculo anterior (collectLatest).
+                if (q.text.isNotBlank()) delay(150)
+                onResult(withContext(Dispatchers.Default) { sortAndFilterSongs(q) })
+            }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SongsList(
+    displaySongs: List<Song>,
+    listState: LazyListState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    refreshSongs: () -> Unit,
+    selectedSongs: List<Song>,
+    isSelectionMode: Boolean,
+    currentPlayingSongId: Long?,
+    favoriteIds: Set<Long>,
+    lyricsAvailableIds: State<Set<Long>>,
+    syncedFileNames: Set<String>,
+    hasBackgroundImage: Boolean,
+    onSongClick: (Song, List<Song>) -> Unit,
+    onToggleSelection: (Song) -> Unit,
+    onToggleFavorite: (Song) -> Unit
+) {
+    val isRefreshing = remember { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
+    val isRounded = LocalUseRoundCorners.current
+    val cardRadius = if (isRounded) 16.dp else 0.dp
+    val albumRadius = if (isRounded) 8.dp else 0.dp
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing.value,
+        onRefresh = {
+            scope.launch {
+                isRefreshing.value = true
+                delay(800)
+                refreshSongs()
+                isRefreshing.value = false
+            }
+        },
+        state = pullState,
+        modifier = Modifier.fillMaxSize(),
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = isRefreshing.value,
+                color = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
+    ) {
+        if (displaySongs.isEmpty() && !com.music.musicflame.data.SongLibraryHolder.isLoaded) {
+            // Primer escaneo de MediaStore en curso: lista vacía NO significa "sin canciones".
+            SongListSkeleton(
+                cardRadius = cardRadius,
+                artRadius = albumRadius,
+                hasBackgroundImage = hasBackgroundImage
+            )
+        } else if (displaySongs.isEmpty()) {
+            SongsScreenSeccion1()
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
+            items(displaySongs, key = { it.id }, contentType = { "song" }) { song ->
+                SongRow(
+                    song = song,
+                    isSelected = selectedSongs.contains(song),
+                    isNowPlaying = currentPlayingSongId != null && currentPlayingSongId == song.id,
+                    isFavorite = favoriteIds.contains(song.id),
+                    hasLyrics = lyricsAvailableIds.value.contains(song.id),
+                    hasBackgroundImage = hasBackgroundImage,
+                    syncedFileNames = syncedFileNames,
+                    onClick = {
+                        if (isSelectionMode) onToggleSelection(song)
+                        else onSongClick(song, displaySongs)
+                    },
+                    onLongClick = { onToggleSelection(song) },
+                    onToggleFavorite = { onToggleFavorite(song) }
+                )
+            }
+            item { Spacer(modifier = Modifier.height(80.dp)) }
+        }
+        ListScrollbar(
+            listState = listState,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(vertical = 8.dp, horizontal = 2.dp)
+        )
+    }
+}
+
+/** Aplica carátula, nombre, artista y álbum sobre la lista en memoria, sin releer MediaStore. */
+private fun applySongPatches(songs: List<Song>, pendingPatches: List<SongEditPatch>): List<Song> {
+    val working = songs.toMutableList()
+    pendingPatches.forEach { patch ->
+        val idx = working.indexOfFirst { it.id == patch.songId }
+        if (idx != -1) {
+            var updated = working[idx]
+            if (patch.newTitle != null) updated = updated.copy(title = patch.newTitle)
+            if (patch.newCoverUri != null) updated = updated.copy(
+                albumArtUri = patch.newCoverUri,
+                hasCustomCover = true  // indica a AlbumArt que esta URI es manual, no de MediaStore
+            )
+            // --- NUEVO: editor de etiquetas/metadata (artista y álbum) ---
+            if (patch.newArtist != null) updated = updated.copy(artist = patch.newArtist)
+            if (patch.newAlbum != null) updated = updated.copy(album = patch.newAlbum)
+            // NUEVO: título de visualización con códigos §. Vacío = se borró el formato.
+            if (patch.newDisplayTitleFormatted != null) {
+                updated = updated.copy(
+                    displayTitleFormatted = patch.newDisplayTitleFormatted.takeIf { it.isNotBlank() }
+                )
+            }
+            working[idx] = updated
+        }
+    }
+    return working
+}
+
+/** Oculta los botones inferiores al bajar por la lista y los muestra al subir. */
+@Composable
+private fun rememberBottomButtonsVisible(listState: LazyListState): State<Boolean> {
+    val visibleState = remember { mutableStateOf(true) }
+    var bottomButtonsVisible by visibleState
+    LaunchedEffect(listState) {
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                val scrollingUp = if (index != previousIndex) index < previousIndex else offset < previousOffset
+                val scrollingDown = if (index != previousIndex) index > previousIndex else offset > previousOffset
+                if (scrollingDown) bottomButtonsVisible = false
+                if (scrollingUp) bottomButtonsVisible = true
+                previousIndex = index
+                previousOffset = offset
+            }
+    }
+    return visibleState
+}
+
+@Composable
+private fun rememberLyricsAvailableIds(
+    songsState: MutableState<List<Song>>,
+    lyricsRefreshTrigger: Int,
+    scope: kotlinx.coroutines.CoroutineScope,
+    refreshSongs: () -> Unit
+): State<Set<Long>> {
+    val context = LocalContext.current
+    val songs by songsState
     val lyricsRepo = remember { LyricsRepository(context) }
     // IDs de canciones que sabemos tienen letra disponible (guardada de antes o
     // encontrada por el escaneo automático). Vive en memoria para no releer el
@@ -290,36 +508,6 @@ fun SongsScreen(
         }
     }
 
-    // Aplica los cambios de carátula/nombre/artista/álbum directo sobre la lista en memoria
-    // (instantáneo, sin volver a consultar MediaStore). Se dispara solo cuando patchTrigger cambia.
-    LaunchedEffect(patchTrigger) {
-        if (patchTrigger > 0 && pendingPatches.isNotEmpty()) {
-            val working = songs.toMutableList()
-            pendingPatches.forEach { patch ->
-                val idx = working.indexOfFirst { it.id == patch.songId }
-                if (idx != -1) {
-                    var updated = working[idx]
-                    if (patch.newTitle != null) updated = updated.copy(title = patch.newTitle)
-                    if (patch.newCoverUri != null) updated = updated.copy(
-                        albumArtUri = patch.newCoverUri,
-                        hasCustomCover = true  // indica a AlbumArt que esta URI es manual, no de MediaStore
-                    )
-                    // --- NUEVO: editor de etiquetas/metadata (artista y álbum) ---
-                    if (patch.newArtist != null) updated = updated.copy(artist = patch.newArtist)
-                    if (patch.newAlbum != null) updated = updated.copy(album = patch.newAlbum)
-                    // NUEVO: título de visualización con códigos §. Vacío = se borró el formato.
-                    if (patch.newDisplayTitleFormatted != null) {
-                        updated = updated.copy(
-                            displayTitleFormatted = patch.newDisplayTitleFormatted.takeIf { it.isNotBlank() }
-                        )
-                    }
-                    working[idx] = updated
-                }
-            }
-            songs = working
-        }
-    }
-
     // Vuelve a leer qué canciones tienen letra guardada cuando algo cambió desde
     // otra pantalla (letra borrada, encontrada, o insertada a mano en el reproductor
     // a pantalla completa). No repite el escaneo online, solo relee lo ya guardado.
@@ -331,242 +519,166 @@ fun SongsScreen(
             }
         }
     }
+    return lyricsAvailableIds
+}
 
-    // searchQuery llega como parámetro (no es State): lo envolvemos para que snapshotFlow lo observe.
-    val searchQueryState = rememberUpdatedState(searchQuery)
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SongRow(
+    song: Song,
+    isSelected: Boolean,
+    isNowPlaying: Boolean,
+    isFavorite: Boolean,
+    hasLyrics: Boolean,
+    hasBackgroundImage: Boolean,
+    syncedFileNames: Set<String>,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    val isRounded = LocalUseRoundCorners.current
+    val albumArtShape = LocalAlbumArtShape.current
+    val cardRadius = if (isRounded) 16.dp else 0.dp
+    val albumRadius = if (isRounded) 8.dp else 0.dp
+    val normalTextColor = LocalAppTextColor.current
 
-    // MODO LOCAL: un solo flujo con TODOS los insumos agrupados (orden, lista, texto y FilterState).
-    // snapshotFlow solo emite cuando algo cambia de verdad y collectLatest cancela el cálculo anterior,
-    // en vez de relanzar un LaunchedEffect de 11 claves (incluido songs.size).
-    LaunchedEffect(Unit) {
-            snapshotFlow {
-                LocalListQuery(
-                    sort = sortType.value,
-                    songs = songs,
-                    text = searchQueryState.value,
-                    filters = FilterState(filterArtist, filterAlbum, filterYear, filterGenre)
-                )
-            }.collectLatest { q ->
-                // Debounce: cada tecla cancela el cálculo anterior (collectLatest).
-                if (q.text.isNotBlank()) delay(150)
-                displaySongs = withContext(Dispatchers.Default) { sortAndFilterSongs(q) }
-            }
+
+    val npColors = if (!isSelected && isNowPlaying) com.music.musicflame.ui.components.nowPlayingCardColors() else null
+    val rowTextColor = npColors?.content ?: normalTextColor
+    val containerColor = when {
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
+        npColors != null -> npColors.container
+        hasBackgroundImage -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(), containerColor = Color.Transparent,
-        // Este Scaffold vive DENTRO del Scaffold principal (que ya reserva status bar
-        // y nav bar). Sin esto, por defecto reserva la status bar OTRA VEZ y deja un
-        // hueco vacío arriba de las cards.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(cardRadius))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (hasBackgroundImage || isSelected || npColors != null) 0.dp else 4.dp),
+        shape = RoundedCornerShape(cardRadius)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Carátula siempre visible; la selección se nota por el color de la card.
+            Box(contentAlignment = Alignment.Center) {
+                AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
+            }
 
-            // INTERFAZ LOCAL ORIGINAL
-            PullToRefreshBox(
-                isRefreshing = isRefreshing.value,
-                onRefresh = {
-                    scope.launch {
-                        isRefreshing.value = true
-                        delay(800)
-                        refreshSongs()
-                        isRefreshing.value = false
-                    }
-                },
-                state = pullState,
-                modifier = Modifier.fillMaxSize(),
-                indicator = {
-                    PullToRefreshDefaults.Indicator(
-                        state = pullState,
-                        isRefreshing = isRefreshing.value,
-                        color = MaterialTheme.colorScheme.primary,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.align(Alignment.TopCenter)
+            // --- COLUMNA ACTUALIZADA CON ÍCONO DE DRIVE ---
+            Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FormatCodeText(
+                        rawTitle = song.rawDisplayTitle(),
+                        style = TextStyle(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                }
-            ) {
-                if (displaySongs.isEmpty() && !com.music.musicflame.data.SongLibraryHolder.isLoaded) {
-                    // Primer escaneo de MediaStore en curso: lista vacía NO significa "sin canciones".
-                    SongListSkeleton(
-                        cardRadius = cardRadius,
-                        artRadius = albumRadius,
-                        hasBackgroundImage = hasBackgroundImage
-                    )
-                } else if (displaySongs.isEmpty()) {
-                    SongsScreenSeccion1()
-                }
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    item { Spacer(modifier = Modifier.height(8.dp)) }
 
-                    items(displaySongs, key = { it.id }, contentType = { "song" }) { song ->
-                        val isSelected = selectedSongs.contains(song)
-
-                        val npColors = if (!isSelected && currentPlayingSongId != null && currentPlayingSongId == song.id) com.music.musicflame.ui.components.nowPlayingCardColors() else null
-                        val rowTextColor = npColors?.content ?: normalTextColor
-                        val containerColor = when {
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            npColors != null -> npColors.container
-                            hasBackgroundImage -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f)
-                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                        }
-
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(cardRadius))
-                                .combinedClickable(
-                                    onClick = {
-                                        if (isSelectionMode) onToggleSelection(song)
-                                        else onSongClick(song, displaySongs)
-                                    },
-                                    onLongClick = {
-                                        onToggleSelection(song)
-                                    }
-                                ),
-                            colors = CardDefaults.cardColors(containerColor = containerColor),
-                            elevation = CardDefaults.cardElevation(defaultElevation = if (hasBackgroundImage || isSelected || npColors != null) 0.dp else 4.dp),
-                            shape = RoundedCornerShape(cardRadius)
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                // Carátula siempre visible; la selección se nota por el color de la card.
-                                Box(contentAlignment = Alignment.Center) {
-                                    AlbumArt(song.albumArtUri, 50.dp, albumRadius, albumArtShape, filePath = song.path, isCustomCover = song.hasCustomCover)
-                                }
-
-                                // --- COLUMNA ACTUALIZADA CON ÍCONO DE DRIVE ---
-                                Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        FormatCodeText(
-                                            rawTitle = song.rawDisplayTitle(),
-                                            style = TextStyle(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 16.sp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-
-                                        // Muestra la nube si el nombre de la canción está en Drive
-                                        // Drive guarda el archivo con su nombre real (file.name, con cualquier
-                                        // extensión); antes solo se comparaba por título / "título.mp3", así que
-                                        // las canciones ya subidas con otro nombre/extensión no mostraban la nube.
-                                        val driveName = remember(song.path) { song.path.substringAfterLast('/') }
-                                        if (syncedFileNames.contains(driveName) || syncedFileNames.contains(song.title) || syncedFileNames.contains("${song.title}.mp3")) {
-                                            Spacer(Modifier.width(8.dp))
-                                            Icon(
-                                                imageVector = Icons.Filled.CloudDone,
-                                                contentDescription = stringResource(R.string.sg_synced),
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = song.artist,
-                                            fontSize = 13.sp,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else rowTextColor.copy(alpha = 0.7f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        // Letra disponible (encontrada por el escaneo automático o insertada a mano).
-                                        if (lyricsAvailableIds.value.contains(song.id)) {
-                                            Spacer(Modifier.width(4.dp))
-                                            Icon(
-                                                imageVector = Icons.Filled.Subject,
-                                                contentDescription = stringResource(R.string.sg_lyrics_available),
-                                                tint = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor).copy(alpha = 0.5f),
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // --- NUEVO BOTÓN DE FAVORITOS ---
-                                IconButton(onClick = { onToggleFavorite(song) }) {
-                                    Icon(
-                                        imageVector = if (favoriteIds.contains(song.id)) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                        contentDescription = stringResource(R.string.fp_favorite),
-                                        tint = if (favoriteIds.contains(song.id)) Color(0xFFE91E63) else rowTextColor.copy(alpha = 0.5f)
-                                    )
-                                }
-                            }
-                        }
+                    // Muestra la nube si el nombre de la canción está en Drive
+                    // Drive guarda el archivo con su nombre real (file.name, con cualquier
+                    // extensión); antes solo se comparaba por título / "título.mp3", así que
+                    // las canciones ya subidas con otro nombre/extensión no mostraban la nube.
+                    val driveName = remember(song.path) { song.path.substringAfterLast('/') }
+                    if (syncedFileNames.contains(driveName) || syncedFileNames.contains(song.title) || syncedFileNames.contains("${song.title}.mp3")) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.Filled.CloudDone,
+                            contentDescription = stringResource(R.string.sg_synced),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
-                    item { Spacer(modifier = Modifier.height(80.dp)) }
                 }
-                ListScrollbar(
-                    listState = listState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                        .padding(vertical = 8.dp, horizontal = 2.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = song.artist,
+                        fontSize = 13.sp,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else rowTextColor.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    // Letra disponible (encontrada por el escaneo automático o insertada a mano).
+                    if (hasLyrics) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Subject,
+                            contentDescription = stringResource(R.string.sg_lyrics_available),
+                            tint = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else rowTextColor).copy(alpha = 0.5f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+            }
+
+            // --- NUEVO BOTÓN DE FAVORITOS ---
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(R.string.fp_favorite),
+                    tint = if (isFavorite) Color(0xFFE91E63) else rowTextColor.copy(alpha = 0.5f)
                 )
             }
+        }
+    }
 
-            AnimatedVisibility(
-                visible = !isSelectionMode && bottomButtonsVisible,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    SongsScreenSeccion3(hasBackgroundImage, onToggleSelectionModeButton)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // --- NUEVO: botón de filtros, ARRIBA del de ordenar ---
-                        Box {
-                            MFIconButton(
-                                icon = Icons.Filled.FilterList,
-                                contentDescription = stringResource(R.string.sg_filter),
-                                hasBackgroundImage = hasBackgroundImage,
-                                onClick = { showFilterSheet = true }
-                            )
-                            if (activeFilterCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(16.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = activeFilterCount.toString(),
-                                        color = MaterialTheme.colorScheme.onError,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+}
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        SongsScreenSeccion2(hasBackgroundImage, showSortMenu, sortType)
+@Composable
+private fun SongsBottomButtons(
+    hasBackgroundImage: Boolean,
+    activeFilterCount: Int,
+    showFilterSheetState: MutableState<Boolean>,
+    showSortMenu: MutableState<Boolean>,
+    sortType: MutableState<SortType>,
+    onToggleSelectionModeButton: () -> Unit
+) {
+    var showFilterSheet by showFilterSheetState
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        SongsScreenSeccion3(hasBackgroundImage, onToggleSelectionModeButton)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // --- NUEVO: botón de filtros, ARRIBA del de ordenar ---
+            Box {
+                MFIconButton(
+                    icon = Icons.Filled.FilterList,
+                    contentDescription = stringResource(R.string.sg_filter),
+                    hasBackgroundImage = hasBackgroundImage,
+                    onClick = { showFilterSheet = true }
+                )
+                if (activeFilterCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(16.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.error),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = activeFilterCount.toString(),
+                            color = MaterialTheme.colorScheme.onError,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
 
-            // --- NUEVO: hoja inferior con los filtros de Artista / Álbum / Año / Género ---
-            if (showFilterSheet) {
-                val allArtists = remember(songs, songsVersion.value) { songs.map { it.artist }.filter { it.isNotBlank() }.distinct().sorted() }
-                val allAlbums = remember(songs, songsVersion.value) { songs.map { it.album }.filter { it.isNotBlank() }.distinct().sorted() }
-                val allYears = remember(songs, songsVersion.value) { songs.mapNotNull { it.year }.distinct().sortedDescending() }
-                val allGenres = remember(songs, songsVersion.value) { songs.mapNotNull { it.genre }.filter { it.isNotBlank() }.distinct().sorted() }
+            Spacer(modifier = Modifier.height(8.dp))
 
-                SongsScreenSeccion5(showFilterSheetState, filterArtistState, filterAlbumState, filterYearState, filterGenreState, songsState, songsVersion)
-            }
+            SongsScreenSeccion2(hasBackgroundImage, showSortMenu, sortType)
         }
     }
 }

@@ -84,7 +84,8 @@ fun MixScreen(
 
     val mixSongs = remember { mutableStateListOf<Song>() }
     val isGenerating = remember { mutableStateOf(false) }
-    var canGenerate by remember { mutableStateOf(true) }
+    val canGenerateState = remember { mutableStateOf(true) }
+    var canGenerate by canGenerateState
     val showSaveDialog = remember { mutableStateOf(false) }
 
     // --- ESTADÍSTICAS: top 20 canciones más escuchadas, en vivo ---
@@ -96,27 +97,7 @@ fun MixScreen(
     // lo cual era engañoso si ya llevabas horas escuchando música.
     val hasAnyStatsRecorded = remember { mutableStateOf(false) }
 
-    LaunchedEffect(isScreenVisible) {
-        if (!isScreenVisible) return@LaunchedEffect   // tab inactiva: no leer disco
-        val statsRepo = StatsRepository(context)
-        val favoritesRepo = FavoritesRepository(context)
-        // La lista de canciones del dispositivo no cambia a cada tick, así que la
-        // cargamos una sola vez y solo refrescamos estadísticas/favoritos en el loop.
-        com.music.musicflame.data.SongLibraryHolder.ensureLoaded(context)
-        val songsById = com.music.musicflame.data.SongLibraryHolder.songs.associateBy { it.id }
-        while (true) {
-            com.music.musicflame.data.AnimationTracker.tick("Mix")
-            hasAnyStatsRecorded.value = statsRepo.getAllStats().isNotEmpty()
-            val top = statsRepo.getTopPlayed(20, minPlayCount = 1)
-            val rows = top.mapNotNull { (id, stat) ->
-                val song = songsById[id] ?: return@mapNotNull null
-                SongStatRow(song = song, stat = stat, isFavorite = favoritesRepo.isFavorite(id))
-            }
-            statsRows.clear()
-            statsRows.addAll(rows)
-            delay(2000)
-        }
-    }
+    MixStatsEffect(isScreenVisible, statsRows, hasAnyStatsRecorded)
 
     val todayFormatted = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()) }
     val isRounded = LocalUseRoundCorners.current
@@ -125,67 +106,10 @@ fun MixScreen(
     val buttonRadius = if (isRounded) 12.dp else 0.dp
     val itemRadius = if (isRounded) 12.dp else 0.dp
 
-    // Solo se anima con la pestaña visible: el pager mantiene Mix compuesto aunque estés en otra pantalla.
-    val rotationState: androidx.compose.runtime.State<Float>
-    val idleState: androidx.compose.runtime.State<Float>
-    val pulseState: androidx.compose.runtime.State<Float>
-    if (isScreenVisible) {
-        com.music.musicflame.data.TrackAnimation("Mix: rotation")
-        val infiniteTransition = rememberInfiniteTransition(label = "rotation")
-        rotationState = infiniteTransition.animateFloat(
-            initialValue = 0f, targetValue = 360f,
-            animationSpec = infiniteRepeatable(animation = tween(2000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
-            label = "rotation"
-        )
-        // Rotación lenta constante en reposo, para que el ícono se sienta "vivo" (igual que en GeminiScreen)
-        idleState = infiniteTransition.animateFloat(
-            initialValue = 0f, targetValue = 360f,
-            animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
-            label = "idleRotation"
-        )
-        pulseState = infiniteTransition.animateFloat(
-            initialValue = 0.96f, targetValue = 1.04f,
-            animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
-            label = "pulse"
-        )
-    } else {
-        rotationState = remember { mutableStateOf(0f) }
-        idleState = remember { mutableStateOf(0f) }
-        pulseState = remember { mutableStateOf(1f) }
-    }
-    val rotation by rotationState
-    val idleRotation by idleState
-    val pulse by pulseState
+    val animations = rememberMixAnimations(isScreenVisible)
 
     // Modo Selección Global activo si hay elementos seleccionados
     val isSelectionMode = selectedSongs.isNotEmpty()
-
-    // --- Duración total del mix, formateada en horas y minutos ---
-    val totalDurationFormatted by remember {
-        derivedStateOf {
-            val totalMs = mixSongs.sumOf { it.duration }
-            val totalMinutes = totalMs / 60000
-            val hours = totalMinutes / 60
-            val minutes = totalMinutes % 60
-            if (hours > 0) "$hours h $minutes min" else "$minutes min"
-        }
-    }
-
-    // --- Horas restantes hasta la medianoche, para saber cuándo se desbloquea el próximo mix ---
-    val hoursUntilNextMix = remember(canGenerate) {
-        if (canGenerate) 0 else {
-            val now = java.util.Calendar.getInstance()
-            val midnight = java.util.Calendar.getInstance().apply {
-                add(java.util.Calendar.DAY_OF_YEAR, 1)
-                set(java.util.Calendar.HOUR_OF_DAY, 0)
-                set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 0)
-                set(java.util.Calendar.MILLISECOND, 0)
-            }
-            val diffMs = midnight.timeInMillis - now.timeInMillis
-            (diffMs / (1000 * 60 * 60)).toInt().coerceAtLeast(0)
-        }
-    }
 
     LaunchedEffect(Unit) {
         com.music.musicflame.data.SongLibraryHolder.ensureLoaded(context)
@@ -255,152 +179,11 @@ fun MixScreen(
             } else if (page % 4 == 1) {
                 MixScreenSeccion4(momentEntries, momentsSignature, momentsShuffleSeedState, hasBackgroundImage, currentPlayingSongId, onPlayMoments, pagerState)
             } else {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = Color.Transparent,
-                    // Ya vive dentro del Scaffold principal (que reserva status/nav bar); sin esto
-                    // reserva la status bar otra vez y deja un hueco vacío arriba.
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                ) { padding ->
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(padding)
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            item { Spacer(Modifier.height(8.dp)) }
-
-                            item {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (hasBackgroundImage) Color.Black.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primaryContainer
-                                    ),
-                                    shape = RoundedCornerShape(headerRadius)
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(80.dp)
-                                                // Lectura en la fase de dibujo: la animación infinita ya no recompone la pantalla.
-                                                .graphicsLayer {
-                                                    val s = if (isGenerating.value) pulse else 1f
-                                                    scaleX = s
-                                                    scaleY = s
-                                                    rotationZ = if (isGenerating.value) rotation else idleRotation
-                                                }
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                Icons.Filled.MusicNote,
-                                                null,
-                                                modifier = Modifier
-                                                    .size(40.dp)
-                                                    .graphicsLayer {
-                                                        rotationZ = if (isGenerating.value) -rotation else -idleRotation
-                                                    },
-                                                tint = MaterialTheme.colorScheme.onPrimary
-                                            )
-                                        }
-                                        Spacer(Modifier.height(16.dp))
-
-                                        val textColor = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
-
-                                        Text(stringResource(R.string.mix_daily_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = textColor)
-                                        Text(stringResource(R.string.mix_today, todayFormatted), fontSize = 14.sp, color = textColor.copy(alpha = 0.8f))
-                                        if (mixSongs.isNotEmpty()) {
-                                            Spacer(Modifier.height(8.dp))
-                                            Text(stringResource(R.string.mix_songs_duration, mixSongs.size, totalDurationFormatted), fontSize = 13.sp, color = textColor.copy(alpha = 0.8f))
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (mixSongs.isNotEmpty()) {
-                                item {
-                                    MixScreenSeccion3(selectedSongs, onSongClick, mixSongs, buttonRadius)
-                                }
-                            }
-
-                            items(mixSongs, key = { it.id }) { song ->
-                                // USAMOS LA NUEVA TARJETA UNIVERSAL
-                                SongItemCard(
-                                    song = song,
-                                    onClick = { onSongClick(song, mixSongs) },
-                                    hasBackgroundImage = hasBackgroundImage,
-                                    radius = if (isRounded) 16.dp else 0.dp,
-                                    albumArtShape = albumArtShape,
-                                    matchSongScreenStyle = true,
-                                    isSelected = selectedSongs.contains(song),
-                                    isSelectionMode = isSelectionMode,
-                                    onToggleSelection = { onToggleSelection(song) },
-                                    isCurrentlyPlaying = currentPlayingSongId != null && currentPlayingSongId == song.id
-                                )
-                            }
-
-                            // Espacio extra para que la lista no quede oculta detrás de los botones flotantes
-                            item { Spacer(Modifier.height(140.dp)) }
-                        }
-
-                        // Ocultamos los botones de generar/guardar si estamos en modo de selección para evitar toques por error
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = !isSelectionMode,
-                            enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
-                            exit = fadeOut() + slideOutVertically(targetOffsetY = { it }),
-                            modifier = Modifier.align(Alignment.BottomCenter)
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (mixSongs.isNotEmpty()) {
-                                    ExtendedFloatingActionButton(
-                                        onClick = { showSaveDialog.value = true },
-                                        icon = { Icon(Icons.Filled.Save, null) },
-                                        text = { Text(stringResource(R.string.mix_save)) },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(buttonRadius)
-                                    )
-                                }
-
-                                ExtendedFloatingActionButton(
-                                    onClick = {
-                                        if (canGenerate) {
-                                            scope.launch {
-                                                isGenerating.value = true
-                                                delay(1000)
-                                                val allSongs = com.music.musicflame.data.SongLibraryHolder.songs
-                                                val newMix = allSongs.shuffled().take(DAILY_MIX_SIZE)
-                                                mixSongs.clear()
-                                                mixSongs.addAll(newMix)
-                                                settingsRepo.saveMixSongs(newMix.map { it.id })
-                                                settingsRepo.saveLastMixDate(todayFormatted)
-                                                canGenerate = false
-                                                isGenerating.value = false
-                                                Toast.makeText(context, composeResources.getString(R.string.mix_generated, newMix.size), Toast.LENGTH_SHORT).show()
-                                            }
-                                        } else {
-                                            Toast.makeText(context, composeResources.getString(R.string.mix_next_available, hoursUntilNextMix), Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (canGenerate) Icons.Filled.Shuffle else Icons.Filled.Lock,
-                                            contentDescription = null
-                                        )
-                                    },
-                                    text = { Text(if (canGenerate) stringResource(R.string.mix_generate) else stringResource(R.string.mix_ready_in, hoursUntilNextMix)) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(buttonRadius),
-                                    containerColor = FloatingActionButtonDefaults.containerColor,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    elevation = FloatingActionButtonDefaults.elevation()
-                                )
-                            }
-                        }
-                    }
-                }
+                MixDailyPage(
+                    mixSongs, isGenerating, canGenerateState, showSaveDialog, animations,
+                    todayFormatted, hasBackgroundImage, selectedSongs, currentPlayingSongId,
+                    onSongClick, onToggleSelection, scope
+                )
             }
         }
     }
@@ -408,6 +191,304 @@ fun MixScreen(
     if (showSaveDialog.value) {
         val playlistName = remember { mutableStateOf("Mix Diario $todayFormatted") }
         MixScreenSeccion1(showSaveDialog, playlistName, playlistRepo, mixSongs)
+    }
+}
+
+@Composable
+private fun MixStatsEffect(
+    isScreenVisible: Boolean,
+    statsRows: androidx.compose.runtime.snapshots.SnapshotStateList<SongStatRow>,
+    hasAnyStatsRecorded: MutableState<Boolean>,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(isScreenVisible) {
+        if (!isScreenVisible) return@LaunchedEffect   // tab inactiva: no leer disco
+        val statsRepo = StatsRepository(context)
+        val favoritesRepo = FavoritesRepository(context)
+        // La lista de canciones del dispositivo no cambia a cada tick, así que la
+        // cargamos una sola vez y solo refrescamos estadísticas/favoritos en el loop.
+        com.music.musicflame.data.SongLibraryHolder.ensureLoaded(context)
+        val songsById = com.music.musicflame.data.SongLibraryHolder.songs.associateBy { it.id }
+        while (true) {
+            com.music.musicflame.data.AnimationTracker.tick("Mix")
+            hasAnyStatsRecorded.value = statsRepo.getAllStats().isNotEmpty()
+            val top = statsRepo.getTopPlayed(20, minPlayCount = 1)
+            val rows = top.mapNotNull { (id, stat) ->
+                val song = songsById[id] ?: return@mapNotNull null
+                SongStatRow(song = song, stat = stat, isFavorite = favoritesRepo.isFavorite(id))
+            }
+            statsRows.clear()
+            statsRows.addAll(rows)
+            delay(2000)
+        }
+    }
+}
+
+private class MixAnimations(
+    val rotation: State<Float>,
+    val idle: State<Float>,
+    val pulse: State<Float>
+)
+
+@Composable
+private fun rememberMixAnimations(isScreenVisible: Boolean): MixAnimations {
+    // Solo se anima con la pestaña visible: el pager mantiene Mix compuesto aunque estés en otra pantalla.
+    val rotationState: androidx.compose.runtime.State<Float>
+    val idleState: androidx.compose.runtime.State<Float>
+    val pulseState: androidx.compose.runtime.State<Float>
+    if (isScreenVisible) {
+        com.music.musicflame.data.TrackAnimation("Mix: rotation")
+        val infiniteTransition = rememberInfiniteTransition(label = "rotation")
+        rotationState = infiniteTransition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = infiniteRepeatable(animation = tween(2000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+            label = "rotation"
+        )
+        // Rotación lenta constante en reposo, para que el ícono se sienta "vivo" (igual que en GeminiScreen)
+        idleState = infiniteTransition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+            label = "idleRotation"
+        )
+        pulseState = infiniteTransition.animateFloat(
+            initialValue = 0.96f, targetValue = 1.04f,
+            animationSpec = infiniteRepeatable(animation = tween(1400), repeatMode = RepeatMode.Reverse),
+            label = "pulse"
+        )
+    } else {
+        rotationState = remember { mutableStateOf(0f) }
+        idleState = remember { mutableStateOf(0f) }
+        pulseState = remember { mutableStateOf(1f) }
+    }
+    return MixAnimations(rotationState, idleState, pulseState)
+}
+
+@Composable
+private fun MixDailyPage(
+    mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    isGenerating: MutableState<Boolean>,
+    canGenerateState: MutableState<Boolean>,
+    showSaveDialog: MutableState<Boolean>,
+    animations: MixAnimations,
+    todayFormatted: String,
+    hasBackgroundImage: Boolean,
+    selectedSongs: List<Song>,
+    currentPlayingSongId: Long?,
+    onSongClick: (Song, List<Song>) -> Unit,
+    onToggleSelection: (Song) -> Unit,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    val isRounded = LocalUseRoundCorners.current
+    val albumArtShape = LocalAlbumArtShape.current
+    val buttonRadius = if (isRounded) 12.dp else 0.dp
+    val isSelectionMode = selectedSongs.isNotEmpty()
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        // Ya vive dentro del Scaffold principal (que reserva status/nav bar); sin esto
+        // reserva la status bar otra vez y deja un hueco vacío arriba.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                item { Spacer(Modifier.height(8.dp)) }
+
+                item {
+                    MixDailyHeader(mixSongs, isGenerating, animations, todayFormatted, hasBackgroundImage)
+                }
+
+                if (mixSongs.isNotEmpty()) {
+                    item {
+                        MixScreenSeccion3(selectedSongs, onSongClick, mixSongs, buttonRadius)
+                    }
+                }
+
+                items(mixSongs, key = { it.id }) { song ->
+                    // USAMOS LA NUEVA TARJETA UNIVERSAL
+                    SongItemCard(
+                        song = song,
+                        onClick = { onSongClick(song, mixSongs) },
+                        hasBackgroundImage = hasBackgroundImage,
+                        radius = if (isRounded) 16.dp else 0.dp,
+                        albumArtShape = albumArtShape,
+                        matchSongScreenStyle = true,
+                        isSelected = selectedSongs.contains(song),
+                        isSelectionMode = isSelectionMode,
+                        onToggleSelection = { onToggleSelection(song) },
+                        isCurrentlyPlaying = currentPlayingSongId != null && currentPlayingSongId == song.id
+                    )
+                }
+
+                // Espacio extra para que la lista no quede oculta detrás de los botones flotantes
+                item { Spacer(Modifier.height(140.dp)) }
+            }
+
+            // Ocultamos los botones de generar/guardar si estamos en modo de selección para evitar toques por error
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isSelectionMode,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it }),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                MixDailyButtons(mixSongs, isGenerating, canGenerateState, showSaveDialog, todayFormatted, scope)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MixDailyHeader(
+    mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    isGenerating: MutableState<Boolean>,
+    animations: MixAnimations,
+    todayFormatted: String,
+    hasBackgroundImage: Boolean,
+) {
+    val headerRadius = if (LocalUseRoundCorners.current) 20.dp else 0.dp
+    val rotation by animations.rotation
+    val idleRotation by animations.idle
+    val pulse by animations.pulse
+
+    // --- Duración total del mix, formateada en horas y minutos ---
+    val totalDurationFormatted by remember {
+        derivedStateOf {
+            val totalMs = mixSongs.sumOf { it.duration }
+            val totalMinutes = totalMs / 60000
+            val hours = totalMinutes / 60
+            val minutes = totalMinutes % 60
+            if (hours > 0) "$hours h $minutes min" else "$minutes min"
+        }
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (hasBackgroundImage) Color.Black.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primaryContainer
+        ),
+        shape = RoundedCornerShape(headerRadius)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    // Lectura en la fase de dibujo: la animación infinita ya no recompone la pantalla.
+                    .graphicsLayer {
+                        val s = if (isGenerating.value) pulse else 1f
+                        scaleX = s
+                        scaleY = s
+                        rotationZ = if (isGenerating.value) rotation else idleRotation
+                    }
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.MusicNote,
+                    null,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer {
+                            rotationZ = if (isGenerating.value) -rotation else -idleRotation
+                        },
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            val textColor = if (hasBackgroundImage) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
+
+            Text(stringResource(R.string.mix_daily_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = textColor)
+            Text(stringResource(R.string.mix_today, todayFormatted), fontSize = 14.sp, color = textColor.copy(alpha = 0.8f))
+            if (mixSongs.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.mix_songs_duration, mixSongs.size, totalDurationFormatted), fontSize = 13.sp, color = textColor.copy(alpha = 0.8f))
+            }
+        }
+    }
+
+}
+
+@Composable
+private fun MixDailyButtons(
+    mixSongs: androidx.compose.runtime.snapshots.SnapshotStateList<Song>,
+    isGenerating: MutableState<Boolean>,
+    canGenerateState: MutableState<Boolean>,
+    showSaveDialog: MutableState<Boolean>,
+    todayFormatted: String,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    val composeResources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val settingsRepo = remember { SettingsRepository(context) }
+    var canGenerate by canGenerateState
+    val buttonRadius = if (LocalUseRoundCorners.current) 12.dp else 0.dp
+
+    // --- Horas restantes hasta la medianoche, para saber cuándo se desbloquea el próximo mix ---
+    val hoursUntilNextMix = remember(canGenerate) {
+        if (canGenerate) 0 else {
+            val now = java.util.Calendar.getInstance()
+            val midnight = java.util.Calendar.getInstance().apply {
+                add(java.util.Calendar.DAY_OF_YEAR, 1)
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val diffMs = midnight.timeInMillis - now.timeInMillis
+            (diffMs / (1000 * 60 * 60)).toInt().coerceAtLeast(0)
+        }
+    }
+
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (mixSongs.isNotEmpty()) {
+            ExtendedFloatingActionButton(
+                onClick = { showSaveDialog.value = true },
+                icon = { Icon(Icons.Filled.Save, null) },
+                text = { Text(stringResource(R.string.mix_save)) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(buttonRadius)
+            )
+        }
+
+        ExtendedFloatingActionButton(
+            onClick = {
+                if (canGenerate) {
+                    scope.launch {
+                        isGenerating.value = true
+                        delay(1000)
+                        val allSongs = com.music.musicflame.data.SongLibraryHolder.songs
+                        val newMix = allSongs.shuffled().take(DAILY_MIX_SIZE)
+                        mixSongs.clear()
+                        mixSongs.addAll(newMix)
+                        settingsRepo.saveMixSongs(newMix.map { it.id })
+                        settingsRepo.saveLastMixDate(todayFormatted)
+                        canGenerate = false
+                        isGenerating.value = false
+                        Toast.makeText(context, composeResources.getString(R.string.mix_generated, newMix.size), Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(context, composeResources.getString(R.string.mix_next_available, hoursUntilNextMix), Toast.LENGTH_SHORT).show()
+                }
+            },
+            icon = {
+                Icon(
+                    imageVector = if (canGenerate) Icons.Filled.Shuffle else Icons.Filled.Lock,
+                    contentDescription = null
+                )
+            },
+            text = { Text(if (canGenerate) stringResource(R.string.mix_generate) else stringResource(R.string.mix_ready_in, hoursUntilNextMix)) },
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(buttonRadius),
+            containerColor = FloatingActionButtonDefaults.containerColor,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation()
+        )
     }
 }
 

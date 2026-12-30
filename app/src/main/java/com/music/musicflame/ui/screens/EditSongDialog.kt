@@ -81,47 +81,36 @@ fun EditSongDialog(
     // permiso concedido, además de guardar la personalización en la app,
     // escribimos de verdad los tags ID3 en el archivo .mp3 en disco.
     val writeRealTags = settingsRepo.isRealTagWritingEnabled()
-    // Acceso de escritura a los archivos: lo concede el usuario en un diálogo del sistema (createWriteRequest).
-    // La respuesta llega por el launcher y se espera desde la corrutina de guardado.
-    val writeGrant = remember { arrayOfNulls<kotlinx.coroutines.CompletableDeferred<Boolean>>(1) }
-    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
-        writeGrant[0]?.complete(r.resultCode == android.app.Activity.RESULT_OK)
-    }
-    val requestWriteAccess: suspend (List<Uri>) -> Boolean = { uris ->
-        if (uris.isEmpty()) false else {
-            val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
-            writeGrant[0] = d
-            try {
-                writeLauncher.launch(
-                    androidx.activity.result.IntentSenderRequest.Builder(RealTagWriter.writeRequest(context, uris)).build()
-                )
-                d.await()
-            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
-        }
-    }
+    val requestWriteAccess = rememberWriteAccessRequest()
     val isSingle = selectedSongs.size == 1
     val song = selectedSongs.firstOrNull()
-
     val existingCustomization = remember(song?.id) { song?.let { customizationRepo.getCustomization(it.id) } }
 
-    var titleText by remember(song?.id) { mutableStateOf(song?.title ?: "") }
+    val titleTextState = remember(song?.id) { mutableStateOf(song?.title ?: "") }
+    var titleText by titleTextState
     val pickedCoverUriState = remember { mutableStateOf<String?>(null) }
     var pickedCoverUri by pickedCoverUriState
     val resetCoverState = remember { mutableStateOf<Boolean>(false) }
     var resetCover by resetCoverState
-    var resetTitle by remember { mutableStateOf(false) }
+    val resetTitleState = remember { mutableStateOf(false) }
+    var resetTitle by resetTitleState
     // --- NUEVO: editor de etiquetas/metadata (artista y álbum) ---
-    var artistText by remember(song?.id) { mutableStateOf(song?.artist ?: "") }
+    val artistTextState = remember(song?.id) { mutableStateOf(song?.artist ?: "") }
+    var artistText by artistTextState
     // En modo lote (varias canciones) el álbum arranca vacío: no asumimos que
     // todas comparten el mismo álbum de origen, y solo se aplica si el usuario
     // escribe algo explícitamente.
-    var albumText by remember(song?.id) { mutableStateOf(if (isSingle) song?.album ?: "" else "") }
+    val albumTextState = remember(song?.id) { mutableStateOf(if (isSingle) song?.album ?: "" else "") }
+    var albumText by albumTextState
     // --- NUEVO: título de visualización con códigos § (solo visual, nunca al mp3 real) ---
-    var displayTitleFormatted by remember(song?.id) {
+    val displayTitleState = remember(song?.id) {
         mutableStateOf(existingCustomization?.displayTitleFormatted ?: "")
     }
-    var resetArtist by remember { mutableStateOf(false) }
-    var resetAlbum by remember { mutableStateOf(false) }
+    val displayTitleFormatted by displayTitleState
+    val resetArtistState = remember { mutableStateOf(false) }
+    var resetArtist by resetArtistState
+    val resetAlbumState = remember { mutableStateOf(false) }
+    var resetAlbum by resetAlbumState
 
     val pickCoverLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
@@ -190,102 +179,16 @@ fun EditSongDialog(
                     }
                 }
 
-                val hadCustomCover = existingCustomization?.coverUri != null
                 EditSongDialogSeccion2(selectedSongs, customizationRepo, pickedCoverUriState, resetCoverState)
                 Spacer(Modifier.height(8.dp))
 
                 if (isSingle) {
-                    OutlinedTextField(
-                        value = titleText,
-                        onValueChange = { titleText = it; resetTitle = false },
-                        label = { Text(stringResource(R.string.es_song_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    EditSongSingleFields(
+                        song, existingCustomization, titleTextState, artistTextState, albumTextState,
+                        displayTitleState, resetTitleState, resetArtistState, resetAlbumState
                     )
-                    if (existingCustomization?.title != null) {
-                        TextButton(onClick = {
-                            resetTitle = true
-                            val originalId = requireNotNull(song) { "song es null" }.id
-                            scope.launch { titleText = withContext(Dispatchers.IO) { getOriginalSongTitle(context, originalId) } }
-                        }) {
-                            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.es_reset_name))
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // --- NUEVO: título de visualización con códigos § (solo dentro de
-                    // la app, nunca se escribe al tag real del mp3 vía RealTagWriter) ---
-                    com.music.musicflame.ui.components.DisplayTitleField(
-                        value = displayTitleFormatted,
-                        onValueChange = { displayTitleFormatted = it },
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // --- NUEVO: editor de etiquetas/metadata (artista) ---
-                    OutlinedTextField(
-                        value = artistText,
-                        onValueChange = { artistText = it; resetArtist = false },
-                        label = { Text(stringResource(R.string.es_artist)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (existingCustomization?.artist != null) {
-                        TextButton(onClick = {
-                            resetArtist = true
-                            val originalId = requireNotNull(song) { "song es null" }.id
-                            scope.launch { artistText = withContext(Dispatchers.IO) { getOriginalSongArtist(context, originalId) } }
-                        }) {
-                            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.es_reset_artist))
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // --- NUEVO: editor de etiquetas/metadata (álbum) ---
-                    OutlinedTextField(
-                        value = albumText,
-                        onValueChange = { albumText = it; resetAlbum = false },
-                        label = { Text(stringResource(R.string.es_album)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (existingCustomization?.album != null) {
-                        TextButton(onClick = {
-                            resetAlbum = true
-                            val originalId = requireNotNull(song) { "song es null" }.id
-                            scope.launch { albumText = withContext(Dispatchers.IO) { getOriginalSongAlbum(context, originalId) } }
-                        }) {
-                            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.es_reset_album))
-                        }
-                    }
                 } else {
-                    EditSongDialogSeccion1()
-                    Spacer(Modifier.height(8.dp))
-
-                    // Álbum en lote: para juntar varias canciones (p. ej. varios
-                    // singles de un mismo artista) en un solo álbum de una vez,
-                    // en lugar de tener que editar canción por canción.
-                    OutlinedTextField(
-                        value = albumText,
-                        onValueChange = { albumText = it; resetAlbum = false },
-                        label = { Text(stringResource(R.string.es_album_n, selectedSongs.size)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = stringResource(R.string.es_cover_all_hint, selectedSongs.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    EditSongBatchFields(selectedSongs.size, albumTextState, resetAlbumState)
                 }
             }
         },
@@ -293,159 +196,407 @@ fun EditSongDialog(
             TextButton(
                 enabled = hasChanges,
                 onClick = {
-                  scope.launch {
-                    // Consultas a MediaStore (restablecer) fuera del hilo principal; el resto del guardado
-                    // sigue en Main porque usa Toast y el estado de Compose.
-                    val sid = song?.id
-                    val batchIds = selectedSongs.map { it.id }
-                    // Un solo cursor a MediaStore para título, artista y álbum originales
-                    val origMeta = if ((resetTitle || resetArtist || resetAlbum) && sid != null) withContext(Dispatchers.IO) { getOriginalSongMeta(context, sid) } else null
-                    val origTitle = if (resetTitle) origMeta?.title else null
-                    val origArtist = if (resetArtist) origMeta?.artist else null
-                    val origAlbum = if (resetAlbum) origMeta?.album else null
-                    val defaultCovers: Map<Long, String?> = if (resetCover) {
-                        withContext(Dispatchers.IO) {
-                            (listOfNotNull(sid) + batchIds).distinct().associateWith { getDefaultAlbumArtUri(context, it) }
-                        }
-                    } else emptyMap()
-                    val patches = mutableListOf<SongEditPatch>()
-
-                    if (isSingle && song != null) {
-                        // Solo mandamos cada campo si el usuario realmente lo cambió;
-                        // así no creamos una personalización redundante que sea igual al original.
-                        val newTitle = if (!resetTitle && titleText.isNotBlank() && titleText != song.title) titleText else null
-                        val newArtist = if (!resetArtist && artistText.isNotBlank() && artistText != song.artist) artistText else null
-                        val newAlbum = if (!resetAlbum && albumText.isNotBlank() && albumText != song.album) albumText else null
-                        customizationRepo.setCustomization(
-                            songId = song.id,
-                            title = newTitle,
-                            coverUri = pickedCoverUri,
-                            artist = newArtist,
-                            album = newAlbum,
-                            displayTitleFormatted = displayTitleFormatted.takeIf { it.isNotBlank() },
-                            clearDisplayTitleFormatted = displayTitleFormatted.isBlank(),
-                            clearTitle = resetTitle,
-                            clearCover = resetCover,
-                            clearArtist = resetArtist,
-                            clearAlbum = resetAlbum
+                    scope.launch {
+                        val form = EditSongForm(
+                            titleText, artistText, albumText, displayTitleFormatted, displayTitleChanged,
+                            pickedCoverUri, resetCover, resetTitle, resetArtist, resetAlbum
                         )
-                        // Invalida el cache compartido para que el resto de pantallas
-                        // (no solo esta lista, que ya se actualiza al instante vía patches)
-                        // vean la personalización nueva la próxima vez que la lean.
-                        scope.launch { SongLibraryHolder.refresh(context) }
-
-                        // --- Guardado real en el archivo (si el switch de Ajustes está activo) ---
-                        // Nota: solo aplica a valores NUEVOS (no a "restablecer"), y solo a .mp3;
-                        // ver limitaciones documentadas en RealTagWriter.
-                        if (writeRealTags && (newTitle != null || newArtist != null || newAlbum != null || pickedCoverUri != null)) {
-                            val mediaUri = RealTagWriter.mediaUriFor(song.id)
-                            val wroteOk = mediaUri != null &&
-                                RealTagWriter.isSupportedFile(song.path) &&
-                                requestWriteAccess(listOf(mediaUri)) &&
-                                withContext(Dispatchers.IO) {
-                                    RealTagWriter.applyTags(
-                                        context = context,
-                                        uri = mediaUri,
-                                        path = song.path,
-                                        title = newTitle,
-                                        artist = newArtist,
-                                        album = newAlbum,
-                                        coverUri = pickedCoverUri?.let { Uri.parse(it) }
-                                    )
-                                }
-                            if (!wroteOk) {
-                                Toast.makeText(
-                                    context,
-                                    composeResources.getString(R.string.es_write_failed),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-
-                        // Valores FINALES a mostrar ya mismo en la lista (sin releer MediaStore):
-                        val finalTitle = newTitle ?: origTitle
-                        val finalCover = pickedCoverUri ?: defaultCovers[song.id]
-                        val finalArtist = newArtist ?: origArtist
-                        val finalAlbum = newAlbum ?: origAlbum
-                        // displayTitleFormatted no tiene botón de "restablecer" propio: si
-                        // cambió, se manda tal cual (vacío = se borró el formato).
-                        val finalDisplayTitleFormatted = if (displayTitleChanged) displayTitleFormatted else null
-                        if (finalTitle != null || finalCover != null || finalArtist != null || finalAlbum != null ||
-                            finalDisplayTitleFormatted != null
-                        ) {
-                            patches.add(
-                                SongEditPatch(
-                                    songId = song.id,
-                                    newTitle = finalTitle,
-                                    newCoverUri = finalCover,
-                                    newArtist = finalArtist,
-                                    newAlbum = finalAlbum,
-                                    newDisplayTitleFormatted = finalDisplayTitleFormatted
-                                )
+                        onSaved(
+                            saveSongEdits(
+                                context, composeResources, scope, selectedSongs, form,
+                                customizationRepo, writeRealTags, requestWriteAccess
                             )
-                        }
-                    } else if (selectedSongs.isNotEmpty() && (pickedCoverUri != null || resetCover || albumText.isNotBlank())) {
-                        val batchAlbum = albumText.takeIf { it.isNotBlank() }
-
-                        customizationRepo.setCoverForSongs(
-                            songIds = selectedSongs.map { it.id },
-                            coverUri = pickedCoverUri,
-                            clearCover = resetCover
                         )
-                        if (batchAlbum != null) {
-                            customizationRepo.setAlbumForSongs(
-                                songIds = selectedSongs.map { it.id },
-                                album = batchAlbum
-                            )
-                        }
-                        scope.launch { SongLibraryHolder.refresh(context) }
-                        selectedSongs.forEach { s ->
-                            val finalCover = pickedCoverUri ?: defaultCovers[s.id]
-                            if (finalCover != null || batchAlbum != null) {
-                                patches.add(SongEditPatch(s.id, newCoverUri = finalCover, newAlbum = batchAlbum))
-                            }
-                        }
-
-                        // --- Guardado real en el archivo, para cada canción del lote ---
-                        if (writeRealTags && (pickedCoverUri != null || batchAlbum != null)) {
-                            val coverUriParsed = pickedCoverUri?.let { Uri.parse(it) }
-                            var anyFailed = false
-                            // Solo los formatos soportados y de la biblioteca; un único diálogo del sistema para todos.
-                            val targets = selectedSongs.mapNotNull { s ->
-                                val u = RealTagWriter.mediaUriFor(s.id)
-                                if (u != null && RealTagWriter.isSupportedFile(s.path)) s to u else null
-                            }
-                            if (targets.isNotEmpty()) {
-                                if (!requestWriteAccess(targets.map { it.second })) {
-                                    anyFailed = true // el usuario rechazó el acceso: no se escribió ninguno
-                                } else {
-                                    withContext(Dispatchers.IO) {
-                                        targets.forEach { (s, u) ->
-                                            val ok = RealTagWriter.applyTags(
-                                                context = context,
-                                                uri = u,
-                                                path = s.path,
-                                                album = batchAlbum,
-                                                coverUri = coverUriParsed
-                                            )
-                                            if (!ok) anyFailed = true
-                                        }
-                                    }
-                                }
-                            }
-                            if (anyFailed) {
-                                Toast.makeText(context, composeResources.getString(R.string.es_some_failed), Toast.LENGTH_LONG).show()
-                            }
-                        }
                     }
-                    onSaved(patches)
-                  }
                 }
             ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
+    )
+}
+
+/** Valores del diálogo en el momento de pulsar Guardar. */
+private data class EditSongForm(
+    val titleText: String,
+    val artistText: String,
+    val albumText: String,
+    val displayTitleFormatted: String,
+    val displayTitleChanged: Boolean,
+    val pickedCoverUri: String?,
+    val resetCover: Boolean,
+    val resetTitle: Boolean,
+    val resetArtist: Boolean,
+    val resetAlbum: Boolean
+)
+
+/** Guarda la edición y devuelve los cambios que la lista debe aplicar. */
+private suspend fun saveSongEdits(
+    context: android.content.Context,
+    composeResources: android.content.res.Resources,
+    scope: kotlinx.coroutines.CoroutineScope,
+    selectedSongs: List<Song>,
+    form: EditSongForm,
+    customizationRepo: SongCustomizationRepository,
+    writeRealTags: Boolean,
+    requestWriteAccess: suspend (List<Uri>) -> Boolean,
+): List<SongEditPatch> {
+    val albumText = form.albumText
+    val pickedCoverUri = form.pickedCoverUri
+    val resetCover = form.resetCover
+    val resetTitle = form.resetTitle
+    val resetArtist = form.resetArtist
+    val resetAlbum = form.resetAlbum
+    val song = selectedSongs.firstOrNull()
+    val isSingle = selectedSongs.size == 1
+    // Consultas a MediaStore (restablecer) fuera del hilo principal; el resto del guardado
+    // sigue en Main porque usa Toast y el estado de Compose.
+    val sid = song?.id
+    val batchIds = selectedSongs.map { it.id }
+    // Un solo cursor a MediaStore para título, artista y álbum originales
+    val origMeta = if ((resetTitle || resetArtist || resetAlbum) && sid != null) withContext(Dispatchers.IO) { getOriginalSongMeta(context, sid) } else null
+    val origTitle = if (resetTitle) origMeta?.title else null
+    val origArtist = if (resetArtist) origMeta?.artist else null
+    val origAlbum = if (resetAlbum) origMeta?.album else null
+    val defaultCovers: Map<Long, String?> = if (resetCover) {
+        withContext(Dispatchers.IO) {
+            (listOfNotNull(sid) + batchIds).distinct().associateWith { getDefaultAlbumArtUri(context, it) }
+        }
+    } else emptyMap()
+    val patches = mutableListOf<SongEditPatch>()
+
+    if (isSingle && song != null) {
+        saveSingleSongEdit(
+            context, composeResources, scope, song, form, origTitle, origArtist, origAlbum,
+            defaultCovers, patches, customizationRepo, writeRealTags, requestWriteAccess
+        )
+    } else if (selectedSongs.isNotEmpty() && (pickedCoverUri != null || resetCover || albumText.isNotBlank())) {
+        saveBatchSongEdit(
+            context, composeResources, scope, selectedSongs, form,
+            defaultCovers, patches, customizationRepo, writeRealTags, requestWriteAccess
+        )
+    }
+    return patches
+}
+
+private suspend fun saveSingleSongEdit(
+    context: android.content.Context,
+    composeResources: android.content.res.Resources,
+    scope: kotlinx.coroutines.CoroutineScope,
+    song: Song,
+    form: EditSongForm,
+    origTitle: String?,
+    origArtist: String?,
+    origAlbum: String?,
+    defaultCovers: Map<Long, String?>,
+    patches: MutableList<SongEditPatch>,
+    customizationRepo: SongCustomizationRepository,
+    writeRealTags: Boolean,
+    requestWriteAccess: suspend (List<Uri>) -> Boolean,
+) {
+    val titleText = form.titleText
+    val artistText = form.artistText
+    val albumText = form.albumText
+    val displayTitleFormatted = form.displayTitleFormatted
+    val displayTitleChanged = form.displayTitleChanged
+    val pickedCoverUri = form.pickedCoverUri
+    val resetCover = form.resetCover
+    val resetTitle = form.resetTitle
+    val resetArtist = form.resetArtist
+    val resetAlbum = form.resetAlbum
+    // Solo mandamos cada campo si el usuario realmente lo cambió;
+    // así no creamos una personalización redundante que sea igual al original.
+    val newTitle = if (!resetTitle && titleText.isNotBlank() && titleText != song.title) titleText else null
+    val newArtist = if (!resetArtist && artistText.isNotBlank() && artistText != song.artist) artistText else null
+    val newAlbum = if (!resetAlbum && albumText.isNotBlank() && albumText != song.album) albumText else null
+    customizationRepo.setCustomization(
+        songId = song.id,
+        title = newTitle,
+        coverUri = pickedCoverUri,
+        artist = newArtist,
+        album = newAlbum,
+        displayTitleFormatted = displayTitleFormatted.takeIf { it.isNotBlank() },
+        clearDisplayTitleFormatted = displayTitleFormatted.isBlank(),
+        clearTitle = resetTitle,
+        clearCover = resetCover,
+        clearArtist = resetArtist,
+        clearAlbum = resetAlbum
+    )
+    // Invalida el cache compartido para que el resto de pantallas
+    // (no solo esta lista, que ya se actualiza al instante vía patches)
+    // vean la personalización nueva la próxima vez que la lean.
+    scope.launch { SongLibraryHolder.refresh(context) }
+
+    // --- Guardado real en el archivo (si el switch de Ajustes está activo) ---
+    // Nota: solo aplica a valores NUEVOS (no a "restablecer"), y solo a .mp3;
+    // ver limitaciones documentadas en RealTagWriter.
+    if (writeRealTags && (newTitle != null || newArtist != null || newAlbum != null || pickedCoverUri != null)) {
+        val mediaUri = RealTagWriter.mediaUriFor(song.id)
+        val wroteOk = mediaUri != null &&
+            RealTagWriter.isSupportedFile(song.path) &&
+            requestWriteAccess(listOf(mediaUri)) &&
+            withContext(Dispatchers.IO) {
+                RealTagWriter.applyTags(
+                    context = context,
+                    uri = mediaUri,
+                    path = song.path,
+                    title = newTitle,
+                    artist = newArtist,
+                    album = newAlbum,
+                    coverUri = pickedCoverUri?.let { Uri.parse(it) }
+                )
+            }
+        if (!wroteOk) {
+            Toast.makeText(
+                context,
+                composeResources.getString(R.string.es_write_failed),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    // Valores FINALES a mostrar ya mismo en la lista (sin releer MediaStore):
+    val finalTitle = newTitle ?: origTitle
+    val finalCover = pickedCoverUri ?: defaultCovers[song.id]
+    val finalArtist = newArtist ?: origArtist
+    val finalAlbum = newAlbum ?: origAlbum
+    // displayTitleFormatted no tiene botón de "restablecer" propio: si
+    // cambió, se manda tal cual (vacío = se borró el formato).
+    val finalDisplayTitleFormatted = if (displayTitleChanged) displayTitleFormatted else null
+    if (finalTitle != null || finalCover != null || finalArtist != null || finalAlbum != null ||
+        finalDisplayTitleFormatted != null
+    ) {
+        patches.add(
+            SongEditPatch(
+                songId = song.id,
+                newTitle = finalTitle,
+                newCoverUri = finalCover,
+                newArtist = finalArtist,
+                newAlbum = finalAlbum,
+                newDisplayTitleFormatted = finalDisplayTitleFormatted
+            )
+        )
+    }
+}
+
+private suspend fun saveBatchSongEdit(
+    context: android.content.Context,
+    composeResources: android.content.res.Resources,
+    scope: kotlinx.coroutines.CoroutineScope,
+    selectedSongs: List<Song>,
+    form: EditSongForm,
+    defaultCovers: Map<Long, String?>,
+    patches: MutableList<SongEditPatch>,
+    customizationRepo: SongCustomizationRepository,
+    writeRealTags: Boolean,
+    requestWriteAccess: suspend (List<Uri>) -> Boolean,
+) {
+    val albumText = form.albumText
+    val pickedCoverUri = form.pickedCoverUri
+    val resetCover = form.resetCover
+    val batchAlbum = albumText.takeIf { it.isNotBlank() }
+
+    customizationRepo.setCoverForSongs(
+        songIds = selectedSongs.map { it.id },
+        coverUri = pickedCoverUri,
+        clearCover = resetCover
+    )
+    if (batchAlbum != null) {
+        customizationRepo.setAlbumForSongs(
+            songIds = selectedSongs.map { it.id },
+            album = batchAlbum
+        )
+    }
+    scope.launch { SongLibraryHolder.refresh(context) }
+    selectedSongs.forEach { s ->
+        val finalCover = pickedCoverUri ?: defaultCovers[s.id]
+        if (finalCover != null || batchAlbum != null) {
+            patches.add(SongEditPatch(s.id, newCoverUri = finalCover, newAlbum = batchAlbum))
+        }
+    }
+
+    // --- Guardado real en el archivo, para cada canción del lote ---
+    if (writeRealTags && (pickedCoverUri != null || batchAlbum != null)) {
+        val coverUriParsed = pickedCoverUri?.let { Uri.parse(it) }
+        var anyFailed = false
+        // Solo los formatos soportados y de la biblioteca; un único diálogo del sistema para todos.
+        val targets = selectedSongs.mapNotNull { s ->
+            val u = RealTagWriter.mediaUriFor(s.id)
+            if (u != null && RealTagWriter.isSupportedFile(s.path)) s to u else null
+        }
+        if (targets.isNotEmpty()) {
+            if (!requestWriteAccess(targets.map { it.second })) {
+                anyFailed = true // el usuario rechazó el acceso: no se escribió ninguno
+            } else {
+                withContext(Dispatchers.IO) {
+                    targets.forEach { (s, u) ->
+                        val ok = RealTagWriter.applyTags(
+                            context = context,
+                            uri = u,
+                            path = s.path,
+                            album = batchAlbum,
+                            coverUri = coverUriParsed
+                        )
+                        if (!ok) anyFailed = true
+                    }
+                }
+            }
+        }
+        if (anyFailed) {
+            Toast.makeText(context, composeResources.getString(R.string.es_some_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+}
+
+@Composable
+private fun EditSongSingleFields(
+    song: Song?,
+    existingCustomization: com.music.musicflame.data.SongCustomization?,
+    titleTextState: MutableState<String>,
+    artistTextState: MutableState<String>,
+    albumTextState: MutableState<String>,
+    displayTitleState: MutableState<String>,
+    resetTitleState: MutableState<Boolean>,
+    resetArtistState: MutableState<Boolean>,
+    resetAlbumState: MutableState<Boolean>,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var titleText by titleTextState
+    var artistText by artistTextState
+    var albumText by albumTextState
+    var displayTitleFormatted by displayTitleState
+    var resetTitle by resetTitleState
+    var resetArtist by resetArtistState
+    var resetAlbum by resetAlbumState
+
+    OutlinedTextField(
+        value = titleText,
+        onValueChange = { titleText = it; resetTitle = false },
+        label = { Text(stringResource(R.string.es_song_name)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    if (existingCustomization?.title != null) {
+        TextButton(onClick = {
+            resetTitle = true
+            val originalId = requireNotNull(song) { "song es null" }.id
+            scope.launch { titleText = withContext(Dispatchers.IO) { getOriginalSongTitle(context, originalId) } }
+        }) {
+            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.es_reset_name))
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    // --- NUEVO: título de visualización con códigos § (solo dentro de
+    // la app, nunca se escribe al tag real del mp3 vía RealTagWriter) ---
+    com.music.musicflame.ui.components.DisplayTitleField(
+        value = displayTitleFormatted,
+        onValueChange = { displayTitleFormatted = it },
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    // --- NUEVO: editor de etiquetas/metadata (artista) ---
+    OutlinedTextField(
+        value = artistText,
+        onValueChange = { artistText = it; resetArtist = false },
+        label = { Text(stringResource(R.string.es_artist)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    if (existingCustomization?.artist != null) {
+        TextButton(onClick = {
+            resetArtist = true
+            val originalId = requireNotNull(song) { "song es null" }.id
+            scope.launch { artistText = withContext(Dispatchers.IO) { getOriginalSongArtist(context, originalId) } }
+        }) {
+            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.es_reset_artist))
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    // --- NUEVO: editor de etiquetas/metadata (álbum) ---
+    OutlinedTextField(
+        value = albumText,
+        onValueChange = { albumText = it; resetAlbum = false },
+        label = { Text(stringResource(R.string.es_album)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    if (existingCustomization?.album != null) {
+        TextButton(onClick = {
+            resetAlbum = true
+            val originalId = requireNotNull(song) { "song es null" }.id
+            scope.launch { albumText = withContext(Dispatchers.IO) { getOriginalSongAlbum(context, originalId) } }
+        }) {
+            Icon(Icons.Filled.RestartAlt, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.es_reset_album))
+        }
+    }
+}
+
+/**
+ * Acceso de escritura a los archivos: lo concede el usuario en un diálogo del sistema (createWriteRequest).
+ * La respuesta llega por el launcher y se espera desde la corrutina de guardado.
+ */
+@Composable
+private fun rememberWriteAccessRequest(): suspend (List<Uri>) -> Boolean {
+    val context = LocalContext.current
+    val writeGrant = remember { arrayOfNulls<kotlinx.coroutines.CompletableDeferred<Boolean>>(1) }
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        writeGrant[0]?.complete(r.resultCode == android.app.Activity.RESULT_OK)
+    }
+    val requestWriteAccess: suspend (List<Uri>) -> Boolean = { uris ->
+        if (uris.isEmpty()) false else {
+            val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            writeGrant[0] = d
+            try {
+                writeLauncher.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(RealTagWriter.writeRequest(context, uris)).build()
+                )
+                d.await()
+            } catch (e: Exception) { com.music.musicflame.data.AppLog.caught(e); false }
+        }
+    }
+    return requestWriteAccess
+}
+
+@Composable
+private fun EditSongBatchFields(
+    songCount: Int,
+    albumTextState: MutableState<String>,
+    resetAlbumState: MutableState<Boolean>,
+) {
+    var albumText by albumTextState
+    var resetAlbum by resetAlbumState
+    EditSongDialogSeccion1()
+    Spacer(Modifier.height(8.dp))
+
+    // Álbum en lote: para juntar varias canciones (p. ej. varios
+    // singles de un mismo artista) en un solo álbum de una vez,
+    // en lugar de tener que editar canción por canción.
+    OutlinedTextField(
+        value = albumText,
+        onValueChange = { albumText = it; resetAlbum = false },
+        label = { Text(stringResource(R.string.es_album_n, songCount)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text(
+        text = stringResource(R.string.es_cover_all_hint, songCount),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 4.dp)
     )
 }
 

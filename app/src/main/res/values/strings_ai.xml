@@ -44,12 +44,12 @@
     <string name="ai_terms_license_t">Licencia</string>
     <string name="ai_terms_license_b">Gemma 4 y LiteRT-LM se distribuyen bajo licencia Apache 2.0, que permite su uso y redistribución con aviso de licencia (ver Ajustes › Licencias de terceros). MusicFlame es un proyecto independiente: no está afiliado ni avalado por Google.</string>
     <string name="settings_ai_engine_title">Modelo de IA</string>
-    <string name="settings_ai_local_wifi">Recomendado descargarlo con Wi‑Fi. Si se corta, continúa donde se quedó.</string>
+    <string name="settings_ai_local_wifi">Mejor con Wi‑Fi.</string>
     <string name="settings_ai_local_download">Descargar modelo</string>
     <string name="settings_ai_local_ready">Modelo listo (%1$s MB en tu teléfono)</string>
     <string name="settings_ai_local_delete">Borrar modelo</string>
     <string name="settings_ai_local_delete_title">¿Borrar el modelo?</string>
-    <string name="settings_ai_local_delete_body">Se liberará el espacio. Podrás volver a descargarlo cuando quieras.</string>
+    <string name="settings_ai_local_delete_body">Podrás volver a descargarlo.</string>
     <string name="settings_ai_local_fail">No se pudo descargar: %1$s</string>
     <string name="settings_ai_terms_button">Ver términos de la IA</string>
     <string name="ai_listening">Escuchando: %1$s</string>
@@ -58,9 +58,9 @@
     <string name="ai_trait_unplayed">sin escuchar</string>
 
     <!-- Selector de modelos -->
-    <string name="settings_ai_models_hint">Elige un modelo. Solo puedes tener uno descargado a la vez: para cambiar, borra el actual y descarga otro.</string>
+    <string name="settings_ai_models_hint">Solo un modelo descargado a la vez.</string>
     <string name="settings_ai_model_meta">%1$s · %2$s</string>
-    <string name="settings_ai_model_locked">Borra el modelo descargado para poder usar este.</string>
+    <string name="settings_ai_model_locked">Borra el modelo actual primero.</string>
     <string name="ai_model_desc_gemma4">El recomendado: el más inteligente y, con aceleración MTP, rápido en teléfonos con GPU decente. Descarga grande (≈2.6 GB); recomendado 6 GB de RAM o más. Si lo descargaste antes de mayo de 2026, bórralo y vuelve a descargarlo para activar la aceleración.</string>
 
     <!-- Comandos del chat (/) -->

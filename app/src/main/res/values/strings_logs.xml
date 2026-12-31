@@ -5,7 +5,7 @@
     <string name="settings_logs_sub">Errores ocultos, bloqueos y consumo de batería</string>
     <string name="logs_empty">Sin errores registrados</string>
     <string name="logs_summary">%1$d tipos · %2$d eventos</string>
-    <string name="logs_hint">Se guardan solo en tu celular. No se envía nada a menos que toques Enviar por correo y confirmes el envío en tu app de correo.</string>
+    <string name="logs_hint">Se quedan en tu celular salvo que los envíes.</string>
     <string name="logs_send">Enviar por correo</string>
     <string name="logs_copy">Copiar</string>
     <string name="logs_clear">Borrar</string>

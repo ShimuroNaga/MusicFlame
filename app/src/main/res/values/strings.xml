@@ -67,7 +67,7 @@
     <string name="settings_6_minimo">6 (mínimo)</string>
     <string name="settings_abrir">Abrir</string>
     <string name="settings_abrir_consola">Abrir Consola</string>
-    <string name="settings_activado_caratula_titulo_artista_y">Activado: carátula, título, artista y álbum se escriben de verdad en el archivo</string>
+    <string name="settings_activado_caratula_titulo_artista_y">Los cambios se escriben en el archivo</string>
     <string name="settings_actualizaciones">Actualizaciones</string>
     <string name="settings_actualizar">Actualizar</string>
     <string name="settings_adaptativo_color_del_tema">Adaptativo (color del tema)</string>
@@ -92,7 +92,7 @@
     <string name="settings_aviso_de_uso_y_redistribucion">Aviso de Uso y Redistribución</string>
     <string name="settings_barras_del_ecualizador_grafico">Barras del ecualizador gráfico</string>
     <string name="settings_bateria">Batería</string>
-    <string name="settings_blanco_o_negro_segun_el_fondo_como">Blanco o negro según el fondo, como hasta ahora</string>
+    <string name="settings_blanco_o_negro_segun_el_fondo_como">Blanco o negro según el fondo</string>
     <string name="settings_bloqueado">Bloqueado</string>
     <string name="settings_borrar_1_s_esta_accion_no_se_puede">¿Borrar \"%1$s\"? Esta acción no se puede deshacer.</string>
     <string name="settings_borrar_diseno">Borrar diseño</string>
@@ -101,7 +101,7 @@
     <string name="settings_buscar_nueva_version">Buscar nueva versión</string>
     <string name="settings_busqueda_de_anomalias">Búsqueda de anomalías</string>
     <string name="settings_calculando">Calculando…</string>
-    <string name="settings_cambia_el_widget_del_home_screen_a">Cambia el widget del home screen a una variante con letra completa (mínimo 3 líneas) y controles en grid. Se aplica al instante, sin tener que agrandar el widget a mano.</string>
+    <string name="settings_cambia_el_widget_del_home_screen_a">Letra completa y controles en el widget.</string>
     <string name="settings_chico">Chico</string>
     <string name="settings_circulo">Círculo</string>
     <string name="settings_codigo_fuente_y_changelog_de_music">Código fuente y changelog de MusicFlame</string>
@@ -114,7 +114,7 @@
     <string name="settings_color_del_ecualizador">Color del ecualizador</string>
     <string name="settings_color_del_now_playing">Color del \"Now Playing\"</string>
     <string name="settings_color_del_texto_de_la_letra">Color del texto de la letra</string>
-    <string name="settings_colores_del_espectro_en_movimiento">Colores del espectro en movimiento continuo</string>
+    <string name="settings_colores_del_espectro_en_movimiento">Colores en movimiento</string>
     <string name="settings_como_funciona">¿Cómo funciona?</string>
     <string name="settings_compra_solo_lo_que_te_interesa_o_t">Compra solo lo que te interesa, o todo junto por $%1$s MXN</string>
     <string name="settings_comprar_todo_por_1_s_mxn">Comprar TODO por $%1$s MXN</string>
@@ -123,7 +123,7 @@
     <string name="settings_configuracion_exportada">Configuración exportada</string>
     <string name="settings_configurar">Configurar</string>
     <string name="settings_contacto_previo_obligatorio_cualqu">Contacto previo obligatorio: cualquier redistribución o promoción (subida a otras tiendas, sitios web, canales o redes sociales) requiere autorización previa por parte del desarrollador.</string>
-    <string name="settings_controla_como_se_anima_y_se_ve_la">Controla cómo se anima y se ve la letra sincronizada al deslizar dentro de una lista de reproducción.</string>
+    <string name="settings_controla_como_se_anima_y_se_ve_la">Animación de la letra sincronizada.</string>
     <string name="settings_copying">Copiando...</string>
     <string name="settings_creador_de_codigo">Creador de código</string>
     <string name="settings_crear_diseno">Crear diseño</string>
@@ -132,7 +132,7 @@
     <string name="settings_cuenta_de_google_y_sesion">Cuenta de Google y sesión</string>
     <string name="settings_current_color">Color actual: %1$s</string>
     <string name="settings_current_shape">Actual: %1$s</string>
-    <string name="settings_desactivado_los_cambios_solo_se_ve">Desactivado: los cambios solo se ven dentro de la app, como ahora</string>
+    <string name="settings_desactivado_los_cambios_solo_se_ve">Los cambios solo se ven en la app</string>
     <string name="settings_detecta_caratulas_corruptas_metada">Detecta carátulas corruptas, metadata sospechosa, formatos sin soporte, canciones truncadas y posibles duplicados</string>
     <string name="settings_detectado">· detectado</string>
     <string name="settings_detiene_la_cancion_si_te_quitas_lo">Detiene la canción si te quitas los audífonos o se desconecta el Bluetooth</string>
@@ -142,19 +142,19 @@
     <string name="settings_ecualizador_1_s_bandas">Ecualizador %1$s Bandas</string>
     <string name="settings_editar_diseno">Editar diseño</string>
     <string name="settings_el_reproductor_se_ve_como_siempre">El reproductor se ve como siempre</string>
-    <string name="settings_el_texto_del_widget_siempre_lleva">El texto del widget siempre lleva una sombra para seguir viéndose claro aunque el fondo quede casi transparente.</string>
+    <string name="settings_el_texto_del_widget_siempre_lleva">El texto lleva sombra para leerse mejor.</string>
     <string name="settings_elegir_imagen_o_gif">Elegir imagen o GIF</string>
     <string name="settings_elegir_tema">Elegir Tema</string>
     <string name="settings_elegir_un_archivo_json_exportado_a">Elegir un archivo .json exportado antes</string>
     <string name="settings_elige_entre_los_iconos_predetermin">Elige entre los iconos predeterminados</string>
     <string name="settings_elige_que_formatos_de_tu_bibliotec">Elige qué formatos de tu biblioteca mostrar y reproducir</string>
     <string name="settings_elige_tu_propio_color">Elige tu propio color</string>
-    <string name="settings_elige_una_imagen_o_gif_para_activa">Elige una imagen o GIF para activar el fondo.</string>
+    <string name="settings_elige_una_imagen_o_gif_para_activa">Elige una imagen o GIF.</string>
     <string name="settings_eq_pro_10_bandas">EQ PRO — 10 Bandas</string>
     <string name="settings_estado">Estado</string>
     <string name="settings_este_color_tambien_se_aplica_a_la">Este color también se aplica a la letra que se muestra en el widget de home screen.</string>
-    <string name="settings_este_ecualizador_de_5_bandas_esta">Este ecualizador de 5 bandas está silenciado: solo suena el EQ Pro de 10 bandas. Apaga el modo para que estos sliders se escuchen.</string>
-    <string name="settings_este_ecualizador_de_5_bandas_suena">Este ecualizador de 5 bandas suena junto con el EQ Pro. Si el Pro tiene bandas movidas, se suman.</string>
+    <string name="settings_este_ecualizador_de_5_bandas_esta">Silenciado por el EQ Pro. Apaga el modo para usarlo.</string>
+    <string name="settings_este_ecualizador_de_5_bandas_suena">Se suma al EQ Pro.</string>
     <string name="settings_estilo_de_ecualizador_grafico">Estilo de ecualizador gráfico</string>
     <string name="settings_excluir">Excluir</string>
     <string name="settings_excluir_o_mostrar_solo_canciones_d">Excluir o mostrar solo canciones de cierta duración</string>
@@ -166,7 +166,7 @@
     <string name="settings_fondo_de_la_app">Fondo de la app</string>
     <string name="settings_fondo_del_reproductor">Fondo del reproductor</string>
     <string name="settings_fondo_oscuro">Fondo oscuro</string>
-    <string name="settings_fondo_propio_solo_para_el_reproduc">Fondo propio solo para el reproductor expandido. No afecta al fondo general de la app.</string>
+    <string name="settings_fondo_propio_solo_para_el_reproduc">Solo para el reproductor.</string>
     <string name="settings_forma_de_la_caratula">Forma de la carátula</string>
     <string name="settings_formatos_de_audio_a_escuchar">Formatos de audio a escuchar</string>
     <string name="settings_foto_de_perfil">Foto de perfil</string>
@@ -176,7 +176,7 @@
     <string name="settings_google_drive_vinculado_con_tu_cuen">✓ Google Drive vinculado con tu cuenta</string>
     <string name="settings_grande">Grande</string>
     <string name="settings_graves">Graves</string>
-    <string name="settings_guarda_tus_ajustes_de_apariencia_e">Guarda tus ajustes de apariencia, ecualizador, letra y reproducción en un archivo, para restaurarlos o pasarlos a otro celular con MusicFlame. No incluye tu imagen de fondo, GIF del reproductor ni carátulas personalizadas (esas Uris son de este dispositivo, hay que volver a elegirlas a mano).</string>
+    <string name="settings_guarda_tus_ajustes_de_apariencia_e">Guarda tus ajustes en un archivo. No incluye imágenes ni carátulas.</string>
     <string name="settings_guardar_como_archivo_json">Guardar como archivo .json</string>
     <string name="settings_guardar_etiquetas_reales_en_el_arc">Guardar etiquetas reales en el archivo</string>
     <string name="settings_guardar_preset">Guardar Preset</string>
@@ -185,7 +185,7 @@
     <string name="settings_icono_cambiado_a_1_s">Icono cambiado a %1$s</string>
     <string name="settings_icono_de_la_app">Icono de la app</string>
     <string name="settings_imagen_gif">Imagen / GIF</string>
-    <string name="settings_imagen_o_gif_de_fondo_general_de_l">Imagen o GIF de fondo general de la app. No afecta al fondo propio del reproductor.</string>
+    <string name="settings_imagen_o_gif_de_fondo_general_de_l">Fondo general de la app.</string>
     <string name="settings_imagen_propia_activada">Imagen propia activada</string>
     <string name="settings_importar_configuracion">Importar configuración</string>
     <string name="settings_incumplimiento_toda_redistribucion">Incumplimiento: toda redistribución no autorizada será reportada y removida de la plataforma correspondiente, y el responsable quedará vetado de futuras versiones, actualizaciones y soporte.</string>
@@ -209,7 +209,7 @@
     <string name="settings_modo_pro_exclusivo_activo">Modo PRO exclusivo activo</string>
     <string name="settings_modo_pro_exclusivo_apagado">Modo PRO exclusivo apagado</string>
     <string name="settings_motor_propio_pre_amp_presets_y_nor">Motor propio, pre-amp y presets</string>
-    <string name="settings_muestra_la_linea_activa_de_la_letr">Muestra la línea activa de la letra sincronizada en el widget de home screen, en vez del nombre del artista.</string>
+    <string name="settings_muestra_la_linea_activa_de_la_letr">Muestra la línea actual en lugar del artista.</string>
     <string name="settings_musicflame_es_un_proyecto_personal">MusicFlame es un proyecto personal e independiente. Antes de redistribuir, republicar o promocionar esta aplicación en otra tienda, canal, página o red social, deben respetarse las siguientes condiciones:</string>
     <string name="settings_no_se_pudo_abrir_la_configuracion">No se pudo abrir la configuración de batería</string>
     <string name="settings_no_se_pudo_cargar_el_archivo">No se pudo cargar el archivo</string>
@@ -217,7 +217,7 @@
     <string name="settings_no_se_pudo_importar_1_s">No se pudo importar: %1$s</string>
     <string name="settings_no_usable">No usable</string>
     <string name="settings_nombre_del_preset">Nombre del Preset</string>
-    <string name="settings_nota_la_letra_encontrada_mediante">Nota: la letra encontrada mediante \"Verificar en YouTube\" no trae marcas de tiempo, así que se muestra estática, sin la animación de línea activa. Si la insertas tú manualmente en formato LRC, sí tendrá animación.</string>
+    <string name="settings_nota_la_letra_encontrada_mediante">La letra de YouTube no se sincroniza; la LRC manual sí.</string>
     <string name="settings_o_compra_por_separado">O comprá por separado</string>
     <string name="settings_obtener_letra_sincronizada_lrc_man">Obtener letra sincronizada (LRC) manualmente: lrclib.net</string>
     <string name="settings_opacidad_del_fondo_del_widget">Opacidad del fondo del widget</string>
@@ -228,7 +228,7 @@
     <string name="settings_original_version_anterior">Original (versión anterior)</string>
     <string name="settings_oscuro">Oscuro</string>
     <string name="settings_para_solicitar_autorizacion_o_coor">Para solicitar autorización o coordinar una colaboración, contacta al desarrollador a través del repositorio de GitHub o el servidor de Discord de la comunidad (sección \"Especificaciones\" &gt; \"Comunidad\").</string>
-    <string name="settings_para_ver_la_letra_abre_el_reproduc">Para ver la letra: abre el reproductor a pantalla completa y desliza la pantalla (no la carátula) hacia la derecha.</string>
+    <string name="settings_para_ver_la_letra_abre_el_reproduc">En pantalla completa, desliza a la derecha fuera de la carátula.</string>
     <string name="settings_pausa_automatica_activada">Pausa automática activada</string>
     <string name="settings_pausa_automatica_desactivada">Pausa automática desactivada</string>
     <string name="settings_pausa_la_reproduccion_automaticame">Pausa la reproducción automáticamente</string>
@@ -246,7 +246,7 @@
     <string name="settings_reproducir_en_segundo_plano">Reproducir en segundo plano</string>
     <string name="settings_restringido_android_podria_pausar">Restringido — Android podría pausar la música al apagar la pantalla</string>
     <string name="settings_salud">Salud</string>
-    <string name="settings_se_aplica_la_proxima_vez_que_abras">Se aplica la próxima vez que abras el reproductor a pantalla completa.</string>
+    <string name="settings_se_aplica_la_proxima_vez_que_abras">Se aplica al reabrir el reproductor.</string>
     <string name="settings_se_aplicaron_1_s_ajustes_reinicia">Se aplicaron %1$d ajustes. Reinicia MusicFlame para verlos todos.</string>
     <string name="settings_se_pausara_al_terminar_la_cancion">Se pausará al terminar la canción actual</string>
     <string name="settings_segundo_plano_activado">Segundo plano activado</string>
@@ -257,7 +257,7 @@
     <string name="settings_sin_usuario_por_favor_registrese">Sin usuario, por favor regístrese</string>
     <string name="settings_sin_venta_no_autorizada_musicflame">Sin venta no autorizada: MusicFlame no puede venderse ni ofrecerse como producto de pago sin consentimiento explícito y por escrito.</string>
     <string name="settings_sobre">Sobre</string>
-    <string name="settings_solo_cuenta_lo_que_hay_en_el_bucke">Solo cuenta lo que hay en el bucket \"salas\". El tráfico de descargas se ve en el panel de Supabase (Usage).</string>
+    <string name="settings_solo_cuenta_lo_que_hay_en_el_bucke">Solo archivos de salas.</string>
     <string name="settings_solo_mostrar">Solo mostrar</string>
     <string name="settings_solo_playlists">Solo Playlists</string>
     <string name="settings_squircle">Squircle</string>
@@ -274,9 +274,9 @@
     <string name="settings_toca_para_ver_tu_cuenta">Toca para ver tu cuenta</string>
     <string name="settings_transparente">Transparente</string>
     <string name="settings_tu_mascota_interactiva">Tu mascota interactiva</string>
-    <string name="settings_una_sola_compra_de_todo_desbloquea">Una sola compra de \"TODO\" desbloquea las %1$s personalizaciones de una vez. MusicFlame en sí es y seguirá siendo gratis.</string>
+    <string name="settings_una_sola_compra_de_todo_desbloquea">\"TODO\" desbloquea las %1$s personalizaciones. MusicFlame es gratis.</string>
     <string name="settings_unete_al_discord">Únete al Discord</string>
-    <string name="settings_usa_el_color_del_tema_material_you">Usa el color del tema (Material You), como hasta ahora</string>
+    <string name="settings_usa_el_color_del_tema_material_you">Color del tema</string>
     <string name="settings_usa_tu_propia_imagen_o_gif_animado">Usa tu propia imagen o GIF animado</string>
     <string name="settings_usable">Usable</string>
     <string name="settings_velocidad_animacion_y_color_de_la">Velocidad, animación y color de la letra</string>
@@ -284,7 +284,7 @@
     <string name="settings_ver_formatos">Ver formatos</string>
     <string name="settings_version">Versión</string>
     <string name="settings_version_comunidad">Versión, comunidad</string>
-    <string name="settings_vincula_tu_cuenta_para_respaldar_t">Vincula tu cuenta para respaldar tus playlists y ajustes</string>
+    <string name="settings_vincula_tu_cuenta_para_respaldar_t">Respalda playlists y ajustes</string>
     <string name="settings_vincular_google_drive">Vincular Google Drive</string>
     <string name="settings_vinilo">Vinilo</string>
     <string name="settings_virtual_3d">Virtual 3D</string>
@@ -355,7 +355,7 @@
     <!-- Seguridad de cuenta -->
     <string name="settings_sign_out_title">Cerrar sesión</string>
     <string name="settings_sign_out_desc">Desvincula tu cuenta de Google de esta app</string>
-    <string name="settings_sign_out_confirm">¿Seguro que quieres cerrar sesión? Puedes volver a iniciarla cuando quieras.</string>
+    <string name="settings_sign_out_confirm">¿Cerrar sesión?</string>
     <string name="settings_delete_account_title">Borrar cuenta</string>
     <string name="settings_delete_account_desc">Elimina tu cuenta y revoca el acceso a Google. Esta acción no se puede deshacer.</string>
     <string name="settings_delete_account_confirm">¿Borrar tu cuenta? Se revocará el acceso a Google y se eliminará tu usuario. Esta acción es permanente.</string>
@@ -393,12 +393,12 @@
     <string name="floating_title">Cuadro flotante</string>
     <string name="floating_desc">Un cuadro con la carátula y el ecualizador que se muestra encima de otras apps mientras MusicFlame está en segundo plano.</string>
     <string name="floating_enable">Mostrar cuadro flotante</string>
-    <string name="floating_enable_sub">Tocar pausa o reanuda, mantener pulsado abre MusicFlame y se puede arrastrar.</string>
+    <string name="floating_enable_sub">Toca: pausa. Mantén: abrir. Arrastra: mover.</string>
     <string name="floating_perm_title">Permiso necesario</string>
-    <string name="floating_perm_body">Para dibujar el cuadro encima de otras apps, Android pide el permiso \"Mostrar sobre otras apps\". Actívalo para MusicFlame y vuelve.</string>
+    <string name="floating_perm_body">Activa \"Mostrar sobre otras apps\" para MusicFlame.</string>
     <string name="floating_perm_open">Abrir ajustes</string>
     <string name="floating_perm_cancel">Cancelar</string>
-    <string name="floating_mic_hint">Sin el permiso de micrófono las barras son una animación y no reaccionan al audio.</string>
+    <string name="floating_mic_hint">Sin micrófono, las barras no siguen el audio.</string>
     <string name="floating_start_failed">No se pudo iniciar el cuadro flotante ahora. Intenta de nuevo con la app abierta.</string>
     <string name="floating_notif_channel">Cuadro flotante</string>
     <string name="floating_notif_title">Cuadro flotante activo</string>
@@ -431,7 +431,7 @@
     <string name="set_yt_folder_name">Carpeta dentro de Música</string>
     <string name="set_yt_folder_pick">Elegir otra carpeta</string>
     <string name="set_yt_folder_clear">Usar Música</string>
-    <string name="set_yt_folder_custom_hint">Las descargas se guardan en la carpeta elegida y se indexan para que aparezcan en la biblioteca (si MediaStore no la escanea, usa una carpeta dentro de Música).</string>
+    <string name="set_yt_folder_custom_hint">Si no aparecen, usa una carpeta dentro de Música.</string>
     <string name="set_yt_filters">Qué excluir</string>
     <string name="set_yt_exclude">Excluir títulos con estas palabras (separadas por comas)</string>
     <string name="set_yt_max_minutes">Duración máxima en minutos (0 = sin límite)</string>

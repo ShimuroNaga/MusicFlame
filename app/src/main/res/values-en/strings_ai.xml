@@ -41,12 +41,12 @@
     <string name="ai_terms_license_t">License</string>
     <string name="ai_terms_license_b">Gemma 4 and LiteRT-LM are distributed under the Apache 2.0 license, which allows use and redistribution with a license notice (see Settings › Third-party licenses). MusicFlame is an independent project: it is not affiliated with or endorsed by Google.</string>
     <string name="settings_ai_engine_title">AI model</string>
-    <string name="settings_ai_local_wifi">Downloading on Wi‑Fi is recommended. If it is interrupted, it resumes where it left off.</string>
+    <string name="settings_ai_local_wifi">Best on Wi‑Fi.</string>
     <string name="settings_ai_local_download">Download model</string>
     <string name="settings_ai_local_ready">Model ready (%1$s MB on your phone)</string>
     <string name="settings_ai_local_delete">Delete model</string>
     <string name="settings_ai_local_delete_title">Delete the model?</string>
-    <string name="settings_ai_local_delete_body">This frees the space. You can download it again anytime.</string>
+    <string name="settings_ai_local_delete_body">You can download it again.</string>
     <string name="settings_ai_local_fail">Couldn\'t download: %1$s</string>
     <string name="settings_ai_terms_button">View AI terms</string>
     <string name="ai_listening">Listening to: %1$s</string>
@@ -55,9 +55,9 @@
     <string name="ai_trait_unplayed">unplayed</string>
 
     <!-- Model picker -->
-    <string name="settings_ai_models_hint">Pick a model. You can only have one downloaded at a time: to switch, delete the current one and download another.</string>
+    <string name="settings_ai_models_hint">One downloaded model at a time.</string>
     <string name="settings_ai_model_meta">%1$s · %2$s</string>
-    <string name="settings_ai_model_locked">Delete the downloaded model to use this one.</string>
+    <string name="settings_ai_model_locked">Delete the current model first.</string>
     <string name="ai_model_desc_gemma4">The recommended one: the smartest and, with MTP acceleration, fast on phones with a decent GPU. Large download (≈2.6 GB); 6 GB of RAM or more recommended. If you downloaded it before May 2026, delete it and download it again to enable the acceleration.</string>
 
     <!-- Chat commands (/) -->

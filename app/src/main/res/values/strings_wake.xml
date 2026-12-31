@@ -2,7 +2,7 @@
 <resources>
     <!-- Escucha siempre ("oye <nombre>") -->
     <string name="wake_card_title">Escuchar siempre («oye %1$s» o «%1$s»)</string>
-    <string name="wake_card_desc">Di «oye %1$s» o solo «%1$s» y el asistente se abre solo, sin tocar el teléfono. Compara tu voz con tus grabaciones (4 de cada frase), así que sirve con cualquier nombre e idioma, aunque el nombre sea inventado.</string>
+    <string name="wake_card_desc">Di «oye %1$s» o «%1$s» para abrir el asistente.</string>
     <string name="wake_enable">Activar escucha siempre</string>
     <string name="wake_enable_sub">Apagado por defecto. Sigue escuchando con la pantalla apagada.</string>
     <string name="wake_status_off">Apagada</string>
@@ -16,11 +16,11 @@
     <string name="wake_status_stopped">Detenida: el sistema la apagó o se reinició el teléfono</string>
     <string name="wake_reactivate">Reactivar</string>
     <string name="wake_warn_battery">Gasta batería: el micrófono queda encendido mientras esté activa.</string>
-    <string name="wake_warn_notif">Muestra una notificación fija y Android enseña el indicador de micrófono (puntito verde) todo el tiempo.</string>
-    <string name="wake_privacy">Privacidad: la detección de «%1$s» ocurre dentro del teléfono y el audio no sale de él hasta que te oiga. Solo entonces se graba tu orden y se envía a Whisper (Groq) como siempre. Tus grabaciones se borran; solo se guardan huellas numéricas.</string>
-    <string name="wake_overlay_missing_status">Sin el permiso «Mostrar sobre otras apps» no puedo abrir el asistente solo: te avisaré con una notificación que tendrás que tocar.</string>
+    <string name="wake_warn_notif">Muestra una notificación fija y el indicador de micrófono.</string>
+    <string name="wake_privacy">La detección de «%1$s» ocurre en tu teléfono. Después, tu orden se envía a Groq. Las grabaciones se borran.</string>
+    <string name="wake_overlay_missing_status">Sin «Mostrar sobre otras apps», tendrás que tocar la notificación.</string>
     <string name="wake_overlay_title">Permiso para abrir el asistente</string>
-    <string name="wake_overlay_body">Para que el asistente se abra solo cuando digas «%1$s», Android pide el permiso «Mostrar sobre otras apps». Si no lo das, funcionará con una notificación que tendrás que tocar.</string>
+    <string name="wake_overlay_body">Para abrirse solo al decir «%1$s», permite «Mostrar sobre otras apps».</string>
     <string name="wake_overlay_open">Dar permiso</string>
     <string name="wake_overlay_skip">Ahora no</string>
     <string name="wake_name_hint_short">«%1$s» es muy corto y puede activarse sin querer. Funciona, pero uno común de 2 o 3 sílabas va mejor (no es obligatorio).</string>
@@ -43,7 +43,7 @@
     <string name="wake_sens_low_desc">Casi nunca se activa de más, pero a veces puede no oírte.</string>
     <string name="wake_sens_medium_desc">Equilibrada (recomendada).</string>
     <string name="wake_sens_high_desc">Te oye más fácil, pero puede activarse con otras voces o ruidos.</string>
-    <string name="wake_without_always">Sin escuchar siempre, el asistente se abre con el botón de encendido o el tile, y dentro también puedes empezar diciendo «oye %1$s» o «%1$s».</string>
+    <string name="wake_without_always">Sin esto, usa el botón, el tile o di «oye %1$s» ya dentro.</string>
     <string name="wake_notif_channel_listening">Escucha siempre</string>
     <string name="wake_notif_channel_alerts">Avisos de la escucha</string>
     <string name="wake_notif_title">Escuchando «%1$s»</string>

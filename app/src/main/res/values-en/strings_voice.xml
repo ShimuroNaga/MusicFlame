@@ -16,7 +16,7 @@
     <!-- Settings > AI > Voice assistant -->
     <string name="settings_voice_title">Voice assistant</string>
     <string name="settings_voice_card_title">Talk to MusicFlame</string>
-    <string name="settings_voice_desc">Chat with it and ask for songs, your playlists (including Favorites and the smart ones), or to pause and skip; it calls you by name and talks like a person. It understands your voice with Whisper (using the same Groq API key as above, nothing else to set up) and, if there\'s no internet or the quota runs out, it uses Android\'s speech recognition.</string>
+    <string name="settings_voice_desc">Ask for music by voice. Uses your Groq key, or Android recognition without it.</string>
     <string name="settings_voice_enable">Turn on voice assistant</string>
     <string name="settings_voice_enable_sub">While it is off, neither the power button nor the tile does anything.</string>
     <string name="settings_voice_speak">Reply out loud</string>
@@ -24,12 +24,12 @@
     <string name="settings_voice_whisper_ok">Whisper ready: your Groq API key will be used.</string>
     <string name="settings_voice_whisper_nokey">No Groq API key: Android\'s speech recognition will be used.</string>
     <string name="settings_voice_power_title">Power button</string>
-    <string name="settings_voice_power_body">Android doesn\'t let an app capture the power button by itself. What it does allow is choosing MusicFlame as your digital assistant: then, holding the power button opens it. How long you must hold is decided by Android (on some phones it\'s adjustable in system Settings > Power button); the app can\'t set it to 2 or 4 seconds.</string>
+    <string name="settings_voice_power_body">Set MusicFlame as digital assistant, then hold the power button.</string>
     <string name="settings_voice_power_status_on">MusicFlame is your digital assistant ✔</string>
     <string name="settings_voice_power_status_off">MusicFlame isn\'t your digital assistant yet</string>
     <string name="settings_voice_power_button">Choose assistant in system settings</string>
     <string name="settings_voice_tile_title">Quick settings tile</string>
-    <string name="settings_voice_tile_body">Swipe down the quick panel, tap the pencil (edit) and drag the "Voice assistant" tile into your panel.</string>
+    <string name="settings_voice_tile_body">Edit quick settings and add \"Voice assistant\".</string>
     <string name="settings_voice_test">Try it now</string>
     <string name="settings_voice_enable_first">Turn on the voice assistant first</string>
     <string name="voice_greet_morning">Good morning</string>
@@ -41,10 +41,10 @@
     <string name="voice_chip_surprise">Surprise me</string>
     <string name="voice_chip_next">Next</string>
     <string name="voice_song_not_found">I couldn\'t find «%1$s» in your library. Shall we try another?</string>
-    <string name="settings_voice_name_label">What should I call you? (empty = your MusicFlame or Google name)</string>
+    <string name="settings_voice_name_label">What should I call you?</string>
     <!-- Voice: personality and style -->
     <string name="settings_voice_mode_title">Assistant attitude</string>
-    <string name="settings_voice_mode_sub">Changes how it talks, its speed and the pitch of its voice. Applies the next time you open it.</string>
+    <string name="settings_voice_mode_sub">Applies next time you open it.</string>
     <string name="voice_mode_butler">Butler</string>
     <string name="voice_mode_friend">Friend</string>
     <string name="voice_mode_hype">Hype</string>
@@ -56,7 +56,7 @@
     <string name="voice_mode_zen_desc">Calm and unhurried; talks slower and deeper.</string>
     <string name="voice_mode_sarcastic_desc">Teases with affection, never too far.</string>
     <string name="settings_voice_prompt_label">Custom prompt (voice and chat, max. 500 characters)</string>
-    <string name="settings_voice_prompt_hint">Tell it how you want it to talk. Both Jarvis and the chat use it; it only changes personality and style, never its action rules.</string>
+    <string name="settings_voice_prompt_hint">Changes its style, not its rules.</string>
     <string name="voice_prompt_ex1_label">Direct</string>
     <string name="voice_prompt_ex1">Be brief and direct. No detours or unnecessary questions.</string>
     <string name="voice_prompt_ex2_label">Funny</string>
@@ -101,6 +101,6 @@
     <string name="settings_voice_tts_pitch">Pitch: %1$d%%</string>
     <string name="settings_voice_tts_test">Test voice</string>
     <string name="settings_voice_tts_reset">Reset voice</string>
-    <string name="settings_voice_tts_empty">I couldn\'t find system voices for this language. Install them in your phone\'s text-to-speech settings.</string>
+    <string name="settings_voice_tts_empty">No voices for this language. Install them in your text-to-speech settings.</string>
     <string name="voice_tts_sample">Hi, I\'m %1$s. This is how I sound with this setup.</string>
 </resources>

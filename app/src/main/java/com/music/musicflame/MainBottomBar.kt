@@ -212,7 +212,18 @@ internal fun MainState.MainBottomBar() {
                                 selectedPlaylists.clear(); manualPlaylistSelectionMode = false
                                 coroutineScope.launch { pagerState.animateScrollToPage(index) }
                             }
-                            if (navBarStyleValue.usesMotionBar) {
+                            if (navBarStyleValue == com.music.musicflame.ui.components.NavBarStyle.MUSICFLAME) {
+                                com.music.musicflame.ui.components.FlameNavBar(
+                                    items = bottomNavItems,
+                                    selectedIndex = pagerState.currentPage,
+                                    listState = navBarListState,
+                                    hasBackgroundImage = hasBackgroundImage,
+                                    onItemClick = navItemClick,
+                                    longClickRoute = youtubeRoute,
+                                    onItemLongClick = { openYoutubeSheet() },
+                                    iconFor = tabIcon
+                                )
+                            } else if (navBarStyleValue.usesMotionBar) {
                                 com.music.musicflame.ui.components.MotionNavBar(
                                     style = navBarStyleValue,
                                     items = bottomNavItems,

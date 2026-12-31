@@ -199,33 +199,7 @@ private fun LazyListScope.settingsEspecificacionesSectionParte1(
         }
     }
 
-    // BOTÓN DE ACTUALIZACIONES (CARD)
-    item {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .clickable { onCheckForUpdates() },
-            shape = RectangleShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SystemUpdate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(stringResource(R.string.settings_actualizaciones), fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.settings_buscar_nueva_version), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
+    item { UpdateCard(style, onCheckForUpdates) }
 
     item { SettingsSectionHeader(style, "Tester") }
 
@@ -275,10 +249,7 @@ private fun LazyListScope.settingsEspecificacionesSectionParte1(
                             .clip(CircleShape)
                     )
                 },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Mister-Luca")))
-                }
+                colors = style.listItemColors
             )
         }
     }
@@ -298,7 +269,6 @@ private fun LazyListScope.settingsEspecificacionesSectionParte2(
         SettingsRow(style, SettingsRowPos.First) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_repositorio_en_github)) },
-                supportingContent = { Text(stringResource(R.string.settings_codigo_fuente_y_changelog_de_music)) },
                 leadingContent = {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_github),
@@ -321,7 +291,6 @@ private fun LazyListScope.settingsEspecificacionesSectionParte2(
         SettingsRow(style, SettingsRowPos.Last) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_unete_al_discord)) },
-                supportingContent = { Text(stringResource(R.string.settings_comunidad_soporte_y_novedades_de_l)) },
                 leadingContent = {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_discord),

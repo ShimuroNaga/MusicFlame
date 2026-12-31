@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio8d_title">Audio 8D</string>
-    <string name="audio8d_desc">El sonido da vueltas alrededor de tu cabeza. También puedes ajustar el balance izquierda / derecha.</string>
+    <string name="audio8d_desc">El sonido gira alrededor de ti.</string>
     <string name="audio8d_enable">Activar Audio 8D</string>
     <string name="audio8d_speed">Velocidad: una vuelta cada %1$d s</string>
     <string name="audio8d_intensity">Intensidad: %1$d%%</string>

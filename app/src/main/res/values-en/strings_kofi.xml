@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="kofi_one_time">It is a one-time payment (not a subscription): you pay once and what you buy is yours for good.</string>
-    <string name="kofi_step_choose">Pick what to buy: a single product from the table below, or \"Buy ALL\" to unlock all %1$s customizations at once.</string>
-    <string name="kofi_step_open">Tap the product button: the Ko-fi shop opens in your browser.</string>
+    <string name="kofi_one_time">One-time payment, no subscription.</string>
+    <string name="kofi_step_choose">Pick a product or \"Buy ALL\" (%1$s customizations).</string>
+    <string name="kofi_step_open">Tap buy: Ko-fi opens.</string>
     <string name="kofi_step_pay">Only PayPal is accepted. If a direct card payment fails, log in with your PayPal account.</string>
-    <string name="kofi_step_email">Use the same email as your Google account, or note down the one you use for the next step.</string>
-    <string name="kofi_step_restore">Come back to the app and tap \"Restore purchases\": it unlocks instantly.</string>
-    <string name="kofi_catalog_sub">Each row is a product (pack) in the Ko-fi shop. The check shows whether you already have it.</string>
+    <string name="kofi_step_email">Use your Google account email, or note the one you use.</string>
+    <string name="kofi_step_restore">Come back and tap \"Restore purchases\".</string>
+    <string name="kofi_catalog_sub">A check marks what you own.</string>
     <string name="kofi_soon">Coming soon</string>
     <string name="kofi_have_all">You have everything unlocked</string>
     <string name="kofi_have_it">You have it</string>
     <string name="kofi_purchases_title">Your purchases</string>
-    <string name="kofi_purchases_sub">Purchases are detected by the email you paid with on Ko-fi.</string>
+    <string name="kofi_purchases_sub">Detected by your payment email.</string>
     <string name="kofi_none_yet">No purchases restored on this device yet.</string>
-    <string name="kofi_email_hint">Pick the account (email) you paid with on Ko-fi. If you pick none, the signed-in account is used.</string>
+    <string name="kofi_email_hint">The email you paid with on Ko-fi.</string>
     <string name="kofi_restore">Restore purchases</string>
     <string name="kofi_clear">Remove purchases from this device</string>
     <string name="kofi_unrecognized">I found purchases for that email, but I don\'t recognize what they unlock yet. Please tell the developer.</string>

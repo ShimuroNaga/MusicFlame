@@ -8,28 +8,47 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.music.musicflame.data.*
 import com.music.musicflame.ui.screens.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.music.musicflame.R
 
+/** Estado de la búsqueda manual, para animar la tarjeta de Actualizaciones. */
+enum class UpdateStatus { IDLE, CHECKING, UP_TO_DATE, FOUND, ERROR }
+
+object UpdateStatusHolder {
+    var status by mutableStateOf(UpdateStatus.IDLE)
+}
+
 internal fun MainState.checkForUpdates(isManualCheck: Boolean) {
+    if (isManualCheck) {
+        if (UpdateStatusHolder.status == UpdateStatus.CHECKING) return
+        UpdateStatusHolder.status = UpdateStatus.CHECKING
+    }
     coroutineScope.launch {
-        // UpdateChecker: timeouts, If-None-Match (304 no gasta rate limit), máx. 1 consulta automática cada 12 h
-        val latest = UpdateChecker.fetch(context, isManualCheck)
-        if (latest == null) {
-            if (isManualCheck) {
-                Toast.makeText(context, context.getString(R.string.main_update_network_error), Toast.LENGTH_SHORT).show()
+        var result = UpdateStatus.IDLE
+        try {
+            val start = System.currentTimeMillis()
+            // UpdateChecker: timeouts, If-None-Match (304 no gasta rate limit), máx. 1 consulta automática cada 12 h
+            val latest = UpdateChecker.fetch(context, isManualCheck)
+            // La animación se ve al menos 1.2 s aunque la respuesta llegue al instante
+            if (isManualCheck) delay((1200 - (System.currentTimeMillis() - start)).coerceAtLeast(0))
+            if (latest == null) {
+                result = UpdateStatus.ERROR
+                return@launch
             }
-            return@launch
-        }
-        val versionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
-        if (UpdateChecker.isNewer(latest.tag, "v$versionName")) {
-            if (isManualCheck || ignoredVersion != latest.tag) {
-                latestVersionTag = latest.tag
-                latestReleaseUrl = latest.downloadUrl
-                showUpdateDialog = true
+            val versionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+            if (UpdateChecker.isNewer(latest.tag, "v$versionName")) {
+                result = UpdateStatus.FOUND
+                if (isManualCheck || ignoredVersion != latest.tag) {
+                    latestVersionTag = latest.tag
+                    latestReleaseUrl = latest.downloadUrl
+                    showUpdateDialog = true
+                }
+            } else {
+                result = UpdateStatus.UP_TO_DATE
             }
-        } else if (isManualCheck) {
-            Toast.makeText(context, context.getString(R.string.main_up_to_date), Toast.LENGTH_SHORT).show()
+        } finally {
+            if (isManualCheck) UpdateStatusHolder.status = result
         }
     }
 }

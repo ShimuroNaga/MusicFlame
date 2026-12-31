@@ -1,6 +1,7 @@
 package com.music.musicflame.ui.screens
 
 import android.content.Context
+import androidx.compose.material.icons.filled.Group
 import android.content.Intent
 import android.media.audiofx.Equalizer
 import android.net.Uri
@@ -294,13 +295,33 @@ private fun LazyListScope.settingsAccountSectionParte2(
                             if (isUserSignedIn) Color.Transparent
                             else MaterialTheme.colorScheme.surfaceVariant
                         )
-                        .clickable { if (isUserSignedIn) onProfileClick() else onSignInClick() },
+                        .clickable { if (isUserSignedIn) editingLook = true else onSignInClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     if (isUserSignedIn && !userPhotoUrl.isNullOrEmpty()) {
                         AccountAvatarImage(context, userPhotoUrl, avatarRefreshKey)
                     } else {
                         settingsAccountSectionParte2Seccion3(isUserSignedIn, style)
+                    }
+                }
+
+                // Lápiz sobre el avatar: indica que tocándolo se editan anillo y estado
+                if (isUserSignedIn) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 16.dp + avatarSize - 22.dp, top = bannerHeight + avatarSize / 2 - 22.dp)
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .clickable { editingLook = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            stringResource(R.string.look_title),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
 
@@ -315,13 +336,6 @@ private fun LazyListScope.settingsAccountSectionParte2(
 
             SettingsDivider(style)
 
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.look_title)) },
-                supportingContent = { Text(stringResource(R.string.look_desc)) },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable { editingLook = true }
-            )
-            SettingsDivider(style)
             settingsAccountSectionParte2Seccion5(editingLookState, isUserSignedIn, userPhotoUrl)
             // Editor de recorte de proporción fija (3:1): el recuadro se mueve y se agranda/achica sin deformarse
             bannerUri?.let { uri ->
@@ -469,7 +483,6 @@ private fun LazyListScope.settingsAccountSectionParte3(
 
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_together_icon_title)) },
-                supportingContent = { Text(stringResource(R.string.settings_together_icon_desc)) },
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (avatarBitmap != null) {
@@ -552,6 +565,30 @@ private fun LazyListScope.settingsAccountSectionParte3(
         }
     }
 
+    // AMIGOS: una sola tarjeta con el acceso y, debajo, el estado en línea
+    item {
+        Spacer(Modifier.height(4.dp))
+        SettingsRow(style, SettingsRowPos.Only) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.friends_title), fontWeight = FontWeight.Bold) },
+                leadingContent = {
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(style.trailingColor.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Filled.Group, null, tint = style.trailingColor) }
+                },
+                trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = style.mediumEmphasis) },
+                colors = style.listItemColors,
+                modifier = Modifier.clickable {
+                    context.startActivity(
+                        android.content.Intent(context, com.music.musicflame.friends.FriendsActivity::class.java)
+                    )
+                }
+            )
+            PresenceRow(style)
+        }
+    }
+
     item {
         Spacer(Modifier.height(4.dp))
         DeviceInfoCard(
@@ -588,7 +625,6 @@ private fun LazyListScope.settingsAccountSectionParte4(
             SettingsRow(style, SettingsRowPos.Only) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.settings_sign_out_title), color = MaterialTheme.colorScheme.error) },
-                    supportingContent = { Text(stringResource(R.string.settings_sign_out_desc), color = style.mediumEmphasis) },
                     leadingContent = { Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.error) },
                     colors = style.listItemColors,
                     modifier = Modifier.clickable { showSignOutDialog = true }
@@ -665,25 +701,6 @@ private fun LazyListScope.settingsAccountSectionParte4(
             }
         }
     }
-
-    // AMIGOS (widget)
-    item {
-        SettingsRow(style, SettingsRowPos.Only) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.friends_title)) },
-                supportingContent = { Text(stringResource(R.string.friends_widget_description)) },
-                colors = style.listItemColors,
-                modifier = Modifier.clickable {
-                    context.startActivity(
-                        android.content.Intent(context, com.music.musicflame.friends.FriendsActivity::class.java)
-                    )
-                }
-            )
-        }
-    }
-
-    // ESTADO EN LÍNEA (amigos): cambia al instante y sin necesitar internet
-    item { PresenceRow(style) }
 
     // APARIENCIA
 }

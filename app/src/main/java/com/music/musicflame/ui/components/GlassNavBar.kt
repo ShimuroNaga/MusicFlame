@@ -76,7 +76,7 @@ const val NAV_VISIBLE_ITEMS = 5
  *  - SLIDING_PILL / LIQUID_BULGE / ICON_FILL: ver MotionNavBar.kt.
  */
 enum class NavBarStyle {
-    CLASSIC, GLASS_NOTCH, GLASS_BUBBLE, SLIDING_PILL, LIQUID_BULGE, ICON_FILL;
+    CLASSIC, GLASS_NOTCH, GLASS_BUBBLE, SLIDING_PILL, LIQUID_BULGE, ICON_FILL, MUSICFLAME;
 
     /** Estilos que dibuja [MotionNavBar] (píldora deslizante, bulto líquido, ícono relleno). */
     val usesMotionBar: Boolean

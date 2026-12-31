@@ -4,8 +4,8 @@
     <string name="paleta_modo_material_you">Material You</string>
     <string name="paleta_modo_personalizado">Custom</string>
     <string name="paleta_modo_titulo">Color mode</string>
-    <string name="paleta_modo_material_you_desc">Uses the dynamic colors from your wallpaper.</string>
-    <string name="paleta_modo_personalizado_desc">Pick a style and tweak every part of the app your way.</string>
+    <string name="paleta_modo_material_you_desc">Colors from your wallpaper.</string>
+    <string name="paleta_modo_personalizado_desc">Your own colors.</string>
     <string name="paleta_estilos_titulo">Preset styles</string>
     <string name="paleta_preset_nothing_os">Nothing OS</string>
     <string name="paleta_preset_blanco_negro">Black and White</string>
@@ -16,7 +16,7 @@
     <string name="paleta_preset_sakura">Sakura</string>
     <string name="paleta_preset_cafe">Coffee</string>
     <string name="paleta_editor_titulo">Colors per element</string>
-    <string name="paleta_editor_desc">Every slot set to automatic is calculated from the base color. Tap one to give it your own color.</string>
+    <string name="paleta_editor_desc">Tap a slot to change its color.</string>
     <string name="paleta_editando_claro">Light theme</string>
     <string name="paleta_editando_oscuro">Dark theme</string>
     <string name="paleta_slot_semilla">Base color</string>

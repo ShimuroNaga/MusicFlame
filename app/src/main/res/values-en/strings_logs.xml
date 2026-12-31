@@ -5,7 +5,7 @@
     <string name="settings_logs_sub">Hidden errors, freezes and battery usage</string>
     <string name="logs_empty">No errors recorded</string>
     <string name="logs_summary">%1$d types · %2$d events</string>
-    <string name="logs_hint">Stored only on your phone. Nothing is sent unless you tap Send by email and confirm in your email app.</string>
+    <string name="logs_hint">They stay on your phone unless you send them.</string>
     <string name="logs_send">Send by email</string>
     <string name="logs_copy">Copy</string>
     <string name="logs_clear">Clear</string>

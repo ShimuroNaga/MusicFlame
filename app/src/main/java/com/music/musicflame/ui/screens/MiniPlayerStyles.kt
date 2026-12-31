@@ -71,6 +71,7 @@ import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.R
 import com.music.musicflame.data.Song
 import com.music.musicflame.ui.components.AlbumArt
+import com.music.musicflame.ui.components.EmberSeekBar
 import com.music.musicflame.ui.theme.LocalAppTextColor
 
 /**
@@ -85,7 +86,7 @@ import com.music.musicflame.ui.theme.LocalAppTextColor
  * En A, B, C y D la carátula usa la forma que el usuario eligió en Ajustes (LocalAlbumArtShape).
  */
 enum class MiniPlayerStyle {
-    CLASSIC, CAPSULE, COVER_LINE, COVER_BACKGROUND, COMPACT, VINYL;
+    CLASSIC, CAPSULE, COVER_LINE, COVER_BACKGROUND, COMPACT, VINYL, MUSICFLAME;
 
     companion object {
         fun fromName(name: String?): MiniPlayerStyle = values().firstOrNull { it.name == name } ?: CLASSIC
@@ -116,7 +117,8 @@ internal class MiniPlayerActions(
     val onCycle: () -> Unit,
     val onSeekStart: () -> Unit,
     val onSeekChange: (Float) -> Unit,
-    val onSeekEnd: () -> Unit
+    val onSeekEnd: () -> Unit,
+    val positionText: () -> String = { "" }
 )
 
 @Composable
@@ -132,6 +134,7 @@ internal fun MiniPlayerStyled(
         MiniPlayerStyle.COVER_BACKGROUND -> CoverBackgroundStyle(actions, gestureModifier)
         MiniPlayerStyle.COMPACT -> CompactStyle(actions, hasBackgroundImage, gestureModifier)
         MiniPlayerStyle.VINYL -> VinylStyle(actions, hasBackgroundImage, gestureModifier)
+        MiniPlayerStyle.MUSICFLAME -> FlameStyle(actions, hasBackgroundImage, gestureModifier)
         MiniPlayerStyle.CLASSIC -> Unit
     }
 }
@@ -558,5 +561,46 @@ private fun VinylStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
         ) {
             MiniCover(a.song, 52.dp, centerShape)
         }
+    }
+}
+
+// ───────────────────────── MusicFlame · brasa ─────────────────────────
+
+@Composable
+private fun FlameStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier) {
+    val hasSong = a.song != null
+    val current by rememberUpdatedState(a)
+    val time by remember { androidx.compose.runtime.derivedStateOf { current.positionText() } }
+    val textColor = LocalAppTextColor.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(surfaceColor(hasBg))
+            .then(gestures)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MiniCover(a.song, 56.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                MiniSongInfo(a.song)
+                if (hasSong) Text(time, fontSize = 10.sp, color = textColor.copy(alpha = 0.6f))
+            }
+            CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 32.dp)
+            SkipButton(false, hasSong, a.onSkipPrevious, MaterialTheme.colorScheme.onSurface, 36.dp)
+            IconButton(onClick = a.onPlayPause, enabled = hasSong, modifier = Modifier.size(48.dp)) {
+                PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.primary, 32.dp)
+            }
+            SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 36.dp)
+        }
+        EmberSeekBar(
+            progress = a.progress,
+            enabled = hasSong,
+            playing = a.isPlaying,
+            onSeekStart = a.onSeekStart,
+            onSeekChange = a.onSeekChange,
+            onSeekEnd = a.onSeekEnd
+        )
     }
 }

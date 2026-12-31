@@ -3,5 +3,5 @@
     <string name="settings_friends_widget_header">Friends widget</string>
     <string name="settings_friends_widget_opacity">Friends widget background opacity</string>
     <string name="settings_friends_widget_text_color">Friends widget text color</string>
-    <string name="settings_friends_widget_text_adaptive_desc">Uses the text color of the app palette</string>
+    <string name="settings_friends_widget_text_adaptive_desc">Palette text color</string>
 </resources>

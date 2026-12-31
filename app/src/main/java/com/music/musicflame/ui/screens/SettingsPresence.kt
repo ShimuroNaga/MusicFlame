@@ -1,8 +1,6 @@
 package com.music.musicflame.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -19,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.music.musicflame.R
 import com.music.musicflame.friends.FriendsRepository
 
@@ -46,23 +43,21 @@ internal fun PresenceRow(style: SettingsStyle) {
     val summary = stringResource(if (online) R.string.presence_on else R.string.presence_off) +
         if (pending) "\n" + stringResource(R.string.presence_pending) else ""
 
-    Spacer(Modifier.height(4.dp))
-    SettingsRow(style, SettingsRowPos.Only) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.presence_title)) },
-            supportingContent = { Text(summary) },
-            leadingContent = {
-                Icon(
-                    imageVector = if (online) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                    contentDescription = null,
-                    tint = if (online) style.trailingColor else style.mediumEmphasis
-                )
-            },
-            trailingContent = {
-                Switch(checked = online, onCheckedChange = { FriendsRepository.setOnline(context, it) })
-            },
-            colors = style.listItemColors,
-            modifier = Modifier.clickable { FriendsRepository.setOnline(context, !online) }
-        )
-    }
+    SettingsDivider(style)
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.presence_title)) },
+        supportingContent = { Text(summary) },
+        leadingContent = {
+            Icon(
+                imageVector = if (online) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                contentDescription = null,
+                tint = if (online) style.trailingColor else style.mediumEmphasis
+            )
+        },
+        trailingContent = {
+            Switch(checked = online, onCheckedChange = { FriendsRepository.setOnline(context, it) })
+        },
+        colors = style.listItemColors,
+        modifier = Modifier.clickable { FriendsRepository.setOnline(context, !online) }
+    )
 }

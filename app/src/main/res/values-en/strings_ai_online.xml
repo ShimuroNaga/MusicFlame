@@ -2,14 +2,14 @@
 <resources>
     <!-- Settings > AI: choose offline or online -->
     <string name="settings_ai_mode_title">Which AI to use?</string>
-    <string name="settings_ai_mode_hint">Pick one; you can switch any time. The other one stays saved.</string>
+    <string name="settings_ai_mode_hint">Pick one</string>
     <string name="settings_ai_mode_offline">Offline AI</string>
-    <string name="settings_ai_mode_offline_sub">Runs on your phone, with no internet and nothing sent out. Needs a downloaded model (below).</string>
+    <string name="settings_ai_mode_offline_sub">Offline. Needs a model download.</string>
     <string name="settings_ai_mode_online">Online AI (Groq)</string>
-    <string name="settings_ai_mode_online_sub">Faster and smarter. Needs internet and your own free Groq API key.</string>
+    <string name="settings_ai_mode_online_sub">Faster. Uses your Groq API key.</string>
 
     <string name="settings_ai_online_title">Online AI — Groq</string>
-    <string name="settings_ai_key_saved">API key saved (encrypted on your phone)</string>
+    <string name="settings_ai_key_saved">API key saved</string>
     <string name="settings_ai_key_missing">Your API key is missing</string>
     <string name="settings_ai_key_label">Groq API key</string>
     <string name="settings_ai_key_hint">Usually starts with gsk_</string>
@@ -20,10 +20,10 @@
     <string name="settings_ai_key_saved_no_check">Key saved, but I couldn\'t verify it (no internet?).</string>
     <string name="settings_ai_key_save_fail">The key could not be saved on this phone.</string>
     <string name="settings_ai_online_model_title">Model</string>
-    <string name="settings_ai_online_model_120b">The smartest. A bit slower, but still fast.</string>
+    <string name="settings_ai_online_model_120b">The smartest</string>
     <string name="settings_ai_online_model_20b">Faster, slightly less accurate.</string>
     <string name="settings_ai_online_usage_title">Today\'s usage</string>
-    <string name="settings_ai_online_fallback">If the daily quota runs out or there is no internet, MusicFlame switches to the offline AI by itself (if you already downloaded it).</string>
+    <string name="settings_ai_online_fallback">No quota or internet: uses the downloaded offline AI.</string>
     <string name="settings_ai_online_terms_button">Online AI terms and privacy</string>
 
     <!-- Usage bar -->

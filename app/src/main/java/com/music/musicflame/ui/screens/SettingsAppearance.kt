@@ -375,7 +375,6 @@ private fun LazyListScope.settingsAppearanceSectionGrupo1Parte1(
         SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_modo_amoled_negro_puro)) },
-                supportingContent = { Text(stringResource(R.string.settings_apaga_pixeles_para_ahorro_extremo)) },
                 trailingContent = {
                     Switch(
                         checked = amoledMode.value,
@@ -1263,7 +1262,8 @@ private fun LazyListScope.settingsAppearanceSectionGrupo4(
                             com.music.musicflame.ui.screens.MiniPlayerStyle.COVER_LINE to R.string.settings_mini_player_cover_line,
                             com.music.musicflame.ui.screens.MiniPlayerStyle.COVER_BACKGROUND to R.string.settings_mini_player_cover_background,
                             com.music.musicflame.ui.screens.MiniPlayerStyle.COMPACT to R.string.settings_mini_player_compact,
-                            com.music.musicflame.ui.screens.MiniPlayerStyle.VINYL to R.string.settings_mini_player_vinyl
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.VINYL to R.string.settings_mini_player_vinyl,
+                            com.music.musicflame.ui.screens.MiniPlayerStyle.MUSICFLAME to R.string.style_musicflame
                         ).forEach { (option, labelRes) ->
                             androidx.compose.material3.FilterChip(
                                 selected = miniStyleState.value == option,
@@ -1303,7 +1303,8 @@ private fun settingsAppearanceSectionGrupo4Seccion1(
                         com.music.musicflame.ui.components.NavBarStyle.GLASS_BUBBLE to R.string.settings_nav_bar_glass_bubble,
                         com.music.musicflame.ui.components.NavBarStyle.SLIDING_PILL to R.string.settings_nav_bar_sliding_pill,
                         com.music.musicflame.ui.components.NavBarStyle.LIQUID_BULGE to R.string.settings_nav_bar_liquid_bulge,
-                        com.music.musicflame.ui.components.NavBarStyle.ICON_FILL to R.string.settings_nav_bar_icon_fill
+                        com.music.musicflame.ui.components.NavBarStyle.ICON_FILL to R.string.settings_nav_bar_icon_fill,
+                        com.music.musicflame.ui.components.NavBarStyle.MUSICFLAME to R.string.style_musicflame
                     ).forEach { (option, labelRes) ->
                         androidx.compose.material3.FilterChip(
                             selected = navBarStyleState.value == option,
@@ -1534,7 +1535,6 @@ private fun LazyListScope.settingsAppearanceSectionGrupo6(
         SettingsRow(style, SettingsRowPos.Last) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_icono_de_la_app)) },
-                supportingContent = { Text(stringResource(R.string.settings_elige_entre_los_iconos_predetermin)) },
                 trailingContent = {
                     Icon(
                         imageVector = if (iconPickerExpanded.value) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,

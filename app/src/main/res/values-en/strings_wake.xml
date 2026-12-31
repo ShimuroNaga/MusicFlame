@@ -2,7 +2,7 @@
 <resources>
     <!-- Escucha siempre ("oye <nombre>") -->
     <string name="wake_card_title">Always listening (“hey %1$s” or “%1$s”)</string>
-    <string name="wake_card_desc">Say “hey %1$s” or just “%1$s” and the assistant opens by itself, hands-free. It compares your voice with 4 recordings of you, so it works with any name and language, even an invented one.</string>
+    <string name="wake_card_desc">Say «hey %1$s» or «%1$s» to open the assistant.</string>
     <string name="wake_enable">Turn on always listening</string>
     <string name="wake_enable_sub">Off by default. Keeps listening with the screen off.</string>
     <string name="wake_status_off">Off</string>
@@ -16,11 +16,11 @@
     <string name="wake_status_stopped">Stopped: the system turned it off or the phone restarted</string>
     <string name="wake_reactivate">Turn back on</string>
     <string name="wake_warn_battery">Uses battery: the microphone stays on while this is active.</string>
-    <string name="wake_warn_notif">Shows a persistent notification and Android shows the microphone indicator (green dot) the whole time.</string>
-    <string name="wake_privacy">Privacy: “%1$s” is detected inside your phone and audio does not leave it until it hears you. Only then is your command recorded and sent to Whisper (Groq) as usual. Your recordings are deleted; only numeric fingerprints are kept.</string>
-    <string name="wake_overlay_missing_status">Without the “Display over other apps” permission I can’t open the assistant by myself: I’ll show a notification you have to tap.</string>
+    <string name="wake_warn_notif">Shows a permanent notification and the mic indicator.</string>
+    <string name="wake_privacy">«%1$s» is detected on your phone. Your command is then sent to Groq. Recordings are deleted.</string>
+    <string name="wake_overlay_missing_status">Without «Display over other apps», you must tap the notification.</string>
     <string name="wake_overlay_title">Permission to open the assistant</string>
-    <string name="wake_overlay_body">For the assistant to open by itself when you say “%1$s”, Android requires the “Display over other apps” permission. Without it, it works through a notification you have to tap.</string>
+    <string name="wake_overlay_body">To open by itself on «%1$s», allow «Display over other apps».</string>
     <string name="wake_overlay_open">Grant permission</string>
     <string name="wake_overlay_skip">Not now</string>
     <string name="wake_name_hint_short">“%1$s” is very short and may trigger by accident. It works, but a common 2–3 syllable name works better (optional).</string>
@@ -43,7 +43,7 @@
     <string name="wake_sens_low_desc">Almost never triggers by mistake, but may sometimes miss you.</string>
     <string name="wake_sens_medium_desc">Balanced (recommended).</string>
     <string name="wake_sens_high_desc">Hears you more easily, but may trigger on other voices or noises.</string>
-    <string name="wake_without_always">Without always listening, the assistant opens with the power button or the tile, and inside you can also start by saying “hey %1$s” or “%1$s”.</string>
+    <string name="wake_without_always">Without this, use the button, the tile, or say «hey %1$s» once inside.</string>
     <string name="wake_notif_channel_listening">Always listening</string>
     <string name="wake_notif_channel_alerts">Listening alerts</string>
     <string name="wake_notif_title">Listening for “%1$s”</string>

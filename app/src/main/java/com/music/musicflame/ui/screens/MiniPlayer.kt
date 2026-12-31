@@ -191,7 +191,8 @@ fun MiniPlayer(
                 onSeekEnd = {
                     isDragging = false
                     playerManager.seekTo(currentMs.longValue)
-                }
+                },
+                positionText = { formatDuration(currentMs.longValue) }
             ),
             hasBackgroundImage = hasBackgroundImage,
             gestureModifier = gestureModifier

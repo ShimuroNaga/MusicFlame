@@ -195,7 +195,6 @@ private fun LazyListScope.settingsSongsSectionGrupo1(
         SettingsRow(style, SettingsRowPos.First) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_filtrar_por_duracion)) },
-                supportingContent = { Text(stringResource(R.string.settings_excluir_o_mostrar_solo_canciones_d)) },
                 trailingContent = { TextButton(onClick = { showDurationFilterDialog.value = true }) { Text(stringResource(R.string.settings_configurar), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
                 colors = style.listItemColors
             )
@@ -207,7 +206,6 @@ private fun LazyListScope.settingsSongsSectionGrupo1(
         SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_formatos_de_audio_a_escuchar)) },
-                supportingContent = { Text(stringResource(R.string.settings_elige_que_formatos_de_tu_bibliotec)) },
                 trailingContent = { TextButton(onClick = { showAudioFormatsDialog.value = true }) { Text(stringResource(R.string.settings_ver_formatos), fontWeight = FontWeight.ExtraBold, color = style.trailingColor) } },
                 colors = style.listItemColors
             )
@@ -219,7 +217,6 @@ private fun LazyListScope.settingsSongsSectionGrupo1(
         SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_busqueda_de_anomalias)) },
-                supportingContent = { Text(stringResource(R.string.settings_detecta_caratulas_corruptas_metada)) },
                 trailingContent = {
                     TextButton(onClick = { showAnomalyScanDialog.value = true }) {
                         Text(stringResource(R.string.settings_analizar), fontWeight = FontWeight.ExtraBold, color = style.trailingColor)
@@ -351,7 +348,6 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
         SettingsRow(style, SettingsRowPos.First) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_reproducir_en_segundo_plano)) },
-                supportingContent = { Text(stringResource(R.string.settings_mantiene_el_reproductor_activo_fue)) },
                 trailingContent = {
                     Switch(
                         checked = playInBackground.value,
@@ -372,7 +368,6 @@ private fun LazyListScope.settingsSongsSectionGrupo2Parte1(
         SettingsRow(style, SettingsRowPos.Middle) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_pausar_al_desconectar_audifonos)) },
-                supportingContent = { Text(stringResource(R.string.settings_detiene_la_cancion_si_te_quitas_lo)) },
                 trailingContent = {
                     Switch(
                         checked = pauseOnDisconnect.value,
@@ -684,7 +679,6 @@ private fun settingsSongsSectionGrupo2Parte2Seccion4(
     var automixOn by automixOnState
     ListItem(
         headlineContent = { Text("AutoMix") },
-        supportingContent = { Text("Sincroniza el tempo y el beat al hacer el fundido") },
         trailingContent = {
             Switch(
                 checked = automixOn,
@@ -712,7 +706,6 @@ private fun settingsSongsSectionGrupo2Parte2Seccion3(
 ) {
     ListItem(
         headlineContent = { Text(stringResource(R.string.settings_crossfade_title)) },
-        supportingContent = { Text(stringResource(R.string.settings_crossfade_desc)) },
         trailingContent = {
             Switch(
                 checked = crossfadeOn.value,

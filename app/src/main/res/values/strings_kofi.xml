@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="kofi_one_time">Es pago único (no es suscripción): pagas una sola vez y lo comprado es tuyo para siempre.</string>
-    <string name="kofi_step_choose">Elige qué comprar: un producto suelto de la tabla de abajo, o \"Comprar TODO\" para desbloquear las %1$s personalizaciones de una vez.</string>
-    <string name="kofi_step_open">Toca el botón del producto: se abre la tienda de Ko-fi en el navegador.</string>
+    <string name="kofi_one_time">Pago único, sin suscripción.</string>
+    <string name="kofi_step_choose">Elige un producto o \"Comprar TODO\" (%1$s personalizaciones).</string>
+    <string name="kofi_step_open">Toca comprar: se abre Ko-fi.</string>
     <string name="kofi_step_pay">Solo se acepta PayPal. Si pagas con tarjeta directa y falla, entra con tu cuenta de PayPal.</string>
-    <string name="kofi_step_email">Usa el mismo correo de tu cuenta de Google, o anota el que uses para el paso siguiente.</string>
-    <string name="kofi_step_restore">Vuelve a la app y toca \"Restaurar compras\": se desbloquea al instante.</string>
-    <string name="kofi_catalog_sub">Cada fila es un producto (pack) de la tienda de Ko-fi. El check indica si ya lo tienes.</string>
+    <string name="kofi_step_email">Usa el correo de tu cuenta de Google o anota el que uses.</string>
+    <string name="kofi_step_restore">Vuelve y toca \"Restaurar compras\".</string>
+    <string name="kofi_catalog_sub">El check indica lo que ya tienes.</string>
     <string name="kofi_soon">Próximamente</string>
     <string name="kofi_have_all">Ya tienes todo desbloqueado</string>
     <string name="kofi_have_it">Ya lo tienes</string>
     <string name="kofi_purchases_title">Tus compras</string>
-    <string name="kofi_purchases_sub">Las compras se detectan por el correo con el que pagaste en Ko-fi.</string>
+    <string name="kofi_purchases_sub">Se detectan por el correo de tu pago.</string>
     <string name="kofi_none_yet">Todavía no hay compras restauradas en este dispositivo.</string>
-    <string name="kofi_email_hint">Elige la cuenta (correo) con la que pagaste en Ko-fi. Si no eliges ninguna, se usa la cuenta con sesión iniciada.</string>
+    <string name="kofi_email_hint">El correo con el que pagaste en Ko-fi.</string>
     <string name="kofi_restore">Restaurar compras</string>
     <string name="kofi_clear">Quitar compras de este dispositivo</string>
     <string name="kofi_unrecognized">Encontré compras con ese correo, pero aún no reconozco qué desbloquean. Avisa al desarrollador.</string>

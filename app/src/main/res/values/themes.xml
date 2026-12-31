@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.MusicFlame" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.MusicFlame" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Splash del sistema: solo el fondo Material You. La llama y las barras las anima SplashOverlay. -->
+        <item name="android:windowSplashScreenBackground">@android:color/system_neutral1_900</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
 
     <!-- Asistente de voz: ventana translúcida que se dibuja encima de lo que haya debajo -->
     <style name="Theme.MusicFlame.VoiceOverlay" parent="android:Theme.Material.Light.NoActionBar">

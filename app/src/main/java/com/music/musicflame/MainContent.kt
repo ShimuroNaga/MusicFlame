@@ -1,5 +1,7 @@
 package com.music.musicflame
 
+import com.music.musicflame.ui.components.SplashOverlay
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.os.Build.VERSION.SDK_INT
 import androidx.activity.compose.BackHandler
@@ -35,7 +37,12 @@ import com.music.musicflame.R
 internal fun MainContent(activity: MainActivity) {
     MusicFlameTheme {
         val state = rememberMainState(activity)
-        state.MainRoot()
+        // Solo al abrir la app: al recrear la actividad (idioma, tema) no se repite.
+        var showSplash by rememberSaveable { mutableStateOf(true) }
+        Box(modifier = Modifier.fillMaxSize()) {
+            state.MainRoot()
+            if (showSplash) SplashOverlay(onFinished = { showSplash = false })
+        }
     }
 }
 

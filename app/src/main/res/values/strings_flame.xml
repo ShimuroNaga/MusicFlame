@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="style_musicflame" translatable="false">MusicFlame</string>
+    <string name="style_zarpa" translatable="false">Zarpa</string>
+    <string name="style_garra" translatable="false">Garra</string>
 </resources>

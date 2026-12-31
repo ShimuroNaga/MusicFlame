@@ -55,6 +55,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,7 +78,6 @@ import com.music.musicflame.LocalUseRoundCorners
 import com.music.musicflame.R
 import com.music.musicflame.data.Song
 import com.music.musicflame.ui.components.AlbumArt
-import com.music.musicflame.ui.components.EmberSeekBar
 import com.music.musicflame.ui.theme.LocalAppTextColor
 
 /**
@@ -82,6 +88,7 @@ import com.music.musicflame.ui.theme.LocalAppTextColor
  *  - COVER_BACKGROUND: solo la carátula difuminada (blur) llena la tarjeta, sin tinte de color.
  *  - COMPACT: una sola fila baja; progreso como línea arriba.
  *  - VINYL: un disco que gira y asoma por la izquierda; solo el círculo central toma la forma elegida.
+ *  - MUSICFLAME (se muestra como "Zarpa"): esquinas cortadas, marcas de garra y flama en el progreso.
  *
  * En A, B, C y D la carátula usa la forma que el usuario eligió en Ajustes (LocalAlbumArtShape).
  */
@@ -134,7 +141,7 @@ internal fun MiniPlayerStyled(
         MiniPlayerStyle.COVER_BACKGROUND -> CoverBackgroundStyle(actions, gestureModifier)
         MiniPlayerStyle.COMPACT -> CompactStyle(actions, hasBackgroundImage, gestureModifier)
         MiniPlayerStyle.VINYL -> VinylStyle(actions, hasBackgroundImage, gestureModifier)
-        MiniPlayerStyle.MUSICFLAME -> FlameStyle(actions, hasBackgroundImage, gestureModifier)
+        MiniPlayerStyle.MUSICFLAME -> ZarpaStyle(actions, hasBackgroundImage, gestureModifier)
         MiniPlayerStyle.CLASSIC -> Unit
     }
 }
@@ -165,7 +172,8 @@ private fun MiniSongInfo(
     modifier: Modifier = Modifier,
     titleColor: Color = LocalAppTextColor.current,
     artistColor: Color = LocalAppTextColor.current.copy(alpha = 0.7f),
-    inline: Boolean = false
+    inline: Boolean = false,
+    uppercase: Boolean = false
 ) {
     val title = song?.title ?: stringResource(R.string.mp_no_playback)
     val artist = song?.artist ?: stringResource(R.string.mp_select_song)
@@ -177,7 +185,8 @@ private fun MiniSongInfo(
         },
         modifier = modifier,
         label = "mini_info"
-    ) { (t, a) ->
+    ) { (rawTitle, a) ->
+        val t = if (uppercase) rawTitle.uppercase() else rawTitle
         if (inline) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -234,14 +243,22 @@ private fun CycleButton(a: MiniPlayerActions, inactiveTint: Color, activeTint: C
  * más alta que la línea. Lee el progreso solo al dibujar, así no recompone el mini player.
  */
 @Composable
-private fun SeekLine(a: MiniPlayerActions, atTop: Boolean, thickness: Dp = 3.dp, touchHeight: Dp = 18.dp) {
+private fun SeekLine(
+    a: MiniPlayerActions,
+    atTop: Boolean,
+    thickness: Dp = 3.dp,
+    touchHeight: Dp = 18.dp,
+    modifier: Modifier = Modifier,
+    // Dibujo propio del progreso (recibe la fracción 0..1); null = línea recta de siempre
+    customDraw: (DrawScope.(Float) -> Unit)? = null
+) {
     val current by rememberUpdatedState(a)
     var widthPx by remember { mutableFloatStateOf(1f) }
     var dragging by remember { mutableStateOf(false) }
     val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     val active = MaterialTheme.colorScheme.primary
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(touchHeight)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
@@ -274,6 +291,10 @@ private fun SeekLine(a: MiniPlayerActions, atTop: Boolean, thickness: Dp = 3.dp,
                 )
             }
             .drawBehind {
+                if (customDraw != null) {
+                    customDraw(current.progress.value.coerceIn(0f, 1f))
+                    return@drawBehind
+                }
                 val t = thickness.toPx()
                 val y = if (atTop) 0f else size.height - t
                 val w = size.width * current.progress.value.coerceIn(0f, 1f)
@@ -564,43 +585,127 @@ private fun VinylStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
     }
 }
 
-// ───────────────────────── MusicFlame · brasa ─────────────────────────
+// ───────────────────────── Zarpa ─────────────────────────
+
+/** Rectángulo con la esquina superior derecha y la inferior izquierda cortadas en diagonal. */
+private class ZarpaShape(private val cut: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val c = with(density) { cut.toPx() }.coerceAtMost(size.minDimension / 2f)
+        return Outline.Generic(Path().apply {
+            moveTo(0f, 0f)
+            lineTo(size.width - c, 0f)
+            lineTo(size.width, c)
+            lineTo(size.width, size.height)
+            lineTo(c, size.height)
+            lineTo(0f, size.height - c)
+            close()
+        })
+    }
+}
+
+/** Flama de tres capas. (x, baseY) es el centro de su base; [unit] es un píxel del boceto. */
+private fun DrawScope.zarpaFlame(x: Float, baseY: Float, unit: Float, outer: Color) {
+    fun layer(color: Color, vararg v: Float) {
+        val path = Path()
+        path.moveTo(x, baseY)
+        var i = 0
+        while (i < v.size) {
+            path.cubicTo(
+                x + v[i] * unit, baseY + v[i + 1] * unit,
+                x + v[i + 2] * unit, baseY + v[i + 3] * unit,
+                x + v[i + 4] * unit, baseY + v[i + 5] * unit
+            )
+            i += 6
+        }
+        path.close()
+        drawPath(path, color)
+    }
+    val mid = lerp(outer, Color(0xFFFF9A2B), 0.65f)
+    val core = lerp(outer, Color(0xFFFFE08A), 0.85f)
+    layer(
+        outer,
+        -7f, 0f, -11f, -5f, -10f, -11f, -9f, -16f, -5f, -18f, -4f, -23f,
+        -3f, -20f, -2f, -19f, -1f, -18f, -1f, -23f, 2f, -28f, 6f, -31f,
+        5f, -25f, 11f, -20f, 11f, -12f, 11f, -5f, 7f, 0f, 0f, 0f
+    )
+    layer(
+        mid,
+        -5f, 0f, -7f, -4f, -6f, -8f, -5f, -12f, -1f, -13f, 0f, -19f,
+        3f, -14f, 7f, -12f, 7f, -7f, 7f, -3f, 4f, 0f, 0f, 0f
+    )
+    layer(
+        core,
+        -3f, 0f, -4f, -2f, -3f, -5f, -2f, -7f, 0f, -8f, 1f, -11f,
+        2f, -8f, 4f, -7f, 4f, -4f, 4f, -2f, 2f, 0f, 0f, 0f
+    )
+}
 
 @Composable
-private fun FlameStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier) {
+private fun ZarpaStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier) {
     val hasSong = a.song != null
     val current by rememberUpdatedState(a)
     val time by remember { androidx.compose.runtime.derivedStateOf { current.positionText() } }
     val textColor = LocalAppTextColor.current
+    val primary = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .clip(ZarpaShape(24.dp))
             .background(surfaceColor(hasBg))
+            .drawBehind {
+                // Tres marcas de garra tenues en el lado derecho
+                listOf(60.dp, 42.dp, 24.dp).forEach { fromEnd ->
+                    val x = size.width - fromEnd.toPx()
+                    drawLine(
+                        primary.copy(alpha = 0.16f),
+                        Offset(x, 0f), Offset(x - size.height * 0.34f, size.height),
+                        strokeWidth = 4.dp.toPx()
+                    )
+                }
+            }
             .then(gestures)
     ) {
-        EmberSeekBar(
-            progress = a.progress,
-            enabled = hasSong,
-            playing = a.isPlaying,
-            onSeekStart = a.onSeekStart,
-            onSeekChange = a.onSeekChange,
-            onSeekEnd = a.onSeekEnd
-        )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MiniCover(a.song, 56.dp)
+            Box(Modifier.clip(ZarpaShape(12.dp))) {
+                MiniCover(a.song, 58.dp, AlbumArtShapeType.SQUARE)
+            }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                MiniSongInfo(a.song)
+                MiniSongInfo(a.song, uppercase = true)
                 if (hasSong) Text(time, fontSize = 10.sp, color = textColor.copy(alpha = 0.6f))
             }
-            CycleButton(a, MaterialTheme.colorScheme.onSurfaceVariant, size = 32.dp)
-            SkipButton(false, hasSong, a.onSkipPrevious, MaterialTheme.colorScheme.onSurface, 36.dp)
-            IconButton(onClick = a.onPlayPause, enabled = hasSong, modifier = Modifier.size(48.dp)) {
-                PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.primary, 32.dp)
+            SkipButton(false, hasSong, a.onSkipPrevious, onSurface, 40.dp)
+            IconButton(
+                onClick = a.onPlayPause,
+                enabled = hasSong,
+                modifier = Modifier.size(48.dp).clip(ZarpaShape(10.dp)).background(primary)
+            ) {
+                PlayPauseIcon(a.isPlaying, MaterialTheme.colorScheme.onPrimary)
             }
-            SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 36.dp)
+            SkipButton(true, hasSong, a.onSkipNext, onSurface, 40.dp)
+        }
+        SeekLine(
+            a,
+            atTop = false,
+            touchHeight = 30.dp,
+            modifier = Modifier.padding(start = 28.dp, end = 16.dp)
+        ) { fraction ->
+            val y = size.height - 8.dp.toPx()
+            val x = size.width * fraction
+            val stroke = 4.dp.toPx()
+            drawLine(track, Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+            if (hasSong) {
+                drawLine(primary, Offset(0f, y), Offset(x, y), stroke, StrokeCap.Round)
+                val unit = 0.8.dp.toPx()
+                zarpaFlame(x, y + 6.dp.toPx(), unit, primary)
+                drawCircle(primary, 1.6.dp.toPx(), Offset(x - 12.dp.toPx(), y - 10.dp.toPx()))
+                drawCircle(primary.copy(alpha = 0.7f), 1.dp.toPx(), Offset(x - 18.dp.toPx(), y - 6.dp.toPx()))
+            }
         }
     }
 }

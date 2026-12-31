@@ -62,6 +62,7 @@ internal fun MainState.MainScreens(innerPadding: PaddingValues) {
                 onCheckForUpdates = { checkForUpdates(isManualCheck = true) },
                 onOpenWrapped = { wrappedVm.load(); showSettings = false; showWrapped = true },
                 onRestartOnboarding = { settingsRepo.setOnboardingCompleted(false); showSettings = false; showOnboarding = true },
+                onTestSplash = { replaySplash = true },
                 onSignInClick = { signInLauncher.launch(googleSignInClient.signInIntent) },
                 onProfileClick = {
                     // Solo abre el perfil — cerrar sesión ahora tiene su propio botón

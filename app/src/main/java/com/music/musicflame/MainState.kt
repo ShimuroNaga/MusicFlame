@@ -134,6 +134,9 @@ internal class MainState(val activity: MainActivity) {
 
     var showWrapped by run { mutableStateOf(false) }
 
+    // Botón "Probar splash" (solo dueño): repite la animación de arranque.
+    var replaySplash by run { mutableStateOf(false) }
+
     // Fase 1: sidebar de vidrio
     var pendingSidebarSection by run { mutableStateOf<String?>(null) }
 

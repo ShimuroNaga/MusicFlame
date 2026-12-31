@@ -419,6 +419,7 @@ fun SettingsScreen(
     onCheckForUpdates: () -> Unit,
     onOpenWrapped: () -> Unit = {},
     onRestartOnboarding: () -> Unit = {},
+    onTestSplash: () -> Unit = {},
     playerManager: com.music.musicflame.data.MusicPlayerManager,
     /** Sección a abrir directamente al entrar (usado desde GlassSettingsSidebar). null = menú principal. */
     initialSection: String? = null
@@ -528,7 +529,8 @@ fun SettingsScreen(
                             onCheckForUpdates = onCheckForUpdates,
                             context = context,
                             onOpenWrapped = onOpenWrapped,
-                            onRestartOnboarding = onRestartOnboarding
+                            onRestartOnboarding = onRestartOnboarding,
+                            onTestSplash = onTestSplash
                         )
                     }
 

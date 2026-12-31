@@ -187,15 +187,17 @@ private fun EqualizerStyleCard(
                 enabled = !locked,
                 modifier = Modifier.width(28.dp)
             )
-            Text(stringResource(style.displayNameRes), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            if (locked || style.catalogId == null) {
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (locked) "PRO" else stringResource(R.string.es_style_free),
-                    fontSize = 10.sp,
-                    color = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(style.displayNameRes), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (locked || style.catalogId == null) {
+                    Text(
+                        if (locked) "PRO" else stringResource(R.string.es_style_free),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        color = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
         Text(

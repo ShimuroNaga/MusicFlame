@@ -41,7 +41,9 @@ internal fun MainContent(activity: MainActivity) {
         var showSplash by rememberSaveable { mutableStateOf(true) }
         Box(modifier = Modifier.fillMaxSize()) {
             state.MainRoot()
-            if (showSplash) SplashOverlay(onFinished = { showSplash = false })
+            if (showSplash || state.replaySplash) {
+                SplashOverlay(onFinished = { showSplash = false; state.replaySplash = false })
+            }
         }
     }
 }

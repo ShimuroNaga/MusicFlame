@@ -1,10 +1,8 @@
 package com.music.musicflame.ui.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -20,7 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -35,7 +34,7 @@ import com.music.musicflame.navigation.Screen
 import com.music.musicflame.ui.icons.Icon
 import com.music.musicflame.ui.theme.LocalAppPalette
 
-/** Estilo MusicFlame: marcador de calor que se desliza y chispas al entrar en una pestaña. */
+/** Estilo Garra: marcas de garra y una placa cortada que se deslizan hasta la pestaña activa. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FlameNavBar(
@@ -52,9 +51,10 @@ fun FlameNavBar(
     val barColor = if (palette.navBar.isSpecified) palette.navBar else MaterialTheme.colorScheme.surfaceContainer
     val inactive = if (palette.navContent.isSpecified) palette.navContent.copy(alpha = 0.75f)
     else MaterialTheme.colorScheme.onSurfaceVariant
+    val active = if (palette.navContent.isSpecified) palette.navContent else MaterialTheme.colorScheme.onSurface
     val primary = MaterialTheme.colorScheme.primary
     val position = animateFloatAsState(
-        selectedIndex.toFloat(), spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "heat"
+        selectedIndex.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "garra"
     )
 
     BoxWithConstraints(
@@ -71,24 +71,27 @@ fun FlameNavBar(
                     val w = itemWidth.toPx()
                     val x = (position.value - listState.firstVisibleItemIndex) * w -
                         listState.firstVisibleItemScrollOffset
-                    drawRect(primary.copy(alpha = 0.14f), Offset(x, 0f), Size(w, size.height))
-                    drawRect(primary, Offset(x, 0f), Size(w, 3.dp.toPx()))
+                    clipRect(x, 0f, x + w, size.height) {
+                        listOf(0.42f, 0.64f, 0.86f).forEach { f ->
+                            drawLine(
+                                primary.copy(alpha = 0.28f),
+                                Offset(x + w * f, 0f), Offset(x + w * f - size.height * 0.33f, size.height),
+                                strokeWidth = 5.dp.toPx()
+                            )
+                        }
+                    }
+                    val top = Path().apply {
+                        moveTo(x + w * 0.17f, 0f)
+                        lineTo(x + w * 0.83f, 0f)
+                        lineTo(x + w * 0.75f, 5.dp.toPx())
+                        lineTo(x + w * 0.25f, 5.dp.toPx())
+                        close()
+                    }
+                    drawPath(top, primary)
                 }
         ) {
             itemsIndexed(items) { index, screen ->
                 val isSelected = index == selectedIndex
-                val lift = animateFloatAsState(
-                    if (isSelected) 1f else 0f, spring(dampingRatio = 0.45f), label = "lift"
-                )
-                val sparks = remember { Animatable(1f) }
-                LaunchedEffect(isSelected) {
-                    if (isSelected) {
-                        sparks.snapTo(0f)
-                        sparks.animateTo(1f, tween(600))
-                    } else {
-                        sparks.snapTo(1f)
-                    }
-                }
                 Column(
                     Modifier
                         .width(itemWidth)
@@ -100,39 +103,17 @@ fun FlameNavBar(
                                 { onItemLongClick(index) }
                             } else null
                         )
-                        .semantics { selected = isSelected }
-                        .drawBehind {
-                            val life = sparks.value
-                            if (life < 1f) {
-                                for (i in 0 until 9) {
-                                    val dx = (i - 4) * 5.dp.toPx()
-                                    val dy = (10 + (i * 7) % 22).dp.toPx()
-                                    drawCircle(
-                                        primary.copy(alpha = 1f - life),
-                                        radius = 2.dp.toPx() * (1f - life),
-                                        center = Offset(size.width / 2 + dx * life, 26.dp.toPx() - dy * life)
-                                    )
-                                }
-                            }
-                        },
+                        .semantics { selected = isSelected },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Box(
-                        Modifier.graphicsLayer {
-                            translationY = -3.dp.toPx() * lift.value
-                            scaleX = 1f + 0.18f * lift.value
-                            scaleY = 1f + 0.18f * lift.value
-                        }
-                    ) {
-                        Icon(iconFor(screen), null, tint = if (isSelected) primary else inactive)
-                    }
-                    Spacer(Modifier.height(3.dp))
+                    Icon(iconFor(screen), null, tint = if (isSelected) active else inactive)
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        stringResource(screen.labelRes),
-                        fontSize = 11.sp,
+                        stringResource(screen.labelRes).uppercase(),
+                        fontSize = 10.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) primary else inactive,
+                        color = if (isSelected) active else inactive,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

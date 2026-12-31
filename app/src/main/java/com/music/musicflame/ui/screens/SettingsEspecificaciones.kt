@@ -152,11 +152,12 @@ internal fun LazyListScope.settingsEspecificacionesSection(
     onCheckForUpdates: () -> Unit,
     context: Context,
     onOpenWrapped: () -> Unit = {},
-    onRestartOnboarding: () -> Unit = {}
+    onRestartOnboarding: () -> Unit = {},
+    onTestSplash: () -> Unit = {}
 ) {
     settingsEspecificacionesSectionParte1(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
     settingsEspecificacionesSectionParte2(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
-    settingsEspecificacionesSectionParte3(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding)
+    settingsEspecificacionesSectionParte3(style, onCheckForUpdates, context, onOpenWrapped, onRestartOnboarding, onTestSplash)
 }
 
 private fun LazyListScope.settingsEspecificacionesSectionParte1(
@@ -367,7 +368,8 @@ private fun LazyListScope.settingsEspecificacionesSectionParte3(
     onCheckForUpdates: () -> Unit,
     context: Context,
     onOpenWrapped: () -> Unit = {},
-    onRestartOnboarding: () -> Unit = {}
+    onRestartOnboarding: () -> Unit = {},
+    onTestSplash: () -> Unit = {}
 ) {
     item {
         if (com.music.musicflame.data.LicenseRepository(context).isRealOwnerAccount()) {
@@ -382,13 +384,22 @@ private fun LazyListScope.settingsEspecificacionesSectionParte3(
                         modifier = Modifier.clickable { onOpenWrapped() }
                     )
                 }
-                SettingsRow(style, SettingsRowPos.Last) {
+                SettingsRow(style, SettingsRowPos.Middle) {
                     ListItem(
                         headlineContent = { Text("Reiniciar wizard") },
                         supportingContent = { Text("Vuelve al inicio del onboarding") },
                         leadingContent = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                         colors = style.listItemColors,
                         modifier = Modifier.clickable { onRestartOnboarding() }
+                    )
+                }
+                SettingsRow(style, SettingsRowPos.Last) {
+                    ListItem(
+                        headlineContent = { Text("Probar splash") },
+                        supportingContent = { Text("Repite la animación de arranque") },
+                        leadingContent = { Icon(Icons.Filled.Movie, contentDescription = null) },
+                        colors = style.listItemColors,
+                        modifier = Modifier.clickable { onTestSplash() }
                     )
                 }
             }

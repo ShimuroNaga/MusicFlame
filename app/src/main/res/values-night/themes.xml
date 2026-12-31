@@ -9,7 +9,7 @@
     -->
     <style name="Theme.MusicFlame" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
-        <!-- Splash del sistema: solo el fondo Material You. La llama y las barras las anima SplashOverlay. -->
+        <!-- Splash del sistema: solo el fondo Material You. El icono y las barras los anima SplashOverlay. -->
         <item name="android:windowSplashScreenBackground">@android:color/system_neutral1_900</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>

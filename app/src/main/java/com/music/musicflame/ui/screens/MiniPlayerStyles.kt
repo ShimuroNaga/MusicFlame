@@ -578,8 +578,16 @@ private fun FlameStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
             .background(surfaceColor(hasBg))
             .then(gestures)
     ) {
+        EmberSeekBar(
+            progress = a.progress,
+            enabled = hasSong,
+            playing = a.isPlaying,
+            onSeekStart = a.onSeekStart,
+            onSeekChange = a.onSeekChange,
+            onSeekEnd = a.onSeekEnd
+        )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MiniCover(a.song, 56.dp)
@@ -594,13 +602,5 @@ private fun FlameStyle(a: MiniPlayerActions, hasBg: Boolean, gestures: Modifier)
             }
             SkipButton(true, hasSong, a.onSkipNext, MaterialTheme.colorScheme.onSurface, 36.dp)
         }
-        EmberSeekBar(
-            progress = a.progress,
-            enabled = hasSong,
-            playing = a.isPlaying,
-            onSeekStart = a.onSeekStart,
-            onSeekChange = a.onSeekChange,
-            onSeekEnd = a.onSeekEnd
-        )
     }
 }
